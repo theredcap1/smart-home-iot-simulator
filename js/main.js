@@ -1,0 +1,80 @@
+// ============================================================================
+// Application bootstrap. Read this file first: it shows how the layers are
+// connected and in which order things run every simulated second.
+//
+//   UI / 3D clicks ──► actions.js ──► devices/* (ESP32 nodes)
+//                                         │ publish (MQTT)
+//                                         ▼
+//                                   cloud/iotCore.js (AWS IoT Core)
+//                                         │ topic match
+//                                         ▼
+//                                   cloud/iotRules.js ──► Timestream / S3 / DynamoDB
+//                                         │
+//                                         ▼
+//                                   cloud/lambdas/* ──► SNS, MQTT commands ──► devices/*
+// ============================================================================
+import { state } from './core/state.js';
+import { bus } from './core/bus.js';
+import { startClock, step } from './core/clock.js';
+import { setDebug } from './core/logger.js';
+import { SIM } from './config.js';
+import { tickPeople, updatePeople, resident, visitor } from './world/people.js';
+import { devices, initDevices, tickDevices, updateActuators } from './devices/index.js';
+import * as iot from './cloud/iotCore.js';
+import { installRules, RULES } from './cloud/iotRules.js';
+import { runSchedules } from './cloud/scheduler.js';
+import { registry as lambdaRegistry } from './cloud/lambdas/runtime.js';
+import { timestream, s3, dynamodb } from './cloud/storage.js';
+import { actions } from './actions.js';
+import { initUI, bindControls, resetLogs } from './ui/index.js';
+import { $ } from './ui/dom.js';
+import { initScene } from './scene/index.js';
+
+// 1. Cloud side: IoT rules subscribe to the broker
+installRules();
+
+// 2. Devices: actuators subscribe to their command topics
+initDevices();
+
+// 3. What happens every simulated second, in this order
+bus.on('tick', t => {
+  tickPeople();          // visitor waiting / leaving
+  tickDevices(t);        // sensors read the world, publish telemetry → rules → Lambdas
+  runSchedules(t);       // EventBridge-scheduled Lambdas
+});
+// ...and every ~30 ms
+bus.on('physics', dt => {
+  updatePeople(dt);
+  updateActuators(dt);
+});
+
+// 4. UI (registered after the simulation so it renders the updated state)
+initUI();
+
+// 5. 3D scene (optional: if WebGL or the CDN fails, the panels keep working)
+let scene = null;
+try {
+  scene = initScene({ viewEl: $('view'), labelsEl: $('labels'), tipEl: $('tip') });
+} catch (err) {
+  console.error('[main] 3D scene failed to start', err);
+  $('loadErr').style.display = 'flex';
+}
+bindControls(scene);
+
+// 6. Warm-up so the charts have data, then start the clock
+for (let i = 0; i < SIM.WARMUP_TICKS; i++) step();
+resetLogs();
+iot.publish('$aws/things/esp32-home/shadow/update', { state: { reported: { online: true } } });
+startClock();
+
+// 7. Debug handle — type `app` in the browser console
+window.app = {
+  state, bus, actions, devices, scene, setDebug,
+  people: { resident, visitor },
+  iot: { publish: iot.publish, subscriptions: iot.subscriptions },
+  rules: RULES,
+  lambdas: Object.fromEntries(lambdaRegistry.map(l => [l.name, l])),
+  storage: { timestream, s3, dynamodb },
+  step,
+};
+console.info('%cSmart Home simulator ready — type `app` to inspect, app.setDebug("*") for verbose logs', 'color:#4fa3ff');
