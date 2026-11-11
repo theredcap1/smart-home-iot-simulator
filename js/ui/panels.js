@@ -6,6 +6,8 @@ import { state } from '../core/state.js';
 import { fmtTime } from '../core/format.js';
 import { $, setText, setPill, setOn } from './dom.js';
 import { nextGardenRunIn } from '../cloud/scheduler.js';
+import { outsideTemp } from '../devices/environmentNode.js';
+import { SEASONS } from '../config.js';
 
 export function renderPanels() {
   const { security: sec, room, env, garden, garage, settings: cfg } = state;
@@ -29,14 +31,19 @@ export function renderPanels() {
   setOn('lightBtn', room.light);
 
   // ---- Group 3 ----
-  const hot = env.temp > cfg.tempThresholdC;
+  const hot = env.temp > cfg.tempHighC, cold = env.temp < cfg.tempLowC, humid = env.hum > cfg.humidityHighPct;
   setText('tV', env.temp.toFixed(1) + ' °C');
-  $('tV').style.color = hot ? 'var(--bad)' : '';
+  $('tV').style.color = hot ? 'var(--bad)' : cold ? 'var(--water)' : '';
   setText('hV', Math.round(env.hum) + ' %');
-  setText('thrTV', String(cfg.tempThresholdC));
-  if (hot) setPill('envState', 'High temperature', 'y');
-  else setPill('envState', 'Normal', 'g');
-  setOn('heatBtn', env.heatWave);
+  $('hV').style.color = humid ? 'var(--warn)' : '';
+  setText('outV', outsideTemp() + ' °C');
+  setText('thrHiV', String(cfg.tempHighC));
+  setText('thrLoV', String(cfg.tempLowC));
+  setText('thrHumV', String(cfg.humidityHighPct));
+  const issues = [hot && 'Too hot', cold && 'Too cold', humid && 'Too humid'].filter(Boolean);
+  if (issues.length) setPill('envState', issues.join(' · '), hot ? 'r' : cold ? 'b' : 'y');
+  else setPill('envState', 'Comfortable', 'g');
+  setText('seasonState', SEASONS[state.season].label);
 
   // ---- Group 4 ----
   setText('mV', Math.round(garden.moisture) + ' %');

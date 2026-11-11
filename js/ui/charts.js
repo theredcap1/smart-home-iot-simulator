@@ -51,12 +51,20 @@ function threshold(ctx, w, h, v, min, max, color) {
   ctx.setLineDash([]);
 }
 
-function drawEnvironment() {
-  const { ctx, w, h } = setup($('cEnv'));
-  grid(ctx, w, h, 0, 100, '');
-  threshold(ctx, w, h, state.settings.tempThresholdC, 0, 100, '#f8514988');
-  line(ctx, w, h, values('temperature'), 0, 100, '#ff8a65');
-  line(ctx, w, h, values('humidity'), 0, 100, '#c792ea');
+function drawTemperature() {
+  const { ctx, w, h } = setup($('cTemp'));
+  const [min, max] = [0, 45];
+  grid(ctx, w, h, min, max, '°');
+  threshold(ctx, w, h, state.settings.tempHighC, min, max, '#f8514999');
+  threshold(ctx, w, h, state.settings.tempLowC, min, max, '#4fc3f799');
+  line(ctx, w, h, values('temperature'), min, max, '#ff8a65', '#ff8a6518');
+}
+
+function drawHumidity() {
+  const { ctx, w, h } = setup($('cHum'));
+  grid(ctx, w, h, 0, 100, '%');
+  threshold(ctx, w, h, state.settings.humidityHighPct, 0, 100, '#e3b34199');
+  line(ctx, w, h, values('humidity'), 0, 100, '#c792ea', '#c792ea18');
 }
 
 function drawSoil() {
@@ -71,6 +79,7 @@ function drawSoil() {
 }
 
 export function drawCharts() {
-  drawEnvironment();
+  drawTemperature();
+  drawHumidity();
   drawSoil();
 }

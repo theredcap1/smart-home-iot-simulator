@@ -20,6 +20,7 @@
   <div class="hgroup">
     <span class="chip"><span class="dot"></span>MQTT/TLS connected</span>
     <span class="chip" id="clock">Sim time 00:00</span>
+    <div class="seg" id="season"><button data-v="winter">❄ Winter</button><button data-v="summer" class="on">☀ Summer</button></div>
     <div class="seg" id="daynight"><button data-v="day" class="on">☀ Day</button><button data-v="night">☾ Night</button></div>
     <div class="seg" id="speed"><button data-v="1" class="on">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div>
     <button id="pause">⏸ Pause</button>
@@ -65,12 +66,15 @@
     <div class="card">
       <h2><span class="bar" style="background:var(--env)"></span>Environmental Monitoring <span class="tag">GROUP 3</span></h2>
       <div class="stats">
-        <div class="stat"><div class="lbl">Temperature</div><div class="v" id="tV">24.0 °C</div></div>
-        <div class="stat"><div class="lbl">Humidity</div><div class="v" id="hV">45 %</div></div>
+        <div class="stat"><div class="lbl">Indoor temp</div><div class="v" id="tV">27.0 °C</div></div>
+        <div class="stat"><div class="lbl">Humidity</div><div class="v" id="hV">60 %</div></div>
+        <div class="stat"><div class="lbl">Outside</div><div class="v" id="outV">38 °C</div></div>
       </div>
-      <div class="row"><span class="lbl">Temp alert threshold: <b id="thrTV">30</b> °C</span><input id="thrT" type="range" min="22" max="40" value="30"></div>
-      <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="heatBtn">🌡 Heat wave</button></span></div>
-      <div class="row"><span class="lbl">Status</span><span class="state g" id="envState">Normal</span></div>
+      <div class="row"><span class="lbl">Season</span><span class="state" id="seasonState">☀ Summer</span></div>
+      <div class="row"><span class="lbl">Too hot above <b id="thrHiV">30</b> °C</span><input id="thrHi" type="range" min="22" max="40" value="30"></div>
+      <div class="row"><span class="lbl">Too cold below <b id="thrLoV">15</b> °C</span><input id="thrLo" type="range" min="5" max="21" value="15"></div>
+      <div class="row"><span class="lbl">Too humid above <b id="thrHumV">70</b> %</span><input id="thrHum" type="range" min="40" max="95" value="70"></div>
+      <div class="row"><span class="lbl">Status</span><span class="state g" id="envState">Comfortable</span></div>
     </div>
 
     <div class="card">
@@ -97,8 +101,12 @@
 <!-- ===================== GRAFANA CHARTS ===================== -->
 <section class="bottom">
   <div class="card">
-    <div class="chart-head"><b>🌡 Temperature &amp; Humidity</b><span class="k"><span style="--c:#ff8a65">°C</span><span style="--c:var(--env)">%RH</span></span></div>
-    <canvas class="chart" id="cEnv"></canvas>
+    <div class="chart-head"><b>🌡 Indoor temperature (°C)</b><span class="k"><span style="--c:#ff8a65">temp</span><span style="--c:#f85149">too hot</span><span style="--c:#4fc3f7">too cold</span></span></div>
+    <canvas class="chart" id="cTemp"></canvas>
+  </div>
+  <div class="card">
+    <div class="chart-head"><b>💧 Humidity (%RH)</b><span class="k"><span style="--c:var(--env)">humidity</span><span style="--c:#e3b341">too humid</span></span></div>
+    <canvas class="chart" id="cHum"></canvas>
   </div>
   <div class="card">
     <div class="chart-head"><b>🌱 Soil moisture &amp; valve</b><span class="k"><span style="--c:var(--water)">moisture</span><span style="--c:#4fc3f744">valve open</span></span></div>

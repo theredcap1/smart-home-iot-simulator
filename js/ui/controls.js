@@ -12,7 +12,6 @@ const CLICK = {
   enterBtn: actions.personEnter,
   leaveBtn: actions.personLeave,
   lightBtn: actions.toggleLight,
-  heatBtn: actions.toggleHeatWave,
   valveBtn: actions.toggleValve,
   rainBtn: actions.rain,
   autoShutBtn: actions.toggleAutoShutter,
@@ -22,7 +21,9 @@ const CLICK = {
 };
 
 const SLIDERS = {
-  thrT: actions.setTempThreshold,
+  thrHi: actions.setTempHigh,
+  thrLo: actions.setTempLow,
+  thrHum: actions.setHumidityHigh,
   thrM: actions.setMoistureThreshold,
 };
 
@@ -31,6 +32,7 @@ export function bindControls(scene) {
   for (const [id, fn] of Object.entries(SLIDERS)) $(id).addEventListener('input', e => fn(+e.target.value));
 
   bindSegment('daynight', v => actions.setNight(v === 'night'));
+  bindSegment('season', v => actions.setSeason(v));
   bindSegment('speed', v => actions.setSpeed(+v));
   bindSegment('gardenMode', v => actions.setGardenAuto(v === 'auto'));
 

@@ -8,11 +8,13 @@ import { bus } from './core/bus.js';
 import { setSpeed, setPaused } from './core/clock.js';
 import { devices } from './devices/index.js';
 import { environmentLambda } from './cloud/lambdas/environmentLambda.js';
+import { outsideTemp } from './devices/environmentNode.js';
+import { SEASONS } from './config.js';
 import {
   residentInside, residentBusy, visitorBusy, sendResidentIn, sendResidentOut, sendVisitor,
 } from './world/people.js';
 
-const { securityNode, lightNode, environmentNode, gardenNode, garageNode } = devices;
+const { securityNode, lightNode, gardenNode, garageNode } = devices;
 
 /** Open the door for someone walking through, close it again unless the alarm is armed. */
 function passThroughDoor() {
@@ -41,12 +43,15 @@ export const actions = {
   toggleLight: () => lightNode.setLight(!state.room.light),
 
   // ---- Group 3: environment ----
-  toggleHeatWave: () => environmentNode.setHeatWave(!state.env.heatWave),
-  setTempThreshold(c) {
-    state.settings.tempThresholdC = c;
-    environmentLambda.resetTemperatureAlert({}, { quiet: true });
+  setSeason(season) {
+    if (!SEASONS[season] || state.season === season) return;
+    state.season = season;
+    bus.emit('toast', { title: `Season: ${SEASONS[season].label}`, sub: `Outside ${outsideTemp()} °C — the room will follow slowly`, kind: 'info' });
     changed();
   },
+  setTempHigh(c) { state.settings.tempHighC = c; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
+  setTempLow(c) { state.settings.tempLowC = c; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
+  setHumidityHigh(pct) { state.settings.humidityHighPct = pct; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
 
   // ---- Group 4: garden ----
   toggleValve() {

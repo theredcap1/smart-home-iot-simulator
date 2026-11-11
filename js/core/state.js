@@ -12,6 +12,7 @@ export const state = {
   speed: 1,
   paused: false,
   night: false,
+  season: 'summer',   // 'winter' | 'summer' (see SEASONS in config.js)
 
   security: {         // Group 1 (written by devices/securityNode.js)
     armed: false,
@@ -26,8 +27,7 @@ export const state = {
     light: false,
   },
   env: {              // Group 3 (devices/environmentNode.js)
-    temp: 24, hum: 45,
-    heatWave: false,
+    temp: 27, hum: 60,
   },
   garden: {           // Group 4 (devices/gardenNode.js)
     moisture: 55,

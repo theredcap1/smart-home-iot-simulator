@@ -6,7 +6,11 @@ import { state } from '../core/state.js';
 const recent = t => state.t - t < 2;
 
 const LABELS = [
-  { at: [5.6, 2.05, -1], read: s => [`🌡 DHT22 ${s.env.temp.toFixed(1)}°C · ${Math.round(s.env.hum)}%`, s.env.temp > s.settings.tempThresholdC ? 'r' : ''] },
+  { at: [5.6, 2.05, -1], read: s => {
+      const { temp, hum } = s.env, cfg = s.settings;
+      const cls = temp > cfg.tempHighC ? 'r' : temp < cfg.tempLowC ? 'b' : hum > cfg.humidityHighPct ? 'y' : '';
+      return [`🌡 DHT22 ${temp.toFixed(1)}°C · ${Math.round(hum)}%`, cls];
+    } },
   { at: [5.6, 3.2, -3.6], read: s => recent(s.security.lastRoomMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
   { at: [0.5, 2.7, 0.4], read: s => s.room.light ? ['💡 Light ON', 'y'] : ['💡 Light OFF', ''] },
   { at: [-4.3, 2.6, 0.9], read: s => s.security.door ? ['🚪 Door OPEN', 'r'] : ['🚪 Door closed', 'g'] },

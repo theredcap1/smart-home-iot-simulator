@@ -1,14 +1,15 @@
 // ============================================================================
-// Visual effects: day/night sky, stars, moon, clouds, particles (sprinkler
-// water, rain), Wi-Fi rings on each MQTT message, alarm beacon.
+// Visual effects: season + day/night sky, stars, moon, clouds, particles
+// (sprinkler water, rain in summer, snow in winter), Wi-Fi rings on each MQTT message, alarm beacon.
 // ============================================================================
 import * as THREE from 'three';
 import { cyl, sphere, canvasTexture } from './builders.js';
 import { LAYOUT } from './layout.js';
 import { state } from '../core/state.js';
 import { bus } from '../core/bus.js';
+import { SEASONS } from '../config.js';
 
-const SKY_DAY = new THREE.Color(0x87c5f5), SKY_NIGHT = new THREE.Color(0x070d1f), SKY_RAIN = new THREE.Color(0x6b7b8c);
+const SKY_NIGHT = new THREE.Color(0x070d1f), SKY_RAIN = new THREE.Color(0x6b7b8c);
 
 const softDot = canvasTexture(64, 64, c => {
   const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -59,7 +60,7 @@ export function createEffects(stage) {
 
   // ---- particles ----
   const water = particles(scene, 500, 0x81d4fa, 0.13, 0.9);
-  const rain = particles(scene, 600, 0xb3e5fc, 0.08, 0.8);
+  const rain = particles(scene, 600, 0xb3e5fc, 0.08, 0.8);   // rain drops or snowflakes
 
   // ---- Wi-Fi rings (pulse on every MQTT message) ----
   const rings = [];
@@ -84,15 +85,24 @@ export function createEffects(stage) {
   scene.add(beaconLight);
 
   let nightK = 0, beaconT = 0;
+  const skyDay = new THREE.Color(SEASONS[state.season].look.sky);
+  const sunColor = new THREE.Color(SEASONS[state.season].look.sun);
+  let sunPower = SEASONS[state.season].look.sunIntensity;
 
   function updateSky(dt, realDt) {
+    const look = SEASONS[state.season].look;
+    const k = Math.min(1, realDt * 1.5);                      // smooth season transition
+    skyDay.lerp(new THREE.Color(look.sky), k);
+    sunColor.lerp(new THREE.Color(look.sun), k);
+    sunPower += (look.sunIntensity - sunPower) * k;
+
     nightK += ((state.night ? 1 : 0) - nightK) * Math.min(1, realDt * 2);
-    const sky = SKY_DAY.clone().lerp(SKY_NIGHT, nightK);
+    const sky = skyDay.clone().lerp(SKY_NIGHT, nightK);
     if (state.garden.rain > 0) sky.lerp(SKY_RAIN, 0.5 * (1 - nightK));
     scene.background = sky;
     scene.fog.color.copy(sky);
-    sun.intensity = 2.6 * (1 - nightK) * (state.garden.rain > 0 ? 0.5 : 1) + 0.15;
-    sun.color.set(nightK > 0.5 ? 0x9fb4ff : 0xfff1d6);
+    sun.intensity = sunPower * (1 - nightK) * (state.garden.rain > 0 ? 0.5 : 1) + 0.15;
+    if (nightK > 0.5) sun.color.set(0x9fb4ff); else sun.color.copy(sunColor);
     hemi.intensity = 1.0 - nightK * 0.85;
     stars.material.opacity = nightK;
     moon.visible = nightK > 0.3;
@@ -118,15 +128,24 @@ export function createEffects(stage) {
     water.geo.attributes.position.needsUpdate = true;
   }
 
-  function updateRain(dt) {
+  /** Summer: rain only when it rains. Winter: light snowfall, heavier when "rain" is on. */
+  function updatePrecipitation(dt, now) {
     const { pos, n } = rain;
-    rain.material.opacity = state.garden.rain > 0 ? 0.8 : 0;
+    const snow = SEASONS[state.season].look.snow;
+    const raining = state.garden.rain > 0;
+    const active = snow ? (raining ? n : Math.floor(n * 0.3)) : (raining ? n : 0);
+    rain.material.opacity = active ? (snow ? 0.95 : 0.8) : 0;
+    rain.material.size = snow ? 0.16 : 0.08;
+    rain.material.color.set(snow ? 0xffffff : 0xb3e5fc);
+    const fall = snow ? 1.4 : 12;
     for (let i = 0; i < n; i++) {
       const k = i * 3;
+      if (i >= active) { pos[k + 1] = -999; continue; }
       if (pos[k + 1] < 0 || pos[k + 1] > 50) {
-        pos[k] = -22 + Math.random() * 40; pos[k + 1] = 8 + Math.random() * 6; pos[k + 2] = -8 + Math.random() * 20;
+        pos[k] = -22 + Math.random() * 40; pos[k + 1] = 2 + Math.random() * 12; pos[k + 2] = -8 + Math.random() * 20;
       }
-      pos[k + 1] -= 12 * dt;
+      pos[k + 1] -= fall * dt;
+      if (snow) pos[k] += Math.sin(now / 700 + i) * 0.4 * dt;   // flakes drift sideways
     }
     rain.geo.attributes.position.needsUpdate = true;
   }
@@ -149,10 +168,10 @@ export function createEffects(stage) {
     beaconLight.intensity = on ? 4 : 0;
   }
 
-  function update({ dt, realDt }) {
+  function update({ dt, realDt, now }) {
     updateSky(dt, realDt);
     updateWater(dt);
-    updateRain(dt);
+    updatePrecipitation(dt, now);
     updateRings(realDt);
     updateBeacon(realDt);
   }

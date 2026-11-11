@@ -1,27 +1,44 @@
-// Group 3 — alert (SNS) when the temperature exceeds the threshold.
-// The alert is sent once, then re-armed when the value goes back to normal.
+// Group 3 — comfort alerts (SNS) on each DHT22 reading:
+//   too hot      temperature > tempHighC        (summer)
+//   too cold     temperature < tempLowC         (winter)
+//   too humid    humidity    > humidityHighPct  (summer)
+// Each alert is sent once, then re-armed when the value is back to normal
+// (with a small margin so a value hovering around the limit does not spam).
 import { defineLambda } from './runtime.js';
 import { sns } from '../storage.js';
 import { state } from '../../core/state.js';
 import { TOPICS } from '../../config.js';
 
+const ALERTS = [
+  { key: 'hot', title: '🥵 High temperature', unit: '°C', margin: 0.5,
+    value: e => e.temperature, limit: s => s.tempHighC, breached: (v, l) => v > l, normal: (v, l, m) => v < l - m },
+  { key: 'cold', title: '🥶 Low temperature', unit: '°C', margin: 0.5,
+    value: e => e.temperature, limit: s => s.tempLowC, breached: (v, l) => v < l, normal: (v, l, m) => v > l + m },
+  { key: 'humid', title: '💧 High humidity', unit: '%', margin: 2,
+    value: e => e.humidity, limit: s => s.humidityHighPct, breached: (v, l) => v > l, normal: (v, l, m) => v < l - m },
+];
+
 export const environmentLambda = defineLambda('EnvironmentAlerts', {
   onTelemetry(event, ctx) {
-    const s = state.settings;
-    const alerted = (ctx.mem.alerted ||= { temp: false });
+    const alerted = (ctx.mem.alerted ||= { hot: false, cold: false, humid: false });
 
-    if (event.temperature > s.tempThresholdC && !alerted.temp) {
-      alerted.temp = true;
-      ctx.log(`temperature ${event.temperature} °C > ${s.tempThresholdC} °C → SNS`);
-      sns.notify('🌡 High temperature', `${event.temperature} °C > ${s.tempThresholdC} °C`);
-      ctx.command(TOPICS.ENV_ALERT, { alert: 'temperature', value: event.temperature, threshold: s.tempThresholdC });
-    } else if (event.temperature < s.tempThresholdC - 0.5) {
-      alerted.temp = false;
+    for (const a of ALERTS) {
+      const value = a.value(event), limit = a.limit(state.settings);
+      if (a.breached(value, limit) && !alerted[a.key]) {
+        alerted[a.key] = true;
+        const text = `${value} ${a.unit} (limit ${limit} ${a.unit})`;
+        ctx.log(`${a.key}: ${text} → SNS`);
+        sns.notify(a.title, text);
+        ctx.command(TOPICS.ENV_ALERT, { alert: a.key, value, limit });
+      } else if (alerted[a.key] && a.normal(value, limit, a.margin)) {
+        alerted[a.key] = false;
+        ctx.log(`${a.key}: back to normal (${value} ${a.unit})`);
+      }
     }
   },
 
-  /** Called when the user changes the threshold so a new alert can fire. */
-  resetTemperatureAlert(event, ctx) {
-    if (ctx.mem.alerted) ctx.mem.alerted.temp = false;
+  /** Called when the user changes a limit so the alert can fire again. */
+  resetAlerts(event, ctx) {
+    ctx.mem.alerted = { hot: false, cold: false, humid: false };
   },
 });
