@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Home Simulator</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c232d; --line:#2a3340; --text:#e6edf3; --muted:#8b98a8;
+  --accent:#4fa3ff; --ok:#3fb950; --warn:#e3b341; --bad:#f85149; --water:#4fc3f7; --energy:#f0a73a; --env:#c792ea; --sec:#ff7b72;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:18px;margin:0;letter-spacing:.2px}
+header h1 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
+.hgroup{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent)}
+button.on{background:#1f6feb33;border-color:var(--accent);color:#cfe6ff}
+button.danger{border-color:#f8514966}
+button.danger:hover{background:#f8514922}
+.seg button{border-radius:0;margin-left:-1px}
+.seg button:first-child{border-radius:8px 0 0 8px}
+.seg button:last-child{border-radius:0 8px 8px 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:14px 16px}
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.scene-wrap{position:relative;padding:0;overflow:hidden}
+#scene{display:block;width:100%;height:auto;cursor:default}
+#scene .click{cursor:pointer}
+#scene .click:hover{filter:brightness(1.25)}
+.alarm-banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--bad);color:#fff;font-weight:700;padding:6px 14px;border-radius:999px;display:none;animation:blink .6s infinite alternate;font-size:13px;white-space:nowrap}
+@keyframes blink{from{opacity:1}to{opacity:.45}}
+.legend{display:flex;flex-wrap:wrap;gap:10px;padding:8px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.side{display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}
+.card h2 .tag{font-size:10px;font-weight:600;padding:2px 6px;border-radius:5px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.card h2 .bar{width:4px;height:16px;border-radius:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;flex-wrap:wrap}
+.row .lbl{color:var(--muted);font-size:12px}
+.big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.stat .lbl{font-size:11px;color:var(--muted)}
+.stat .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.state{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.state.g{color:var(--ok);border-color:#3fb95066}.state.r{color:var(--bad);border-color:#f8514966}.state.y{color:var(--warn);border-color:#e3b34166}.state.b{color:var(--water);border-color:#4fc3f766}
+input[type=range]{width:150px;accent-color:var(--accent)}
+.meter{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;border:1px solid var(--line);flex:1}
+.meter>div{height:100%;background:linear-gradient(90deg,#8d6e63,var(--water));transition:width .5s}
+.events{max-height:96px;overflow:auto;font-size:11px;font-family:ui-monospace,Consolas,monospace;color:var(--muted);background:var(--panel2);border-radius:6px;padding:6px;border:1px solid var(--line)}
+.events div{white-space:nowrap}
+.bottom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 16px 14px}
+@media (max-width:1100px){.bottom{grid-template-columns:1fr}}
+canvas{width:100%;height:150px;display:block}
+.chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.chart-head .k{display:flex;gap:10px;font-size:11px;color:var(--muted)}
+.chart-head .k span::before{content:"";display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle;background:var(--c)}
+.lower{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;padding:0 16px 20px}
+@media (max-width:1100px){.lower{grid-template-columns:1fr}}
+#mqtt{height:230px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;background:#0a0e13;border-radius:8px;padding:8px;border:1px solid var(--line)}
+#mqtt .up{color:#7ee787}#mqtt .down{color:#79c0ff}#mqtt .alert{color:#ff7b72}
+#mqtt .t{color:#6e7681}
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:stretch}
+.node{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;font-size:12px;transition:.2s;position:relative}
+.node b{display:block;font-size:12px}
+.node span{font-size:10px;color:var(--muted)}
+.node.flash{border-color:var(--accent);box-shadow:0 0 0 2px #4fa3ff55,0 0 16px #4fa3ff66;background:#1f6feb22}
+.node.flash.a{border-color:var(--bad);box-shadow:0 0 0 2px #f8514955,0 0 16px #f8514966;background:#f8514922}
+.layer{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:8px 0 4px}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:20;max-width:340px}
+.toast{background:#2d1517;border:1px solid var(--bad);border-left:4px solid var(--bad);padding:10px 12px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px #0008;animation:slide .3s}
+.toast.info{background:#0f2233;border-color:var(--accent)}
+.toast small{display:block;color:var(--muted);font-size:11px}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+/* scene animations */
+.wifi-arc{fill:none;stroke:#7ee787;stroke-width:2;opacity:0}
+.wifi-on .wifi-arc{animation:wifi 1s ease-out}
+.wifi-on .wifi-arc:nth-child(2){animation-delay:.12s}
+.wifi-on .wifi-arc:nth-child(3){animation-delay:.24s}
+@keyframes wifi{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+.drop{fill:var(--water)}
+.spray path{fill:none;stroke:#81d4fa;stroke-width:2;stroke-dasharray:4 7;animation:spray .5s linear infinite}
+@keyframes spray{to{stroke-dashoffset:-11}}
+.airflow path{fill:none;stroke:#b3e5fc;stroke-width:1.5;stroke-dasharray:3 5;animation:spray .7s linear infinite}
+.leg{transform-box:fill-box;transform-origin:top center}
+.walking .leg1{animation:legA .5s infinite alternate}
+.walking .leg2{animation:legA .5s infinite alternate-reverse}
+@keyframes legA{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+.smoke circle{fill:#9aa4ad;opacity:.0}
+.beacon-on{animation:beacon .4s infinite alternate}
+@keyframes beacon{from{fill:#ff1744;filter:drop-shadow(0 0 8px #ff1744)}to{fill:#5a0010}}
+.led-blink{animation:ledb .5s infinite alternate}
+@keyframes ledb{from{opacity:1}to{opacity:.15}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Smart Home — Cloud &amp; IoT Simulator<small>Wokwi · Packet Tracer · AWS IoT Core · Lambda · Timestream · Grafana</small></h1>
+  <div class="hgroup">
+    <span class="chip"><span class="dot"></span>MQTT/TLS connected</span>
+    <span class="chip" id="clock">Sim time 00:00</span>
+    <div class="seg" id="daynight"><button data-v="day" class="on">☀ Day</button><button data-v="night">☾ Night</button></div>
+    <div class="seg" id="speed"><button data-v="1" class="on">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div>
+    <button id="pause">⏸ Pause</button>
+  </div>
+</header>
+
+<main>
+  <section class="card scene-wrap">
+    <div class="alarm-banner" id="alarmBanner">🚨 INTRUSION DETECTED — SNS notification sent</div>
+    <svg id="scene" viewBox="0 0 1000 560" role="img" aria-label="Animated smart home with garden, living room and garage">
+      <defs>
+        <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6bb6ff"/><stop offset="1" stop-color="#cfe8ff"/></linearGradient>
+        <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a1a"/><stop offset="1" stop-color="#1b2745"/></linearGradient>
+        <radialGradient id="lampGlow" cx="0.5" cy="0" r="0.9"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".55" stop-color="#ffe082" stop-opacity=".35"/><stop offset="1" stop-color="#ffe082" stop-opacity="0"/></radialGradient>
+        <pattern id="slats" width="10" height="12" patternUnits="userSpaceOnUse"><rect width="10" height="12" fill="#9aa5b1"/><rect y="10" width="10" height="2" fill="#6b7682"/></pattern>
+        <pattern id="bricks" width="40" height="20" patternUnits="userSpaceOnUse"><rect width="40" height="20" fill="#e8dcc8"/><path d="M0 10H40M20 0V10M0 10V20M40 10V20" stroke="#d6c7ad" stroke-width="1"/></pattern>
+        <clipPath id="roomClip"><rect x="316" y="214" width="388" height="256"/></clipPath>
+        <radialGradient id="pirCone" cx="0" cy="0" r="1"><stop offset="0" stop-color="#ff5252" stop-opacity=".5"/><stop offset="1" stop-color="#ff5252" stop-opacity="0"/></radialGradient>
+      </defs>
+
+      <!-- sky -->
+      <rect id="sky" x="0" y="0" width="1000" height="480" fill="url(#skyDay)"/>
+      <g id="stars" opacity="0">
+        <circle cx="60" cy="40" r="1.5" fill="#fff"/><circle cx="180" cy="80" r="1" fill="#fff"/><circle cx="240" cy="30" r="1.5" fill="#fff"/>
+        <circle cx="820" cy="50" r="1.2" fill="#fff"/><circle cx="930" cy="110" r="1.5" fill="#fff"/><circle cx="660" cy="40" r="1" fill="#fff"/>
+        <circle cx="400" cy="60" r="1.2" fill="#fff"/><circle cx="120" cy="150" r="1" fill="#fff"/>
+      </g>
+      <circle id="sun" cx="110" cy="80" r="34" fill="#ffd54f"/>
+      <g id="clouds" opacity=".9">
+        <ellipse cx="300" cy="70" rx="45" ry="16" fill="#fff"/><ellipse cx="330" cy="60" rx="30" ry="16" fill="#fff"/>
+        <ellipse cx="870" cy="150" rx="40" ry="13" fill="#fff"/>
+      </g>
+
+      <!-- ground & soil -->
+      <rect x="0" y="470" width="1000" height="14" fill="#5cae4a"/>
+      <rect id="soil" x="0" y="484" width="300" height="76" fill="#8d6e63"/>
+      <rect x="300" y="484" width="700" height="76" fill="#5d4a3f"/>
+      <text x="10" y="550" font-size="11" fill="#fff" opacity=".8">soil</text>
+
+      <!-- ===== GARDEN ===== -->
+      <g id="garden">
+        <path d="M0 440 H290" stroke="#c8a27a" stroke-width="3"/>
+        <g stroke="#c8a27a" stroke-width="4">
+          <path d="M10 470V425M60 470V425M110 470V425M160 470V425M210 470V425M260 470V425"/>
+        </g>
+        <!-- tree -->
+        <rect x="30" y="360" width="14" height="110" fill="#6d4c41"/>
+        <circle cx="37" cy="345" r="40" fill="#43a047"/><circle cx="12" cy="370" r="24" fill="#388e3c"/><circle cx="64" cy="368" r="24" fill="#388e3c"/>
+        <!-- plants -->
+        <g id="plants">
+          <g class="plant" transform="translate(95,470)"><path d="M0 0 C-2 -20 2 -30 0 -40" stroke="#2e7d32" stroke-width="3" fill="none"/><circle cy="-44" r="7" fill="#ec407a"/></g>
+          <g class="plant" transform="translate(120,470)"><path d="M0 0 C-2 -16 2 -22 0 -30" stroke="#2e7d32" stroke-width="3" fill="none"/><circle cy="-33" r="6" fill="#ffca28"/></g>
+          <g class="plant" transform="translate(185,470)"><path d="M0 0 C-2 -20 2 -30 0 -42" stroke="#2e7d32" stroke-width="3" fill="none"/><circle cy="-46" r="7" fill="#ab47bc"/></g>
+          <g class="plant" transform="translate(210,470)"><path d="M0 0 C-2 -16 2 -22 0 -32" stroke="#2e7d32" stroke-width="3" fill="none"/><circle cy="-35" r="6" fill="#ff7043"/></g>
+          <g class="plant" transform="translate(235,470)"><path d="M0 0 C-2 -20 2 -30 0 -38" stroke="#2e7d32" stroke-width="3" fill="none"/><circle cy="-42" r="7" fill="#ec407a"/></g>
+        </g>
+        <!-- pipe + valve -->
+        <path d="M300 500 H150 V472" stroke="#78909c" stroke-width="5" fill="none"/>
+        <g id="valveG" class="click" transform="translate(255,488)">
+          <title>Solenoid valve (click to toggle in manual mode)</title>
+          <rect x="-16" y="0" width="32" height="24" rx="4" fill="#455a64" stroke="#263238"/>
+          <circle id="valveLed" cx="0" cy="12" r="5" fill="#b71c1c"/>
+          <text x="0" y="38" font-size="10" text-anchor="middle" fill="#fff">valve</text>
+        </g>
+        <!-- sprinkler -->
+        <rect x="145" y="460" width="10" height="12" fill="#607d8b"/>
+        <g id="spray" class="spray" opacity="0">
+          <path d="M150 460 Q110 400 70 465"/><path d="M150 460 Q125 390 100 465"/>
+          <path d="M150 460 Q175 390 200 465"/><path d="M150 460 Q195 400 240 465"/><path d="M150 460 Q150 380 150 430"/>
+        </g>
+        <!-- soil moisture sensor -->
+        <g id="soilSensor">
+          <rect x="72" y="476" width="6" height="30" fill="#ffb300"/>
+          <rect x="66" y="462" width="18" height="16" rx="3" fill="#263238"/>
+          <text id="soilTxt" x="75" y="455" font-size="11" text-anchor="middle" fill="#fff" font-weight="700" stroke="#0007" stroke-width="3" paint-order="stroke">55%</text>
+        </g>
+      </g>
+
+      <!-- ===== HOUSE ===== -->
+      <g id="house">
+        <polygon points="280,205 510,100 740,205" fill="#b5483b"/>
+        <polygon points="300,205 510,112 720,205" fill="#c95a4b"/>
+        <rect x="300" y="200" width="420" height="272" fill="url(#bricks)"/>
+        <!-- room interior -->
+        <rect id="roomBg" x="316" y="214" width="388" height="256" fill="#f5efe3"/>
+        <rect x="316" y="452" width="388" height="18" fill="#a1887f"/>
+        <!-- window on back wall -->
+        <g id="windowG" class="click">
+          <title>Window (click to open / close)</title>
+          <rect x="545" y="275" width="90" height="75" fill="#90caf9" stroke="#5d4037" stroke-width="5" id="windowGlass"/>
+          <rect id="windowSash" x="545" y="275" width="45" height="75" fill="#bbdefb" fill-opacity=".7" stroke="#795548" stroke-width="3"/>
+          <rect x="590" y="275" width="45" height="75" fill="#bbdefb" fill-opacity=".7" stroke="#795548" stroke-width="3"/>
+          <circle id="winSensor" cx="637" cy="272" r="4" fill="#3fb950"/>
+        </g>
+        <!-- sofa & table -->
+        <g>
+          <rect x="360" y="410" width="120" height="42" rx="8" fill="#5c6bc0"/>
+          <rect x="360" y="392" width="120" height="26" rx="8" fill="#7986cb"/>
+          <rect x="352" y="400" width="16" height="52" rx="6" fill="#3f51b5"/><rect x="472" y="400" width="16" height="52" rx="6" fill="#3f51b5"/>
+          <rect x="520" y="425" width="70" height="8" fill="#8d6e63"/><rect x="528" y="433" width="5" height="19" fill="#6d4c41"/><rect x="577" y="433" width="5" height="19" fill="#6d4c41"/>
+          <rect x="650" y="380" width="40" height="72" fill="#90a4ae"/><rect x="655" y="388" width="30" height="20" fill="#263238"/>
+        </g>
+        <!-- door (left wall) -->
+        <rect x="300" y="362" width="16" height="110" fill="#f5efe3"/>
+        <g id="doorG" class="click">
+          <title>Front door (click to open / close)</title>
+          <rect id="doorLeaf" x="300" y="362" width="16" height="110" fill="#6d4c41" stroke="#3e2723"/>
+          <circle id="doorSensor" cx="308" cy="356" r="4" fill="#3fb950"/>
+        </g>
+        <!-- lamp -->
+        <g id="lampG" class="click">
+          <title>Ceiling light on relay (click to toggle)</title>
+          <ellipse id="glow" cx="470" cy="262" rx="170" ry="200" fill="url(#lampGlow)" opacity="0" clip-path="url(#roomClip)" pointer-events="none"/>
+          <line x1="470" y1="214" x2="470" y2="248" stroke="#555" stroke-width="2"/>
+          <path d="M450 262 L458 246 H482 L490 262 Z" fill="#455a64"/>
+          <circle id="bulb" cx="470" cy="264" r="6" fill="#bdbdbd"/>
+        </g>
+        <!-- smoke detector -->
+        <g>
+          <ellipse cx="380" cy="218" rx="14" ry="5" fill="#eceff1" stroke="#90a4ae"/>
+          <circle id="smokeLed" cx="380" cy="219" r="2" fill="#3fb950"/>
+          <text x="380" y="236" font-size="9" text-anchor="middle" fill="#607d8b">smoke</text>
+        </g>
+        <!-- AC -->
+        <g id="acG" class="click">
+          <title>Air conditioner (click to toggle)</title>
+          <rect x="600" y="224" width="92" height="28" rx="5" fill="#fafafa" stroke="#b0bec5"/>
+          <rect x="606" y="242" width="80" height="4" rx="2" fill="#cfd8dc"/>
+          <circle id="acLed" cx="684" cy="231" r="3" fill="#9e9e9e"/>
+          <g id="airflow" class="airflow" opacity="0"><path d="M615 252 q-5 18 -18 30"/><path d="M640 252 q-3 20 -12 36"/><path d="M665 252 q0 20 -6 38"/></g>
+        </g>
+        <!-- DHT22 -->
+        <g>
+          <rect x="676" y="300" width="18" height="24" rx="2" fill="#eeeeee" stroke="#90a4ae"/>
+          <path d="M680 305h10M680 310h10M680 315h10" stroke="#b0bec5"/>
+          <text id="dhtTxt" x="666" y="340" font-size="10" text-anchor="end" fill="#37474f" font-weight="700">24.0°C 45%</text>
+          <text x="685" y="296" font-size="8" text-anchor="middle" fill="#607d8b">DHT22</text>
+        </g>
+        <!-- room PIR -->
+        <g>
+          <path id="roomCone" d="M703 228 L560 452 L703 452 Z" fill="url(#pirCone)" opacity="0"/>
+          <path d="M696 216 h14 v6 a7 7 0 0 1 -14 0 z" fill="#fff" stroke="#90a4ae"/>
+          <text x="690" y="245" font-size="8" text-anchor="end" fill="#607d8b">PIR</text>
+        </g>
+        <!-- smoke particles -->
+        <g id="smoke" class="smoke" clip-path="url(#roomClip)"></g>
+        <!-- darkness overlay -->
+        <rect id="roomDark" x="316" y="214" width="388" height="256" fill="#000814" opacity="0" pointer-events="none"/>
+        <!-- router + siren on roof -->
+        <g id="router" transform="translate(510,150)">
+          <rect x="-18" y="0" width="36" height="12" rx="3" fill="#263238"/>
+          <line x1="-10" y1="0" x2="-14" y2="-14" stroke="#263238" stroke-width="2"/><line x1="10" y1="0" x2="14" y2="-14" stroke="#263238" stroke-width="2"/>
+          <circle cx="-8" cy="6" r="1.5" fill="#7ee787"/><circle cx="0" cy="6" r="1.5" fill="#7ee787"/>
+          <g id="wifiArcs">
+            <path class="wifi-arc" d="M-12 -18 a16 16 0 0 1 24 0"/>
+            <path class="wifi-arc" d="M-20 -24 a26 26 0 0 1 40 0"/>
+            <path class="wifi-arc" d="M-28 -30 a36 36 0 0 1 56 0"/>
+          </g>
+          <text x="0" y="26" font-size="9" text-anchor="middle" fill="#fff">Wi-Fi AP</text>
+        </g>
+        <circle id="beacon" cx="728" cy="196" r="8" fill="#5a0010" stroke="#222"/>
+      </g>
+
+      <!-- ===== GARAGE ===== -->
+      <g id="garage">
+        <polygon points="712,262 855,218 998,262" fill="#78909c"/>
+        <rect x="722" y="260" width="268" height="212" fill="#cfd8dc"/>
+        <rect x="770" y="318" width="182" height="154" fill="#1e272e"/>
+        <!-- car -->
+        <g transform="translate(790,410)">
+          <path d="M5 40 V22 Q10 8 40 6 L60 -12 H110 L130 6 Q150 8 152 22 V40 Z" fill="#e53935"/>
+          <path d="M66 -6 H104 L118 6 H54 Z" fill="#90caf9"/>
+          <circle cx="35" cy="42" r="14" fill="#212121"/><circle cx="122" cy="42" r="14" fill="#212121"/>
+          <circle cx="35" cy="42" r="5" fill="#9e9e9e"/><circle cx="122" cy="42" r="5" fill="#9e9e9e"/>
+        </g>
+        <!-- shutter (store) -->
+        <g id="shutterG" class="click">
+          <title>Garage roller shutter (click to open / close)</title>
+          <rect x="764" y="308" width="194" height="14" rx="3" fill="#546e7a"/>
+          <rect id="shutter" x="770" y="322" width="182" height="150" fill="url(#slats)"/>
+          <rect id="shutterBar" x="770" y="466" width="182" height="6" fill="#455a64"/>
+        </g>
+        <!-- garage PIR -->
+        <path id="garCone" d="M968 300 L1000 472 L860 472 Z" fill="url(#pirCone)" opacity="0"/>
+        <path d="M961 292 h14 v6 a7 7 0 0 1 -14 0 z" fill="#fff" stroke="#90a4ae"/>
+        <text x="968" y="285" font-size="8" text-anchor="middle" fill="#37474f">PIR</text>
+        <text x="861" y="300" font-size="12" text-anchor="middle" fill="#37474f" font-weight="700">GARAGE</text>
+      </g>
+
+      <!-- people -->
+      <g id="personRoom" transform="translate(-60,470)" opacity="1">
+        <circle cy="-62" r="8" fill="#ffcc80"/>
+        <rect x="-7" y="-53" width="14" height="26" rx="4" fill="#26a69a"/>
+        <rect class="leg leg1" x="-5" y="-28" width="4" height="28" fill="#37474f"/>
+        <rect class="leg leg2" x="1" y="-28" width="4" height="28" fill="#37474f"/>
+      </g>
+      <g id="personGarage" transform="translate(1060,470)">
+        <circle cy="-62" r="8" fill="#a1887f"/>
+        <rect x="-7" y="-53" width="14" height="26" rx="4" fill="#5c6bc0"/>
+        <rect class="leg leg1" x="-5" y="-28" width="4" height="28" fill="#212121"/>
+        <rect class="leg leg2" x="1" y="-28" width="4" height="28" fill="#212121"/>
+      </g>
+
+      <!-- labels -->
+      <g font-size="12" font-weight="700" fill="#fff" stroke="#0008" stroke-width="3" paint-order="stroke">
+        <text x="150" y="20" text-anchor="middle" dy="0">GARDEN</text>
+        <text x="510" y="20" text-anchor="middle">LIVING ROOM</text>
+      </g>
+    </svg>
+    <div class="legend">
+      <span>Click scene objects: 💡 lamp · ❄ AC · 🚪 door · 🪟 window · 🚗 shutter · 🚰 valve</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2><span class="bar" style="background:var(--sec)"></span>Security &amp; Surveillance <span class="tag">GROUP 1</span></h2>
+      <div class="row"><span class="lbl">Alarm system</span><span><button id="armBtn">🔓 Disarmed</button> <span class="state g" id="secState">OK</span></span></div>
+      <div class="row"><span class="lbl">Door / Window</span><span class="btns"><button id="doorBtn">🚪 Door: closed</button><button id="winBtn">🪟 Window: closed</button></span></div>
+      <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="enterBtn">🚶 Person enters room</button><button id="leaveBtn">Leaves</button></span></div>
+      <div class="lbl" style="font-size:11px;color:var(--muted);margin:6px 0 4px">Event log (Lambda → DynamoDB)</div>
+      <div class="events" id="secLog"><div>— no events —</div></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--energy)"></span>Energy Management <span class="tag">GROUP 2</span></h2>
+      <div class="stats">
+        <div class="stat"><div class="lbl">Total power</div><div class="v" id="pTot">0 W</div></div>
+        <div class="stat"><div class="lbl">Light</div><div class="v" id="pLight">0 W</div></div>
+        <div class="stat"><div class="lbl">AC</div><div class="v" id="pAc">0 W</div></div>
+      </div>
+      <div class="row"><span class="lbl">Relay / AC</span><span class="btns"><button id="lightBtn">💡 Light OFF</button><button id="acBtn">❄ AC OFF</button></span></div>
+      <div class="row"><span class="lbl">Auto-off after inactivity: <b id="inactV">15</b> s</span><input id="inact" type="range" min="5" max="60" value="15"></div>
+      <div class="row"><span class="lbl">Motion turns light on</span><button id="autoOnBtn" class="on">ON</button></div>
+      <div class="row"><span class="lbl">Energy today</span><span class="big" id="kwh" style="font-size:16px">0.000 kWh</span></div>
+      <div class="row"><span class="lbl">Room motion</span><span class="state" id="roomMotion">idle</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--env)"></span>Environmental Monitoring <span class="tag">GROUP 3</span></h2>
+      <div class="stats">
+        <div class="stat"><div class="lbl">Temperature</div><div class="v" id="tV">24.0 °C</div></div>
+        <div class="stat"><div class="lbl">Humidity</div><div class="v" id="hV">45 %</div></div>
+        <div class="stat"><div class="lbl">Smoke</div><div class="v" id="sV">0 ppm</div></div>
+      </div>
+      <div class="row"><span class="lbl">Temp alert threshold: <b id="thrTV">30</b> °C</span><input id="thrT" type="range" min="22" max="40" value="30"></div>
+      <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="smokeBtn" class="danger">🔥 Smoke</button><button id="clearSmokeBtn">Clear air</button><button id="heatBtn">🌡 Heat wave</button></span></div>
+      <div class="row"><span class="lbl">Status</span><span class="state g" id="envState">Normal</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--water)"></span>Smart Garden <span class="tag">GROUP 4</span></h2>
+      <div class="row"><span class="lbl">Soil moisture</span><span class="big" id="mV">55 %</span></div>
+      <div class="row"><div class="meter"><div id="mBar" style="width:55%"></div></div></div>
+      <div class="row"><span class="lbl">Solenoid valve</span><span class="state" id="valveState">CLOSED</span></div>
+      <div class="row"><span class="lbl">Mode</span><div class="seg" id="gardenMode"><button data-v="auto" class="on">Auto (Lambda)</button><button data-v="manual">Manual</button></div></div>
+      <div class="row"><span class="lbl">Open below <b id="thrMV">30</b> %, close at <b id="stopMV">60</b> %</span><input id="thrM" type="range" min="10" max="50" value="30"></div>
+      <div class="row"><span class="lbl">Manual / weather</span><span class="btns"><button id="valveBtn">🚰 Open valve</button><button id="rainBtn">🌧 Rain</button></span></div>
+      <div class="row"><span class="lbl" id="lambdaNext">Lambda check every 10 s (≈ 1 h)</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--accent)"></span>Garage &amp; Roller Shutter <span class="tag">PIR</span></h2>
+      <div class="row"><span class="lbl">Shutter</span><span class="state" id="shutState">CLOSED</span></div>
+      <div class="row"><span class="lbl">Open shutter on motion</span><button id="autoShutBtn" class="on">ON</button></div>
+      <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="visitBtn">🚶 Someone at garage</button><button id="shutBtn">Open / Close</button></span></div>
+      <div class="row"><span class="lbl">Garage motion</span><span class="state" id="garMotion">idle</span></div>
+    </div>
+  </aside>
+</main>
+
+<section class="bottom">
+  <div class="card">
+    <div class="chart-head"><b>⚡ Power consumption (W)</b><span class="k"><span style="--c:var(--energy)">total</span><span style="--c:#ffe082">light</span></span></div>
+    <canvas id="cPower"></canvas>
+  </div>
+  <div class="card">
+    <div class="chart-head"><b>🌡 Temperature &amp; Humidity</b><span class="k"><span style="--c:#ff8a65">°C</span><span style="--c:var(--env)">%RH</span></span></div>
+    <canvas id="cEnv"></canvas>
+  </div>
+  <div class="card">
+    <div class="chart-head"><b>🌱 Soil moisture &amp; valve</b><span class="k"><span style="--c:var(--water)">moisture</span><span style="--c:#4fc3f744">valve open</span></span></div>
+    <canvas id="cSoil"></canvas>
+  </div>
+</section>
+
+<section class="lower">
+  <div class="card">
+    <h2>📡 MQTT traffic — AWS IoT Core <span class="tag">↑ device→cloud &nbsp;↓ cloud→device</span></h2>
+    <div id="mqtt"></div>
+  </div>
+  <div class="card">
+    <h2>☁ Data path</h2>
+    <div class="layer">Hardware &amp; network (simulation)</div>
+    <div class="pipe">
+      <div class="node" id="n-dev"><b>ESP32</b><span>Wokwi sensors</span></div>
+      <div class="node" id="n-wifi"><b>Wi-Fi</b><span>Packet Tracer</span></div>
+      <div class="node" id="n-iot"><b>IoT Core</b><span>MQTT broker</span></div>
+      <div class="node" id="n-rule"><b>IoT Rules</b><span>SQL routing</span></div>
+    </div>
+    <div class="layer">Processing, storage &amp; visualisation (AWS)</div>
+    <div class="pipe">
+      <div class="node" id="n-lambda"><b>Lambda</b><span>logic / commands</span></div>
+      <div class="node" id="n-ts"><b>Timestream</b><span>time series</span></div>
+      <div class="node" id="n-s3"><b>S3</b><span>archive</span></div>
+      <div class="node" id="n-sns"><b>SNS</b><span>alerts</span></div>
+    </div>
+    <div class="pipe" style="margin-top:8px;grid-template-columns:1fr">
+      <div class="node" id="n-graf"><b>Amazon Managed Grafana</b><span>the dashboards above</span></div>
+    </div>
+  </div>
+</section>
+
+<div id="toasts"></div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+
+// ---------------- state ----------------
+const S = {
+  t: 0, speed: 1, paused: false, night: false,
+  armed: false, alarm: false, door: false, win: false,
+  light: false, ac: false, inactivity: 15, autoOn: true, lastRoomMotion: -999, kwh: 0,
+  temp: 24, hum: 45, smoke: 0, smokeSrc: false, heat: false, thrT: 30, envAlerted: {temp:false, smoke:false},
+  moist: 55, valve: false, gardenAuto: true, thrM: 30, rain: 0,
+  shutter: 0, shutterTarget: 0, autoShutter: true, lastGarMotion: -999,
+  roomPerson: {x: -60, target: -60, inside: false},
+  garPerson: {x: 1060, target: 1060, leaveAt: null},
+  hist: {p: [], pl: [], t: [], h: [], m: [], v: []}
+};
+const HIST = 90;
+
+// ---------------- helpers ----------------
+const fmtT = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function toast(title, sub, kind='') {
+  const d = document.createElement('div'); d.className = 'toast ' + kind;
+  d.innerHTML = `<b>${title}</b><small>${sub}</small>`;
+  $('toasts').appendChild(d); setTimeout(() => d.remove(), 5000);
+}
+function secLog(msg) {
+  const box = $('secLog');
+  if (box.firstChild && box.firstChild.textContent.startsWith('—')) box.innerHTML = '';
+  const d = document.createElement('div'); d.textContent = `[${fmtT(S.t)}] ${msg}`;
+  box.prepend(d);
+}
+function flash(ids, alert=false, delay=0) {
+  ids.forEach((id, i) => setTimeout(() => {
+    const n = $('n-' + id); if (!n) return;
+    n.classList.add('flash'); if (alert) n.classList.add('a');
+    setTimeout(() => n.classList.remove('flash', 'a'), 450);
+  }, delay + i * 160));
+}
+function wifiPulse() {
+  const g = $('wifiArcs'); g.parentNode.classList.remove('wifi-on'); void g.getBBox(); g.parentNode.classList.add('wifi-on');
+}
+// device → cloud
+function publish(topic, payload, opts={}) {
+  logMqtt('up', topic, payload);
+  wifiPulse();
+  const path = ['dev','wifi','iot','rule'];
+  if (opts.store !== false) path.push('ts','s3');
+  flash(path);
+  if (opts.lambda) setTimeout(() => flash(['lambda'], opts.alert), 700);
+  if (opts.sns) setTimeout(() => flash(['sns'], true), 900);
+  if (opts.store !== false) setTimeout(() => flash(['graf']), 1000);
+}
+// cloud → device
+function command(topic, payload) {
+  logMqtt('down', topic, payload);
+  flash(['lambda','iot','wifi','dev']);
+  setTimeout(wifiPulse, 450);
+}
+function logMqtt(dir, topic, payload) {
+  const box = $('mqtt');
+  const d = document.createElement('div');
+  const cls = payload.intrusion || payload.alert ? 'alert' : dir;
+  d.innerHTML = `<span class="t">${fmtT(S.t)}</span> <span class="${cls}">${dir==='up'?'↑ PUB':'↓ CMD'} ${topic}</span> ${JSON.stringify(payload)}`;
+  box.appendChild(d);
+  while (box.children.length > 120) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+
+// ---------------- actions ----------------
+function setLight(on, src='user') {
+  if (S.light === on) return;
+  S.light = on;
+  if (src === 'lambda') command('home/room/light/cmd', {light: on ? 'on' : 'off', reason: on ? 'motion' : 'inactivity'});
+  else publish('home/room/light/state', {relay: on ? 'on' : 'off'}, {});
+}
+function setAc(on) { S.ac = on; publish('home/room/ac/state', {ac: on ? 'on' : 'off'}); }
+function setDoor(open) {
+  S.door = open;
+  publish('home/security/door', {door: open ? 'open' : 'closed'}, {store:false});
+  if (open) securityTrigger('front door opened');
+}
+function setWin(open) {
+  S.win = open;
+  publish('home/security/window', {window: open ? 'open' : 'closed'}, {store:false});
+  if (open) securityTrigger('window opened');
+}
+function securityTrigger(what) {
+  if (!S.armed) return;
+  S.alarmSrc = S.alarmSrc || new Set();
+  if (S.alarmSrc.has(what)) return;   // already reported this source while the alarm is active
+  S.alarmSrc.add(what);
+  const first = !S.alarm;
+  S.alarm = true;
+  publish('home/security/intrusion', {intrusion: true, source: what}, {lambda:true, alert:true, sns:true, store:false});
+  secLog(`INTRUSION: ${what} → SNS sent`);
+  if (first) toast('🚨 SNS: Intrusion detected', `Source: ${what} · ${fmtT(S.t)}`);
+}
+function setArmed(a) {
+  S.armed = a;
+  S.alarmSrc = new Set();
+  if (!a && S.alarm) { S.alarm = false; secLog('Alarm cleared (disarmed)'); }
+  secLog(a ? 'System ARMED' : 'System DISARMED');
+  publish('home/security/mode', {armed: a}, {store:false});
+}
+function setValve(open, src='user') {
+  if (S.valve === open) return;
+  S.valve = open;
+  if (src === 'lambda') command('home/garden/valve/cmd', {valve: open ? 'open' : 'close'});
+  else publish('home/garden/valve/state', {valve: open ? 'open' : 'close', mode: 'manual'});
+}
+function setShutter(open, src='user') {
+  const target = open ? 1 : 0;
+  if (S.shutterTarget === target) return;
+  S.shutterTarget = target;
+  if (src === 'lambda') command('home/garage/shutter/cmd', {shutter: open ? 'open' : 'close'});
+  else publish('home/garage/shutter/state', {shutter: open ? 'open' : 'close'}, {store:false});
+}
+function roomMotion() {
+  const first = S.t - S.lastRoomMotion > 3;
+  S.lastRoomMotion = S.t;
+  if (first) publish('home/room/motion', {motion: true}, {lambda: true, store: true});
+  if (S.armed) securityTrigger('motion in living room');
+  else if (S.autoOn && !S.light) setLight(true, 'lambda');
+}
+function garageMotion() {
+  const first = S.t - S.lastGarMotion > 3;
+  S.lastGarMotion = S.t;
+  if (first) publish('home/garage/motion', {motion: true}, {lambda: true, store: true});
+  if (S.armed) { securityTrigger('motion at garage'); return; }
+  if (S.autoShutter && S.shutterTarget === 0) setShutter(true, 'lambda');
+}
+
+// ---------------- simulation tick (1 sim-second) ----------------
+function tick() {
+  S.t++;
+  // people → PIR
+  if (S.roomPerson.inside && S.roomPerson.x > 330 && S.t % 2 === 0) roomMotion();
+  if (S.garPerson.x < 1000 && S.garPerson.x > 820) garageMotion();
+  // visitor waits a few seconds once arrived, then leaves (leaveAt = remaining wait seconds)
+  if (S.garPerson.leaveAt !== null && Math.abs(S.garPerson.x - S.garPerson.target) < 2 && --S.garPerson.leaveAt <= 0) { S.garPerson.target = 1060; S.garPerson.leaveAt = null; }
+
+  // energy Lambda: inactivity
+  if (S.light && S.t - S.lastRoomMotion >= S.inactivity) {
+    setLight(false, 'lambda');
+    secLog(`Lambda: no motion for ${S.inactivity}s → light OFF`);
+  }
+  // garage shutter auto close
+  if (S.autoShutter && S.shutterTarget === 1 && S.t - S.lastGarMotion >= 10 && S.garPerson.x >= 1000) setShutter(false, 'lambda');
+
+  // environment physics
+  const outside = S.heat ? 38 : (S.night ? 21 : 29);
+  let target = outside - 2 + (S.win ? 2 : 0);
+  if (S.ac) target = 21;
+  S.temp += (target - S.temp) * (S.ac ? 0.06 : 0.025) + (Math.random() - 0.5) * 0.08;
+  S.hum += ((S.ac ? 38 : (S.rain > 0 ? 70 : 50)) - S.hum) * 0.03 + (Math.random() - 0.5) * 0.6;
+  if (S.smokeSrc) S.smoke = Math.min(900, S.smoke + 60 + Math.random() * 30);
+  else S.smoke = Math.max(0, S.smoke * (S.win ? 0.7 : 0.85) - 5);
+
+  // garden physics
+  if (S.rain > 0) { S.rain--; S.moist += 1.6; }
+  if (S.valve) S.moist += 2.2;
+  S.moist -= (S.heat ? 0.9 : S.night ? 0.25 : 0.55) * (0.8 + Math.random() * 0.4);
+  S.moist = Math.max(0, Math.min(100, S.moist));
+
+  // garden Lambda (scheduled)
+  if (S.gardenAuto && S.t % 10 === 0) {
+    flash(['lambda']);
+    if (S.moist < S.thrM && !S.valve) setValve(true, 'lambda');
+    else if (S.moist >= S.thrM + 30 && S.valve) setValve(false, 'lambda');
+  }
+  // garden auto: also react immediately to message crossing threshold
+  if (S.gardenAuto && S.valve && S.moist >= S.thrM + 30) setValve(false, 'lambda');
+
+  // environment alerts (Lambda/SNS)
+  const hot = S.temp > S.thrT, smoky = S.smoke > 150;
+  if (hot && !S.envAlerted.temp) {
+    S.envAlerted.temp = true;
+    publish('home/env/alert', {alert: 'temperature', value: +S.temp.toFixed(1), threshold: S.thrT}, {lambda:true, alert:true, sns:true});
+    toast('🌡 SNS: High temperature', `${S.temp.toFixed(1)} °C > ${S.thrT} °C`);
+  } else if (!hot && S.temp < S.thrT - 0.5) S.envAlerted.temp = false;
+  if (smoky && !S.envAlerted.smoke) {
+    S.envAlerted.smoke = true;
+    publish('home/env/alert', {alert: 'smoke', ppm: Math.round(S.smoke)}, {lambda:true, alert:true, sns:true});
+    toast('🔥 SNS: Smoke detected!', `${Math.round(S.smoke)} ppm in living room`);
+    secLog('Smoke alarm raised');
+  } else if (S.smoke < 50) S.envAlerted.smoke = false;
+
+  // power
+  const pl = S.light ? 60 : 0, pa = S.ac ? 1150 + Math.random() * 80 : 0;
+  const base = 85 + Math.random() * 15 + (S.valve ? 12 : 0) + (Math.abs(S.shutter - S.shutterTarget) > 0.01 ? 250 : 0);
+  S.pl = pl; S.pa = pa; S.ptot = pl + pa + base;
+  S.kwh += S.ptot / 3600 / 1000 * 60; // 1 sim-s = 1 min of energy for visibility
+
+  // periodic telemetry
+  if (S.t % 5 === 0) publish('home/energy/power', {light_w: pl, ac_w: Math.round(pa), total_w: Math.round(S.ptot)});
+  if (S.t % 5 === 2) publish('home/env/telemetry', {temperature: +S.temp.toFixed(1), humidity: Math.round(S.hum), smoke_ppm: Math.round(S.smoke)});
+  if (S.t % 5 === 4) publish('home/garden/soil', {moisture: Math.round(S.moist), valve: S.valve ? 'open' : 'closed'});
+
+  // history
+  const H = S.hist;
+  H.p.push(S.ptot); H.pl.push(pl); H.t.push(S.temp); H.h.push(S.hum); H.m.push(S.moist); H.v.push(S.valve ? 1 : 0);
+  for (const k in H) if (H[k].length > HIST) H[k].shift();
+
+  render(); drawCharts();
+}
+
+// ---------------- rendering ----------------
+function render() {
+  $('clock').textContent = 'Sim time ' + fmtT(S.t);
+  // day/night
+  $('sky').setAttribute('fill', S.night ? 'url(#skyNight)' : 'url(#skyDay)');
+  $('stars').setAttribute('opacity', S.night ? 1 : 0);
+  $('sun').setAttribute('fill', S.night ? '#eceff1' : '#ffd54f');
+  $('sun').setAttribute('r', S.night ? 22 : 34);
+  $('clouds').setAttribute('opacity', S.rain > 0 ? 1 : S.night ? .15 : .9);
+  // room light
+  $('glow').setAttribute('opacity', S.light ? 1 : 0);
+  $('bulb').setAttribute('fill', S.light ? '#fff59d' : '#bdbdbd');
+  $('roomDark').setAttribute('opacity', S.night ? (S.light ? 0.08 : 0.72) : (S.light ? 0 : 0.12));
+  // AC
+  $('airflow').setAttribute('opacity', S.ac ? 1 : 0);
+  $('acLed').setAttribute('fill', S.ac ? '#00e676' : '#9e9e9e');
+  $('dhtTxt').textContent = `${S.temp.toFixed(1)}°C ${Math.round(S.hum)}%`;
+  // door / window
+  $('doorLeaf').setAttribute('width', S.door ? 4 : 16);
+  $('doorLeaf').setAttribute('x', S.door ? 316 : 300);
+  $('doorSensor').setAttribute('fill', S.door ? '#f85149' : '#3fb950');
+  $('windowSash').setAttribute('width', S.win ? 12 : 45);
+  $('windowGlass').setAttribute('fill', S.win ? (S.night ? '#1b2745' : '#cfe8ff') : '#90caf9');
+  $('winSensor').setAttribute('fill', S.win ? '#f85149' : '#3fb950');
+  // smoke
+  $('smokeLed').setAttribute('fill', S.smoke > 150 ? '#ff1744' : '#3fb950');
+  $('smokeLed').classList.toggle('led-blink', S.smoke > 150);
+  // PIR cones
+  $('roomCone').setAttribute('opacity', S.t - S.lastRoomMotion < 2 ? 1 : 0);
+  $('garCone').setAttribute('opacity', S.t - S.lastGarMotion < 2 ? 1 : 0);
+  // alarm
+  $('beacon').classList.toggle('beacon-on', S.alarm || S.smoke > 150);
+  $('alarmBanner').style.display = S.alarm ? 'block' : 'none';
+  // garden
+  $('spray').setAttribute('opacity', S.valve ? 1 : 0);
+  $('valveLed').setAttribute('fill', S.valve ? '#00e676' : '#b71c1c');
+  const m = S.moist / 100;
+  $('soil').setAttribute('fill', `rgb(${Math.round(176 - 110*m)},${Math.round(140 - 90*m)},${Math.round(110 - 70*m)})`);
+  $('soilTxt').textContent = Math.round(S.moist) + '%';
+  const droop = S.moist < 20 ? (20 - S.moist) * 2 : 0;
+  document.querySelectorAll('.plant').forEach((p, i) => {
+    const base = p.getAttribute('transform').split(' rotate')[0];
+    p.setAttribute('transform', `${base} rotate(${(i % 2 ? 1 : -1) * droop})`);
+    p.style.opacity = S.moist < 10 ? .6 : 1;
+  });
+
+  // ---- panel ----
+  $('armBtn').textContent = S.armed ? '🔒 Armed' : '🔓 Disarmed';
+  $('armBtn').classList.toggle('on', S.armed);
+  const ss = $('secState');
+  ss.textContent = S.alarm ? 'INTRUSION' : S.armed ? 'Armed' : 'OK';
+  ss.className = 'state ' + (S.alarm ? 'r' : S.armed ? 'y' : 'g');
+  $('doorBtn').textContent = '🚪 Door: ' + (S.door ? 'open' : 'closed');
+  $('winBtn').textContent = '🪟 Window: ' + (S.win ? 'open' : 'closed');
+  $('doorBtn').classList.toggle('on', S.door); $('winBtn').classList.toggle('on', S.win);
+
+  $('pTot').textContent = Math.round(S.ptot || 0) + ' W';
+  $('pLight').textContent = (S.pl || 0) + ' W';
+  $('pAc').textContent = Math.round(S.pa || 0) + ' W';
+  $('lightBtn').textContent = '💡 Light ' + (S.light ? 'ON' : 'OFF'); $('lightBtn').classList.toggle('on', S.light);
+  $('acBtn').textContent = '❄ AC ' + (S.ac ? 'ON' : 'OFF'); $('acBtn').classList.toggle('on', S.ac);
+  $('kwh').textContent = S.kwh.toFixed(3) + ' kWh';
+  const since = S.t - S.lastRoomMotion;
+  const rm = $('roomMotion');
+  if (since < 2) { rm.textContent = 'MOTION'; rm.className = 'state r'; }
+  else if (S.light) { rm.textContent = `no motion ${since}s / ${S.inactivity}s`; rm.className = 'state y'; }
+  else { rm.textContent = 'idle'; rm.className = 'state'; }
+
+  $('tV').textContent = S.temp.toFixed(1) + ' °C';
+  $('tV').style.color = S.temp > S.thrT ? 'var(--bad)' : '';
+  $('hV').textContent = Math.round(S.hum) + ' %';
+  $('sV').textContent = Math.round(S.smoke) + ' ppm';
+  $('sV').style.color = S.smoke > 150 ? 'var(--bad)' : '';
+  const es = $('envState');
+  if (S.smoke > 150) { es.textContent = 'SMOKE ALERT'; es.className = 'state r'; }
+  else if (S.temp > S.thrT) { es.textContent = 'High temperature'; es.className = 'state y'; }
+  else { es.textContent = 'Normal'; es.className = 'state g'; }
+  $('heatBtn').classList.toggle('on', S.heat);
+  $('smokeBtn').classList.toggle('on', S.smokeSrc);
+
+  $('mV').textContent = Math.round(S.moist) + ' %';
+  $('mV').style.color = S.moist < S.thrM ? 'var(--warn)' : '';
+  $('mBar').style.width = S.moist + '%';
+  const vs = $('valveState'); vs.textContent = S.valve ? 'OPEN — watering' : 'CLOSED'; vs.className = 'state ' + (S.valve ? 'b' : '');
+  $('valveBtn').textContent = S.valve ? '🚰 Close valve' : '🚰 Open valve';
+  $('valveBtn').disabled = S.gardenAuto; $('valveBtn').style.opacity = S.gardenAuto ? .5 : 1;
+  $('lambdaNext').textContent = S.gardenAuto ? `Lambda check in ${10 - S.t % 10} s (1 h scaled to 10 s)` : 'Manual mode — Lambda disabled';
+  $('rainBtn').classList.toggle('on', S.rain > 0);
+
+  const sh = $('shutState');
+  const moving = Math.abs(S.shutter - S.shutterTarget) > 0.01;
+  sh.textContent = moving ? (S.shutterTarget ? 'OPENING…' : 'CLOSING…') : (S.shutter > 0.5 ? 'OPEN' : 'CLOSED');
+  sh.className = 'state ' + (moving ? 'y' : S.shutter > 0.5 ? 'b' : '');
+  const gm = $('garMotion');
+  gm.textContent = S.t - S.lastGarMotion < 2 ? 'MOTION' : 'idle'; gm.className = 'state ' + (S.t - S.lastGarMotion < 2 ? 'r' : '');
+}
+
+// smooth animation (people, shutter, smoke)
+const smokeG = $('smoke');
+const puffs = [];
+for (let i = 0; i < 18; i++) {
+  const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  smokeG.appendChild(c);
+  puffs.push({el: c, x: 0, y: 0, r: 0, life: Math.random()});
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.25, (now - last) / 1000) * (S.paused ? 0 : S.speed); last = now;
+  // people
+  for (const [key, id] of [['roomPerson','personRoom'], ['garPerson','personGarage']]) {
+    const p = S[key]; const el = $(id);
+    const d = p.target - p.x;
+    const walking = Math.abs(d) > 1;
+    if (walking) p.x += Math.sign(d) * Math.min(Math.abs(d), 80 * dt);
+    el.classList.toggle('walking', walking && !S.paused);
+    el.setAttribute('transform', `translate(${p.x.toFixed(1)},470) scale(${d < 0 ? -1 : 1},1)`);
+  }
+  if (S.roomPerson.target < 0 && S.roomPerson.x < 0) S.roomPerson.inside = false;
+  // shutter
+  const sd = S.shutterTarget - S.shutter;
+  if (Math.abs(sd) > 0.001) S.shutter += Math.sign(sd) * Math.min(Math.abs(sd), 0.35 * dt);
+  const h = 150 * (1 - S.shutter);
+  $('shutter').setAttribute('height', Math.max(0, h));
+  $('shutterBar').setAttribute('y', 322 + Math.max(0, h) - 6);
+  // smoke particles
+  const intensity = Math.min(1, S.smoke / 600);
+  puffs.forEach(p => {
+    p.life += dt * 0.35;
+    if (p.life > 1) { p.life = 0; p.x = 600 + Math.random() * 60; p.y = 450; p.r = 6 + Math.random() * 8; }
+    const cy = p.y - p.life * 220, cx = p.x - p.life * (120 + p.r * 4);
+    p.el.setAttribute('cx', cx); p.el.setAttribute('cy', Math.max(222, cy));
+    p.el.setAttribute('r', p.r + p.life * 22);
+    p.el.style.opacity = (intensity * 0.55 * (1 - p.life)).toFixed(3);
+  });
+}
+
+// ---------------- charts (Grafana-like) ----------------
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return {ctx, w, h};
+}
+function grid(ctx, w, h, min, max, unit) {
+  ctx.strokeStyle = '#2a3340'; ctx.fillStyle = '#6e7681'; ctx.font = '10px system-ui'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = 8 + (h - 22) * i / 4;
+    ctx.beginPath(); ctx.moveTo(34, y); ctx.lineTo(w, y); ctx.stroke();
+    ctx.fillText(Math.round(max - (max - min) * i / 4) + unit, 0, y + 3);
+  }
+}
+function line(ctx, w, h, data, min, max, color, fill) {
+  if (data.length < 2) return;
+  const X = i => 34 + (w - 36) * i / (HIST - 1), Y = v => 8 + (h - 22) * (1 - (v - min) / (max - min));
+  const off = HIST - data.length;
+  ctx.beginPath();
+  data.forEach((v, i) => i ? ctx.lineTo(X(i + off), Y(v)) : ctx.moveTo(X(i + off), Y(v)));
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  if (fill) { ctx.lineTo(X(data.length - 1 + off), h - 14); ctx.lineTo(X(off), h - 14); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+}
+function drawCharts() {
+  const H = S.hist;
+  let {ctx, w, h} = setupCanvas($('cPower'));
+  const pmax = Math.max(400, ...H.p) * 1.1;
+  grid(ctx, w, h, 0, pmax, '');
+  line(ctx, w, h, H.p, 0, pmax, '#f0a73a', '#f0a73a22');
+  line(ctx, w, h, H.pl, 0, pmax, '#ffe082');
+  // peak marker
+  if (H.p.length) { const pk = Math.max(...H.p); ctx.fillStyle = '#f0a73a'; ctx.fillText('peak ' + Math.round(pk) + ' W', w - 80, 18); }
+
+  ({ctx, w, h} = setupCanvas($('cEnv')));
+  grid(ctx, w, h, 0, 100, '');
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = '#f8514988';
+  const ty = 8 + (h - 22) * (1 - S.thrT / 100); ctx.beginPath(); ctx.moveTo(34, ty); ctx.lineTo(w, ty); ctx.stroke(); ctx.setLineDash([]);
+  line(ctx, w, h, H.t, 0, 100, '#ff8a65');
+  line(ctx, w, h, H.h, 0, 100, '#c792ea');
+
+  ({ctx, w, h} = setupCanvas($('cSoil')));
+  // valve bands
+  const off = HIST - H.v.length;
+  ctx.fillStyle = '#4fc3f733';
+  H.v.forEach((v, i) => { if (v) { const x = 34 + (w - 36) * (i + off) / (HIST - 1); ctx.fillRect(x - (w - 36) / HIST / 2, 8, (w - 36) / HIST + 1, h - 22); } });
+  grid(ctx, w, h, 0, 100, '%');
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = '#e3b34199';
+  const my = 8 + (h - 22) * (1 - S.thrM / 100); ctx.beginPath(); ctx.moveTo(34, my); ctx.lineTo(w, my); ctx.stroke(); ctx.setLineDash([]);
+  line(ctx, w, h, H.m, 0, 100, '#4fc3f7', '#4fc3f722');
+}
+
+// ---------------- wiring ----------------
+let timer;
+function restart() { clearInterval(timer); timer = setInterval(() => { if (!S.paused) tick(); }, 1000 / S.speed); }
+function seg(id, fn) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    fn(b.dataset.v); render();
+  });
+}
+seg('daynight', v => { S.night = v === 'night'; });
+seg('speed', v => { S.speed = +v; restart(); });
+seg('gardenMode', v => { S.gardenAuto = v === 'auto'; publish('home/garden/mode', {mode: v}, {store:false}); });
+$('pause').onclick = () => { S.paused = !S.paused; $('pause').textContent = S.paused ? '▶ Resume' : '⏸ Pause'; };
+
+$('armBtn').onclick = () => { setArmed(!S.armed); render(); };
+$('doorBtn').onclick = () => { setDoor(!S.door); render(); };
+$('winBtn').onclick = () => { setWin(!S.win); render(); };
+$('enterBtn').onclick = () => {
+  if (!S.door && !S.armed) { setDoor(true); setTimeout(() => { setDoor(false); render(); }, 3500 / S.speed); }
+  else if (!S.door && S.armed) { setDoor(true); }
+  S.roomPerson.inside = true; S.roomPerson.target = 420 + Math.random() * 80;
+  render();
+};
+$('leaveBtn').onclick = () => {
+  if (!S.roomPerson.inside) return;
+  S.roomPerson.target = -60;
+  if (!S.door) { setDoor(true); setTimeout(() => { setDoor(false); render(); }, 4000 / S.speed); }
+  render();
+};
+$('lightBtn').onclick = () => { setLight(!S.light); if (S.light) S.lastRoomMotion = S.t; render(); drawCharts(); };
+$('acBtn').onclick = () => { setAc(!S.ac); render(); };
+$('inact').oninput = e => { S.inactivity = +e.target.value; $('inactV').textContent = S.inactivity; };
+$('autoOnBtn').onclick = e => { S.autoOn = !S.autoOn; e.target.classList.toggle('on', S.autoOn); e.target.textContent = S.autoOn ? 'ON' : 'OFF'; };
+$('thrT').oninput = e => { S.thrT = +e.target.value; $('thrTV').textContent = S.thrT; S.envAlerted.temp = false; drawCharts(); };
+$('smokeBtn').onclick = () => { S.smokeSrc = !S.smokeSrc; render(); };
+$('clearSmokeBtn').onclick = () => { S.smokeSrc = false; if (!S.win) setWin(true); render(); };
+$('heatBtn').onclick = () => { S.heat = !S.heat; render(); };
+$('thrM').oninput = e => { S.thrM = +e.target.value; $('thrMV').textContent = S.thrM; $('stopMV').textContent = S.thrM + 30; drawCharts(); };
+$('valveBtn').onclick = () => { if (!S.gardenAuto) { setValve(!S.valve); render(); } };
+$('rainBtn').onclick = () => { S.rain = 15; render(); };
+$('autoShutBtn').onclick = e => { S.autoShutter = !S.autoShutter; e.target.classList.toggle('on', S.autoShutter); e.target.textContent = S.autoShutter ? 'ON' : 'OFF'; };
+$('shutBtn').onclick = () => { setShutter(S.shutterTarget === 0); render(); };
+$('visitBtn').onclick = () => { S.garPerson.target = 900; S.garPerson.leaveAt = 6; };
+
+// scene clicks
+$('lampG').onclick = () => $('lightBtn').click();
+$('acG').onclick = () => $('acBtn').click();
+$('doorG').onclick = () => $('doorBtn').click();
+$('windowG').onclick = () => $('winBtn').click();
+$('shutterG').onclick = () => $('shutBtn').click();
+$('valveG').onclick = () => { if (S.gardenAuto) toast('Garden is in Auto mode', 'Switch to Manual to control the valve yourself', 'info'); else $('valveBtn').click(); };
+
+window.addEventListener('resize', drawCharts);
+// warm-up history so charts aren't empty
+for (let i = 0; i < 25; i++) { const p = S.paused; tick(); }
+document.getElementById('mqtt').innerHTML = '';
+logMqtt('up', '$aws/things/esp32-home/shadow/update', {state: {reported: {online: true}}});
+render(); restart();
+setInterval(() => frame(performance.now()), 30);
+})();
+</script>
+</body>
+</html>
