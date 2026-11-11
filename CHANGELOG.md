@@ -3,6 +3,9 @@
 All notable changes to this project. Versions are tagged in git (`git tag`),
 so `git checkout v0.2.0` brings back any earlier version.
 
+## [Unreleased]
+- GitHub Pages deploy is started by hand (the repository is private for now).
+
 ## [1.1.0] — Deployment
 - GitHub Pages workflow (`.github/workflows/deploy-pages.yml`), deploys on every push to `main`.
 - `package.json` (`npm start`), `start.sh` for macOS/Linux, `.gitignore`, `.nojekyll`.

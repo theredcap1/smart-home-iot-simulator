@@ -1,10 +1,13 @@
-# Publishes the site to GitHub Pages on every push to main.
-# One-time setup on GitHub: Settings → Pages → Source: "GitHub Actions".
+# Publishes the site to GitHub Pages.
+# Run it by hand: Actions tab → "Deploy to GitHub Pages" → Run workflow.
+# One-time setup on GitHub: Settings → Pages → Source: "GitHub Actions"
+# (on a free plan the repository must be public for Pages to work).
+# To deploy automatically on every push, add under `on:`
+#   push:
+#     branches: [main]
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

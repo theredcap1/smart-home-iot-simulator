@@ -29,9 +29,11 @@ static host works.
    git remote add origin https://github.com/<you>/smart-home-iot-simulator.git
    git push -u origin main --tags
    ```
-2. On GitHub: **Settings → Pages → Source: GitHub Actions**.
-3. Every push to `main` runs `.github/workflows/deploy-pages.yml` and publishes
-   the site at `https://<you>.github.io/smart-home-iot-simulator/`.
+2. On GitHub: **Settings → Pages → Source: GitHub Actions**
+   (on a free plan the repository must be public for Pages to work).
+3. **Actions → Deploy to GitHub Pages → Run workflow** publishes the site at
+   `https://<you>.github.io/smart-home-iot-simulator/`. To deploy on every push
+   instead, add a `push` trigger in `.github/workflows/deploy-pages.yml`.
 
 **Netlify / Vercel / Cloudflare Pages**: import the repository, leave the build
 command empty and set the publish directory to the repository root.
