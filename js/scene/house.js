@@ -1,7 +1,7 @@
 // ============================================================================
 // The house and the living room (x -4..6, z -4..4): walls, glass front,
-// roof, door + sensor, window + sensor, furniture, ceiling light (relay),
-// AC, smoke detector, DHT22, PIR, Wi-Fi AP + ESP32.
+// roof, door + sensor, window + sensor, furniture, ceiling light,
+// smoke detector, DHT22, PIR, Wi-Fi AP + ESP32.
 // ============================================================================
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, pirCone, clickable } from './builders.js';
@@ -103,12 +103,12 @@ export function createHouse(scene) {
   cyl(house, 0.22, 0.18, 0.4, 0xe0e0e0, -3.4, 0.4, 3.4);
   sphere(house, 0.4, 0x2e7d32, -3.4, 0.95, 3.4);
 
-  // ---- ceiling light on the relay ----
+  // ---- ceiling light ----
   cyl(house, 0.015, 0.015, 0.6, 0x333333, 0.5, 2.62, 0);
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.3, 24, 1, true), mat(0x37474f, { side: THREE.DoubleSide }));
   shade.position.set(0.5, 2.25, 0);
   house.add(shade);
-  clickable(shade, 'Ceiling light (relay)', actions.toggleLight);
+  clickable(shade, 'Ceiling light', actions.toggleLight);
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0xdddddd, emissive: 0xfff3b0, emissiveIntensity: 0 });
   sphere(house, 0.11, bulbMat, 0.5, 2.1, 0).castShadow = false;
   const lamp = new THREE.PointLight(0xffe2a8, 0, 14, 1.6);
@@ -116,15 +116,6 @@ export function createHouse(scene) {
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(512, 512);
   house.add(lamp);
-
-  // ---- air conditioner ----
-  const ac = new THREE.Group();
-  ac.position.set(4.5, 2.45, -3.75);
-  house.add(ac);
-  clickable(box(ac, 1.2, 0.38, 0.3, 0xfafafa), 'Air conditioner (power sensor)', actions.toggleAc);
-  box(ac, 1.05, 0.04, 0.02, 0xcfd8dc, 0, -0.12, 0.16);
-  const acLed = ledMat(0x9e9e9e);
-  sphere(ac, 0.025, acLed, 0.5, 0.1, 0.16);
 
   // ---- smoke detector, DHT22, PIR ----
   cyl(house, 0.16, 0.16, 0.06, 0xeceff1, -3.2, 2.75, -3.87).rotation.x = Math.PI / 2;
@@ -145,7 +136,7 @@ export function createHouse(scene) {
   let doorAngle = 0, windowAngle = 0;
   function update({ realDt, now }) {
     const k = Math.min(1, realDt * 4);
-    lamp.intensity += ((state.energy.light ? 9 : 0) - lamp.intensity) * Math.min(1, realDt * 10);
+    lamp.intensity += ((state.room.light ? 9 : 0) - lamp.intensity) * Math.min(1, realDt * 10);
     bulbMat.emissiveIntensity = lamp.intensity / 3;
 
     doorAngle += ((state.security.door ? 1.35 : 0) - doorAngle) * k;
@@ -153,7 +144,6 @@ export function createHouse(scene) {
     windowAngle += ((state.security.window ? 1.1 : 0) - windowAngle) * k;
     sashes.forEach(p => { p.rotation.y = -p.userData.dir * windowAngle; });
 
-    setLed(acLed, state.energy.ac ? 0x00e676 : 0x9e9e9e, state.energy.ac);
     const smokeAlarm = state.env.smoke > state.settings.smokeThresholdPpm;
     setLed(smokeLed, smokeAlarm ? 0xff1744 : 0x3fb950, !smokeAlarm || now % 500 < 250);
     setLed(doorLed, state.security.door ? 0xff1744 : 0x3fb950);

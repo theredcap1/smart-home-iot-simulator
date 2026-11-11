@@ -12,8 +12,6 @@ const CLICK = {
   enterBtn: actions.personEnter,
   leaveBtn: actions.personLeave,
   lightBtn: actions.toggleLight,
-  acBtn: actions.toggleAc,
-  autoOnBtn: actions.toggleAutoLightOn,
   smokeBtn: actions.toggleSmoke,
   clearSmokeBtn: actions.clearAir,
   heatBtn: actions.toggleHeatWave,
@@ -26,7 +24,6 @@ const CLICK = {
 };
 
 const SLIDERS = {
-  inact: actions.setInactivity,
   thrT: actions.setTempThreshold,
   thrM: actions.setMoistureThreshold,
 };

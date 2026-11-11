@@ -32,10 +32,10 @@ export const environmentNode = {
 function simulateRoom() {
   const windowOpen = state.security.window;
   const outside = v.heatWave ? 38 : (state.night ? 21 : 29);
-  const target = state.energy.ac ? 21 : outside - 2 + (windowOpen ? 2 : 0);
-  v.temp += (target - v.temp) * (state.energy.ac ? 0.06 : 0.025) + (Math.random() - 0.5) * 0.08;
+  const target = outside - 2 + (windowOpen ? 2 : 0);
+  v.temp += (target - v.temp) * 0.025 + (Math.random() - 0.5) * 0.08;
 
-  const humTarget = state.energy.ac ? 38 : (state.garden.rain > 0 ? 70 : 50);
+  const humTarget = state.garden.rain > 0 ? 70 : 50;
   v.hum += (humTarget - v.hum) * 0.03 + (Math.random() - 0.5) * 0.6;
 
   if (v.smokeSource) v.smoke = Math.min(900, v.smoke + 60 + Math.random() * 30);

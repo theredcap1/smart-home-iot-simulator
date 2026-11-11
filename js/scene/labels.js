@@ -9,8 +9,7 @@ const LABELS = [
   { at: [5.6, 2.05, -1], read: s => [`🌡 DHT22 ${s.env.temp.toFixed(1)}°C · ${Math.round(s.env.hum)}%`, s.env.temp > s.settings.tempThresholdC ? 'r' : ''] },
   { at: [-3.2, 3.15, -3.8], read: s => s.env.smoke > s.settings.smokeThresholdPpm ? [`🔥 SMOKE ${Math.round(s.env.smoke)} ppm`, 'r'] : ['💨 Smoke OK', 'g'] },
   { at: [5.6, 3.2, -3.6], read: s => recent(s.security.lastRoomMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
-  { at: [0.5, 2.7, 0.4], read: s => s.energy.light ? ['💡 Light ON · 60 W', 'y'] : ['💡 Light OFF', ''] },
-  { at: [4.5, 2.95, -3.6], read: s => s.energy.ac ? [`❄ AC ON · ${Math.round(s.energy.pAc)} W`, 'b'] : ['❄ AC OFF', ''] },
+  { at: [0.5, 2.7, 0.4], read: s => s.room.light ? ['💡 Light ON', 'y'] : ['💡 Light OFF', ''] },
   { at: [-4.3, 2.6, 0.9], read: s => s.security.door ? ['🚪 Door OPEN', 'r'] : ['🚪 Door closed', 'g'] },
   { at: [2.8, 2.55, -3.8], read: s => s.security.window ? ['🪟 Window OPEN', 'r'] : ['🪟 Window closed', 'g'] },
   { at: [-8.2, 1.15, 2.6], read: s => [`🌱 Soil ${Math.round(s.garden.moisture)}%`, s.garden.moisture < s.settings.moistureThreshold ? 'y' : 'b'] },
@@ -22,7 +21,6 @@ const LABELS = [
     } },
   { at: [11.95, 3.0, 4.3], read: s => recent(s.security.lastGarageMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
   { at: [-1.9, 1.25, -3.4], read: () => ['📶 Wi-Fi AP + ESP32', ''] },
-  { at: [1, 3.5, 4.3], read: s => [`⚡ ${Math.round(s.energy.pTotal)} W total`, 'y'] },
 ];
 
 export function createLabels(scene, container) {

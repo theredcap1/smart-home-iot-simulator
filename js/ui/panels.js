@@ -5,11 +5,10 @@
 import { state } from '../core/state.js';
 import { fmtTime } from '../core/format.js';
 import { $, setText, setPill, setOn } from './dom.js';
-import { energyLambda } from '../cloud/lambdas/energyLambda.js';
 import { nextGardenRunIn } from '../cloud/scheduler.js';
 
 export function renderPanels() {
-  const { security: sec, energy: en, env, garden, garage, settings: cfg } = state;
+  const { security: sec, room, env, garden, garage, settings: cfg } = state;
 
   setText('clock', 'Sim time ' + fmtTime(state.t) + (state.paused ? ' ⏸' : ''));
   $('alarmBanner').style.display = sec.alarm ? 'block' : 'none';
@@ -22,23 +21,12 @@ export function renderPanels() {
   setText('winBtn', '🪟 Window: ' + (sec.window ? 'open' : 'closed'));
   setOn('doorBtn', sec.door);
   setOn('winBtn', sec.window);
+  const roomMotion = state.t - sec.lastRoomMotion < 2;
+  setPill('roomMotion', roomMotion ? 'MOTION' : 'idle', roomMotion ? 'r' : '');
 
-  // ---- Group 2 ----
-  setText('pTot', Math.round(en.pTotal) + ' W');
-  setText('pLight', en.pLight + ' W');
-  setText('pAc', Math.round(en.pAc) + ' W');
-  setText('lightBtn', '💡 Light ' + (en.light ? 'ON' : 'OFF'));
-  setText('acBtn', '❄ AC ' + (en.ac ? 'ON' : 'OFF'));
-  setOn('lightBtn', en.light);
-  setOn('acBtn', en.ac);
-  setText('kwh', en.kwh.toFixed(3) + ' kWh');
-  setText('inactV', String(cfg.inactivityS));
-  setText('autoOnBtn', cfg.autoLightOn ? 'ON' : 'OFF');
-  setOn('autoOnBtn', cfg.autoLightOn);
-  const idle = state.t - (energyLambda.memory.lastMotion ?? -999);
-  if (state.t - sec.lastRoomMotion < 2) setPill('roomMotion', 'MOTION', 'r');
-  else if (en.light) setPill('roomMotion', `no motion ${Math.min(idle, cfg.inactivityS)}s / ${cfg.inactivityS}s`, 'y');
-  else setPill('roomMotion', 'idle');
+  // ---- living-room light ----
+  setText('lightBtn', '💡 Light ' + (room.light ? 'ON' : 'OFF'));
+  setOn('lightBtn', room.light);
 
   // ---- Group 3 ----
   const hot = env.temp > cfg.tempThresholdC, smoky = env.smoke > cfg.smokeThresholdPpm;

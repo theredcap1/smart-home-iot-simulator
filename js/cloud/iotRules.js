@@ -10,7 +10,6 @@ import { state } from '../core/state.js';
 import { createLogger } from '../core/logger.js';
 import { TOPICS as T } from '../config.js';
 import { securityLambda } from './lambdas/securityLambda.js';
-import { energyLambda } from './lambdas/energyLambda.js';
 import { environmentLambda } from './lambdas/environmentLambda.js';
 import { gardenLambda } from './lambdas/gardenLambda.js';
 import { garageLambda } from './lambdas/garageLambda.js';
@@ -28,8 +27,6 @@ const storeTelemetry = fields => (payload, topic) => {
 
 export const RULES = [
   // ---- storage (Timestream + S3) ----
-  { name: 'StoreEnergy', topic: T.POWER, sql: `SELECT * FROM '${T.POWER}'`,
-    action: storeTelemetry([['power_total', 'total_w'], ['power_light', 'light_w'], ['power_ac', 'ac_w']]) },
   { name: 'StoreEnvironment', topic: T.ENV, sql: `SELECT * FROM '${T.ENV}'`,
     action: storeTelemetry([['temperature', 'temperature'], ['humidity', 'humidity'], ['smoke', 'smoke_ppm']]) },
   { name: 'StoreSoil', topic: T.SOIL, sql: `SELECT * FROM '${T.SOIL}'`,
@@ -42,12 +39,6 @@ export const RULES = [
   { name: 'SecurityAudit', topic: 'home/security/+', sql: `SELECT * FROM 'home/security/+' WHERE topic(3) <> 'intrusion'`,
     where: (p, topic) => topic !== T.INTRUSION,
     action: (p, topic) => dynamodb.putItem('SecurityEvents', { type: topic.split('/').pop().toUpperCase(), detail: JSON.stringify(p) }) },
-
-  // ---- Group 2: energy ----
-  { name: 'RoomMotion', topic: T.ROOM_MOTION, sql: `SELECT * FROM '${T.ROOM_MOTION}'`,
-    action: p => energyLambda.onMotion(p) },
-  { name: 'LightState', topic: T.LIGHT_STATE, sql: `SELECT * FROM '${T.LIGHT_STATE}'`,
-    action: p => energyLambda.onLightState(p, { quiet: true }) },
 
   // ---- Group 3: environment ----
   { name: 'EnvironmentAlerts', topic: T.ENV, sql: `SELECT * FROM '${T.ENV}'`,

@@ -8,7 +8,7 @@
 :root {
   --bg: #0d1117; --panel: #161b22; --panel2: #1c232d; --line: #2a3340; --text: #e6edf3; --muted: #8b98a8;
   --accent: #4fa3ff; --ok: #3fb950; --warn: #e3b341; --bad: #f85149;
-  --water: #4fc3f7; --energy: #f0a73a; --env: #c792ea; --sec: #ff7b72;
+  --water: #4fc3f7; --env: #c792ea; --sec: #ff7b72;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -19,7 +19,7 @@ header h1 { font-size: 18px; margin: 0; }
 header h1 small { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 8px; }
 .hgroup { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; padding: 14px 16px; }
-.bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 0 16px 14px; }
+.bottom { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; padding: 0 16px 14px; }
 .lower { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; padding: 0 16px 20px; }
 @media (max-width: 1100px) { main, .bottom, .lower { grid-template-columns: 1fr; } }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }

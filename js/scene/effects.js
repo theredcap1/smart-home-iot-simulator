@@ -1,6 +1,6 @@
 // ============================================================================
 // Visual effects: day/night sky, stars, moon, clouds, particles (sprinkler
-// water, smoke, AC airflow, rain), Wi-Fi rings on each MQTT message, alarm beacon.
+// water, smoke, rain), Wi-Fi rings on each MQTT message, alarm beacon.
 // ============================================================================
 import * as THREE from 'three';
 import { cyl, sphere, canvasTexture } from './builders.js';
@@ -60,7 +60,6 @@ export function createEffects(stage) {
   // ---- particles ----
   const water = particles(scene, 500, 0x81d4fa, 0.13, 0.9);
   const smoke = particles(scene, 160, 0x8f969c, 0.9, 0);
-  const air = particles(scene, 80, 0xe1f5fe, 0.12, 0.7);
   const rain = particles(scene, 600, 0xb3e5fc, 0.08, 0.8);
 
   // ---- Wi-Fi rings (pulse on every MQTT message) ----
@@ -138,23 +137,6 @@ export function createEffects(stage) {
     smoke.geo.attributes.position.needsUpdate = true;
   }
 
-  function updateAir(dt) {
-    const { pos, vel, life, n } = air;
-    const [ax, ay, az] = LAYOUT.acVent;
-    air.material.opacity = state.energy.ac ? 0.7 : 0;
-    for (let i = 0; i < n; i++) {
-      const k = i * 3;
-      life[i] -= dt * 0.8;
-      if (life[i] <= 0) {
-        life[i] = 1;
-        pos[k] = ax - 0.5 + Math.random(); pos[k + 1] = ay; pos[k + 2] = az;
-        vel[k] = (Math.random() - 0.5) * 0.3; vel[k + 1] = -0.6; vel[k + 2] = 1.0 + Math.random() * 0.4;
-      }
-      pos[k] += vel[k] * dt; pos[k + 1] += vel[k + 1] * dt; pos[k + 2] += vel[k + 2] * dt;
-    }
-    air.geo.attributes.position.needsUpdate = true;
-  }
-
   function updateRain(dt) {
     const { pos, n } = rain;
     rain.material.opacity = state.garden.rain > 0 ? 0.8 : 0;
@@ -191,7 +173,6 @@ export function createEffects(stage) {
     updateSky(dt, realDt);
     updateWater(dt);
     updateSmoke(dt);
-    updateAir(dt);
     updateRain(dt);
     updateRings(realDt);
     updateBeacon(realDt);

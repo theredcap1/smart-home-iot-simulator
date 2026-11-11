@@ -51,16 +51,6 @@ function threshold(ctx, w, h, v, min, max, color) {
   ctx.setLineDash([]);
 }
 
-function drawPower() {
-  const { ctx, w, h } = setup($('cPower'));
-  const total = values('power_total');
-  const max = Math.max(400, ...total) * 1.1;
-  grid(ctx, w, h, 0, max, '');
-  line(ctx, w, h, total, 0, max, '#f0a73a', '#f0a73a22');
-  line(ctx, w, h, values('power_light'), 0, max, '#ffe082');
-  if (total.length) { ctx.fillStyle = '#f0a73a'; ctx.fillText(`peak ${Math.round(Math.max(...total))} W`, w - 80, 18); }
-}
-
 function drawEnvironment() {
   const { ctx, w, h } = setup($('cEnv'));
   grid(ctx, w, h, 0, 100, '');
@@ -81,7 +71,6 @@ function drawSoil() {
 }
 
 export function drawCharts() {
-  drawPower();
   drawEnvironment();
   drawSoil();
 }

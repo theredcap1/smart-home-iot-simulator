@@ -22,11 +22,8 @@ export const state = {
     lastRoomMotion: -999,
     lastGarageMotion: -999,
   },
-  energy: {           // Group 2 (devices/energyNode.js)
+  room: {             // living-room light (devices/lightNode.js)
     light: false,
-    ac: false,
-    pLight: 0, pAc: 0, pTotal: 0,
-    kwh: 0,
   },
   env: {              // Group 3 (devices/environmentNode.js)
     temp: 24, hum: 45, smoke: 0,
@@ -45,7 +42,6 @@ export const state = {
 
   settings: {         // user settings / Lambda environment variables
     ...DEFAULTS,
-    autoLightOn: true,
     gardenAuto: true,
     autoShutter: true,
   },

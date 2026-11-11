@@ -43,7 +43,7 @@
       <button id="lblBtn" class="on">Labels</button>
       <button id="rotBtn">Auto-rotate</button>
     </div>
-    <div id="hint">🖱 Drag to orbit · scroll to zoom · right-drag to pan · click lamp, AC, door, window, shutter, valve</div>
+    <div id="hint">🖱 Drag to orbit · scroll to zoom · right-drag to pan · click lamp, door, window, shutter, valve</div>
     <div id="tip"></div>
     <div id="loadErr">The 3D view could not start (Three.js is loaded from cdn.jsdelivr.net).<br>
       Check your internet connection, make sure the page is opened through start.bat (http://localhost), then reload.</div>
@@ -56,22 +56,10 @@
       <div class="row"><span class="lbl">Alarm system</span><span><button id="armBtn">🔓 Disarmed</button> <span class="state g" id="secState">OK</span></span></div>
       <div class="row"><span class="lbl">Door / Window</span><span class="btns"><button id="doorBtn">🚪 Door: closed</button><button id="winBtn">🪟 Window: closed</button></span></div>
       <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="enterBtn">🚶 Person enters room</button><button id="leaveBtn">Leaves</button></span></div>
+      <div class="row"><span class="lbl">Room motion</span><span class="state" id="roomMotion">idle</span></div>
+      <div class="row"><span class="lbl">Room light</span><button id="lightBtn">💡 Light OFF</button></div>
       <div class="sub">Event log (DynamoDB · SecurityEvents)</div>
       <div class="events" id="secLog"><div>— no events —</div></div>
-    </div>
-
-    <div class="card">
-      <h2><span class="bar" style="background:var(--energy)"></span>Energy Management <span class="tag">GROUP 2</span></h2>
-      <div class="stats">
-        <div class="stat"><div class="lbl">Total power</div><div class="v" id="pTot">0 W</div></div>
-        <div class="stat"><div class="lbl">Light</div><div class="v" id="pLight">0 W</div></div>
-        <div class="stat"><div class="lbl">AC</div><div class="v" id="pAc">0 W</div></div>
-      </div>
-      <div class="row"><span class="lbl">Relay / AC</span><span class="btns"><button id="lightBtn">💡 Light OFF</button><button id="acBtn">❄ AC OFF</button></span></div>
-      <div class="row"><span class="lbl">Auto-off after inactivity: <b id="inactV">15</b> s</span><input id="inact" type="range" min="5" max="60" value="15"></div>
-      <div class="row"><span class="lbl">Motion turns light on</span><button id="autoOnBtn" class="on">ON</button></div>
-      <div class="row"><span class="lbl">Energy today</span><span class="big small" id="kwh">0.000 kWh</span></div>
-      <div class="row"><span class="lbl">Room motion</span><span class="state" id="roomMotion">idle</span></div>
     </div>
 
     <div class="card">
@@ -109,10 +97,6 @@
 
 <!-- ===================== GRAFANA CHARTS ===================== -->
 <section class="bottom">
-  <div class="card">
-    <div class="chart-head"><b>⚡ Power consumption (W)</b><span class="k"><span style="--c:var(--energy)">total</span><span style="--c:#ffe082">light</span></span></div>
-    <canvas class="chart" id="cPower"></canvas>
-  </div>
   <div class="card">
     <div class="chart-head"><b>🌡 Temperature &amp; Humidity</b><span class="k"><span style="--c:#ff8a65">°C</span><span style="--c:var(--env)">%RH</span></span></div>
     <canvas class="chart" id="cEnv"></canvas>

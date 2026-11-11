@@ -12,7 +12,7 @@ import {
   residentInside, residentBusy, visitorBusy, sendResidentIn, sendResidentOut, sendVisitor,
 } from './world/people.js';
 
-const { securityNode, energyNode, environmentNode, gardenNode, garageNode } = devices;
+const { securityNode, lightNode, environmentNode, gardenNode, garageNode } = devices;
 
 /** Open the door for someone walking through, close it again unless the alarm is armed. */
 function passThroughDoor() {
@@ -37,11 +37,8 @@ export const actions = {
     sendResidentOut();
   },
 
-  // ---- Group 2: energy ----
-  toggleLight: () => energyNode.setLight(!state.energy.light),
-  toggleAc: () => energyNode.setAc(!state.energy.ac),
-  setInactivity(seconds) { state.settings.inactivityS = seconds; changed(); },
-  toggleAutoLightOn() { state.settings.autoLightOn = !state.settings.autoLightOn; changed(); },
+  // ---- living-room light ----
+  toggleLight: () => lightNode.setLight(!state.room.light),
 
   // ---- Group 3: environment ----
   toggleSmoke: () => environmentNode.setSmokeSource(!state.env.smokeSource),
