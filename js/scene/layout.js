@@ -4,7 +4,6 @@ export const LAYOUT = {
   floorY: 0.2,                         // top of the house floor
   sprinkler:      [-10.1, 0.7, 0.5],
   router:         [-2.4, 1.0, -3.6],
-  smokeSource:    [-1.6, 0.8, -3.3],
   beacon:         [6, 3.2, 4.05],
   roomPir:        [5.8, 2.8, -3.8],
   roomPirTarget:  [0.5, 0.2, 0.8],

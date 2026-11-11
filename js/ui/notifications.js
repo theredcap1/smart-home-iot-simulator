@@ -32,7 +32,7 @@ export function initNotifications() {
     if (box.dataset.empty !== 'no') { box.innerHTML = ''; box.dataset.empty = 'no'; }
     const d = document.createElement('div');
     d.textContent = `[${fmtTime(item.t)}] ${item.type}: ${item.detail}`;
-    if (item.type === 'INTRUSION' || item.type === 'SMOKE') d.className = 'bad';
+    if (item.type === 'INTRUSION') d.className = 'bad';
     box.prepend(d);
     while (box.children.length > 60) box.lastChild.remove();
   });

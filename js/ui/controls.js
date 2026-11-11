@@ -12,8 +12,6 @@ const CLICK = {
   enterBtn: actions.personEnter,
   leaveBtn: actions.personLeave,
   lightBtn: actions.toggleLight,
-  smokeBtn: actions.toggleSmoke,
-  clearSmokeBtn: actions.clearAir,
   heatBtn: actions.toggleHeatWave,
   valveBtn: actions.toggleValve,
   rainBtn: actions.rain,

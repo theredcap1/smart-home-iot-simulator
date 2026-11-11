@@ -29,18 +29,14 @@ export function renderPanels() {
   setOn('lightBtn', room.light);
 
   // ---- Group 3 ----
-  const hot = env.temp > cfg.tempThresholdC, smoky = env.smoke > cfg.smokeThresholdPpm;
+  const hot = env.temp > cfg.tempThresholdC;
   setText('tV', env.temp.toFixed(1) + ' °C');
   $('tV').style.color = hot ? 'var(--bad)' : '';
   setText('hV', Math.round(env.hum) + ' %');
-  setText('sV', Math.round(env.smoke) + ' ppm');
-  $('sV').style.color = smoky ? 'var(--bad)' : '';
   setText('thrTV', String(cfg.tempThresholdC));
-  if (smoky) setPill('envState', 'SMOKE ALERT', 'r');
-  else if (hot) setPill('envState', 'High temperature', 'y');
+  if (hot) setPill('envState', 'High temperature', 'y');
   else setPill('envState', 'Normal', 'g');
   setOn('heatBtn', env.heatWave);
-  setOn('smokeBtn', env.smokeSource);
 
   // ---- Group 4 ----
   setText('mV', Math.round(garden.moisture) + ' %');

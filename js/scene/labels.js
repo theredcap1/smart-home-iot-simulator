@@ -7,7 +7,6 @@ const recent = t => state.t - t < 2;
 
 const LABELS = [
   { at: [5.6, 2.05, -1], read: s => [`🌡 DHT22 ${s.env.temp.toFixed(1)}°C · ${Math.round(s.env.hum)}%`, s.env.temp > s.settings.tempThresholdC ? 'r' : ''] },
-  { at: [-3.2, 3.15, -3.8], read: s => s.env.smoke > s.settings.smokeThresholdPpm ? [`🔥 SMOKE ${Math.round(s.env.smoke)} ppm`, 'r'] : ['💨 Smoke OK', 'g'] },
   { at: [5.6, 3.2, -3.6], read: s => recent(s.security.lastRoomMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
   { at: [0.5, 2.7, 0.4], read: s => s.room.light ? ['💡 Light ON', 'y'] : ['💡 Light OFF', ''] },
   { at: [-4.3, 2.6, 0.9], read: s => s.security.door ? ['🚪 Door OPEN', 'r'] : ['🚪 Door closed', 'g'] },

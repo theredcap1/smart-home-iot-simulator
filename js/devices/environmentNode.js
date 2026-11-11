@@ -1,31 +1,26 @@
 // ============================================================================
 // ESP32 node — Group 3 (Environmental Monitoring)
-// Sensors: DHT22 (temperature + humidity) and a smoke sensor (MQ-2 style).
-// Includes a small physics model of the room. Publishes telemetry
-// periodically, and immediately when the smoke alarm state changes.
+// Sensor: DHT22 (temperature + humidity).
+// Includes a small physics model of the room and publishes telemetry
+// every SIM.TELEMETRY_PERIOD_S seconds.
 // ============================================================================
 import { state, changed } from '../core/state.js';
 import { publish } from '../cloud/iotCore.js';
 import { TOPICS, SIM } from '../config.js';
 
 const v = state.env;
-let lastSmokeAlarm = false;
 
 export const environmentNode = {
-  setSmokeSource(on) { v.smokeSource = on; changed(); },
   setHeatWave(on) { v.heatWave = on; changed(); },
 
   tick(t) {
     simulateRoom();
-    const smokeAlarm = v.smoke > state.settings.smokeThresholdPpm;
-    if (t % SIM.TELEMETRY_PERIOD_S === 1 || smokeAlarm !== lastSmokeAlarm) {
+    if (t % SIM.TELEMETRY_PERIOD_S === 1) {
       publish(TOPICS.ENV, {
         temperature: +v.temp.toFixed(1),
         humidity: Math.round(v.hum),
-        smoke_ppm: Math.round(v.smoke),
       });
     }
-    lastSmokeAlarm = smokeAlarm;
   },
 };
 
@@ -37,7 +32,4 @@ function simulateRoom() {
 
   const humTarget = state.garden.rain > 0 ? 70 : 50;
   v.hum += (humTarget - v.hum) * 0.03 + (Math.random() - 0.5) * 0.6;
-
-  if (v.smokeSource) v.smoke = Math.min(900, v.smoke + 60 + Math.random() * 30);
-  else v.smoke = Math.max(0, v.smoke * (windowOpen ? 0.7 : 0.85) - 5);
 }

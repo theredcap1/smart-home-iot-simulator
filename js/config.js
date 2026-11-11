@@ -14,7 +14,6 @@ export const SIM = {
 // Initial values of the user-adjustable settings (also the Lambda "environment variables")
 export const DEFAULTS = {
   tempThresholdC: 30,
-  smokeThresholdPpm: 150,
   moistureThreshold: 30,     // open the valve below this %
   moistureHysteresis: 30,    // close it at threshold + hysteresis %
 };

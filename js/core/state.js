@@ -26,8 +26,7 @@ export const state = {
     light: false,
   },
   env: {              // Group 3 (devices/environmentNode.js)
-    temp: 24, hum: 45, smoke: 0,
-    smokeSource: false,
+    temp: 24, hum: 45,
     heatWave: false,
   },
   garden: {           // Group 4 (devices/gardenNode.js)

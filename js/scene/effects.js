@@ -1,6 +1,6 @@
 // ============================================================================
 // Visual effects: day/night sky, stars, moon, clouds, particles (sprinkler
-// water, smoke, rain), Wi-Fi rings on each MQTT message, alarm beacon.
+// water, rain), Wi-Fi rings on each MQTT message, alarm beacon.
 // ============================================================================
 import * as THREE from 'three';
 import { cyl, sphere, canvasTexture } from './builders.js';
@@ -59,7 +59,6 @@ export function createEffects(stage) {
 
   // ---- particles ----
   const water = particles(scene, 500, 0x81d4fa, 0.13, 0.9);
-  const smoke = particles(scene, 160, 0x8f969c, 0.9, 0);
   const rain = particles(scene, 600, 0xb3e5fc, 0.08, 0.8);
 
   // ---- Wi-Fi rings (pulse on every MQTT message) ----
@@ -119,24 +118,6 @@ export function createEffects(stage) {
     water.geo.attributes.position.needsUpdate = true;
   }
 
-  function updateSmoke(dt) {
-    const { pos, vel, life, n } = smoke;
-    const [x0, y0, z0] = LAYOUT.smokeSource;
-    smoke.material.opacity = Math.min(1, state.env.smoke / 500) * 0.55;
-    for (let i = 0; i < n; i++) {
-      const k = i * 3;
-      life[i] -= dt * 0.35;
-      if (life[i] <= 0) {
-        life[i] = 1;
-        pos[k] = x0 + (Math.random() - 0.5) * 0.8; pos[k + 1] = y0; pos[k + 2] = z0 + Math.random() * 0.4;
-        vel[k] = (Math.random() - 0.5) * 0.6; vel[k + 1] = 0.5 + Math.random() * 0.4; vel[k + 2] = Math.random() * 0.5;
-      }
-      pos[k] += vel[k] * dt; pos[k + 1] = Math.min(2.85, pos[k + 1] + vel[k + 1] * dt); pos[k + 2] += vel[k + 2] * dt;
-      if (pos[k + 1] >= 2.85) vel[k + 2] += 0.2 * dt;     // spreads along the ceiling
-    }
-    smoke.geo.attributes.position.needsUpdate = true;
-  }
-
   function updateRain(dt) {
     const { pos, n } = rain;
     rain.material.opacity = state.garden.rain > 0 ? 0.8 : 0;
@@ -163,8 +144,7 @@ export function createEffects(stage) {
 
   function updateBeacon(realDt) {
     beaconT += realDt;
-    const alarm = state.security.alarm || state.env.smoke > state.settings.smokeThresholdPpm;
-    const on = alarm && Math.sin(beaconT * 14) > 0;
+    const on = state.security.alarm && Math.sin(beaconT * 14) > 0;
     beaconMat.emissiveIntensity = on ? 3 : 0;
     beaconLight.intensity = on ? 4 : 0;
   }
@@ -172,7 +152,6 @@ export function createEffects(stage) {
   function update({ dt, realDt }) {
     updateSky(dt, realDt);
     updateWater(dt);
-    updateSmoke(dt);
     updateRain(dt);
     updateRings(realDt);
     updateBeacon(realDt);

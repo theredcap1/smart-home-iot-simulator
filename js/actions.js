@@ -41,8 +41,6 @@ export const actions = {
   toggleLight: () => lightNode.setLight(!state.room.light),
 
   // ---- Group 3: environment ----
-  toggleSmoke: () => environmentNode.setSmokeSource(!state.env.smokeSource),
-  clearAir() { environmentNode.setSmokeSource(false); securityNode.setWindow(true); },
   toggleHeatWave: () => environmentNode.setHeatWave(!state.env.heatWave),
   setTempThreshold(c) {
     state.settings.tempThresholdC = c;

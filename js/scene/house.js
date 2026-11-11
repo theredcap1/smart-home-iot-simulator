@@ -1,7 +1,7 @@
 // ============================================================================
 // The house and the living room (x -4..6, z -4..4): walls, glass front,
 // roof, door + sensor, window + sensor, furniture, ceiling light,
-// smoke detector, DHT22, PIR, Wi-Fi AP + ESP32.
+// DHT22, PIR, Wi-Fi AP + ESP32.
 // ============================================================================
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, pirCone, clickable } from './builders.js';
@@ -117,10 +117,7 @@ export function createHouse(scene) {
   lamp.shadow.mapSize.set(512, 512);
   house.add(lamp);
 
-  // ---- smoke detector, DHT22, PIR ----
-  cyl(house, 0.16, 0.16, 0.06, 0xeceff1, -3.2, 2.75, -3.87).rotation.x = Math.PI / 2;
-  const smokeLed = ledMat(0x3fb950);
-  sphere(house, 0.03, smokeLed, -3.2, 2.75, -3.82);
+  // ---- DHT22, PIR ----
   box(house, 0.04, 0.22, 0.16, 0xffffff, 5.88, 1.6, -1);                  // DHT22
   sphere(house, 0.09, 0xffffff, ...LAYOUT.roomPir);
   const roomCone = pirCone(scene, LAYOUT.roomPir, LAYOUT.roomPirTarget, 3.4);
@@ -144,8 +141,6 @@ export function createHouse(scene) {
     windowAngle += ((state.security.window ? 1.1 : 0) - windowAngle) * k;
     sashes.forEach(p => { p.rotation.y = -p.userData.dir * windowAngle; });
 
-    const smokeAlarm = state.env.smoke > state.settings.smokeThresholdPpm;
-    setLed(smokeLed, smokeAlarm ? 0xff1744 : 0x3fb950, !smokeAlarm || now % 500 < 250);
     setLed(doorLed, state.security.door ? 0xff1744 : 0x3fb950);
     setLed(winLed, state.security.window ? 0xff1744 : 0x3fb950);
 

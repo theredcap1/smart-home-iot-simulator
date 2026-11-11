@@ -28,7 +28,7 @@ const storeTelemetry = fields => (payload, topic) => {
 export const RULES = [
   // ---- storage (Timestream + S3) ----
   { name: 'StoreEnvironment', topic: T.ENV, sql: `SELECT * FROM '${T.ENV}'`,
-    action: storeTelemetry([['temperature', 'temperature'], ['humidity', 'humidity'], ['smoke', 'smoke_ppm']]) },
+    action: storeTelemetry([['temperature', 'temperature'], ['humidity', 'humidity']]) },
   { name: 'StoreSoil', topic: T.SOIL, sql: `SELECT * FROM '${T.SOIL}'`,
     action: storeTelemetry([['moisture', 'moisture'], ['valve', p => (p.valve === 'open' ? 1 : 0)]]) },
 
