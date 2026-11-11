@@ -1,9 +1,15 @@
 # Smart Home IoT Simulator (3D)
 
 Interactive 3D simulation of the M2 SDSI Cloud & IoT mini-project: a house with
-a garden, a living room and a garage, plus all the smart systems of the four
-groups (security, energy, environment, garden), the MQTT traffic, the AWS
-pipeline and Grafana-style dashboards.
+a garden, a living room and a garage, with security & surveillance,
+environmental monitoring, the smart garden, the garage shutter on PIR, the MQTT
+traffic, the AWS pipeline and Grafana-style dashboards.
+
+A **Winter / Summer** switch changes the outdoor climate: the unheated room
+gets cold in winter (≈ 12 °C) and hot and humid in summer (≈ 30 °C, 75 %),
+which triggers the comfort alerts. The garden dries slowly in winter and fast
+in summer, and the 3D scene shows snow or summer sun. Climate values are in
+`SEASONS` / `CLIMATE` in `js/config.js`.
 
 ## Run it locally
 
@@ -87,7 +93,7 @@ CHANGELOG.md            version history
 css/styles.css          all styles
 js/
   main.js               bootstrap + wiring order (read this first)
-  config.js             timings, thresholds, power values, ALL MQTT topics
+  config.js             timings, thresholds, seasons / climate, ALL MQTT topics
   actions.js            every user action (buttons and 3D clicks call these)
   core/
     state.js            single state object (= device shadow)
@@ -99,9 +105,9 @@ js/
     people.js           resident & visitor positions/paths (read by the PIRs)
   devices/              one file per ESP32 node
     securityNode.js     G1: room PIR, garage PIR, door & window contacts, intrusion
-    energyNode.js       G2: light relay, AC, power meters
-    environmentNode.js  G3: DHT22 + smoke sensor (with room physics)
-    gardenNode.js       G4: soil moisture probe + solenoid valve
+    lightNode.js        living-room light (manual switch)
+    environmentNode.js  G3: DHT22 with a room model that follows the season
+    gardenNode.js       G4: soil moisture probe + solenoid valve (season-dependent drying)
     garageNode.js       roller shutter motor
   cloud/                simulated AWS
     iotCore.js          MQTT broker (publish / subscribe with + and #)
@@ -111,8 +117,7 @@ js/
     lambdas/
       runtime.js        defineLambda(): memory, CloudWatch logs, commands
       securityLambda.js G1 intrusion → SNS + DynamoDB
-      energyLambda.js   G2 motion → light on, inactivity → light off
-      environmentLambda.js G3 temperature / smoke alerts
+      environmentLambda.js G3 too hot / too cold / too humid alerts
       gardenLambda.js   G4 open below threshold, close when wet enough
       garageLambda.js   garage PIR → open shutter, auto-close
   scene/                Three.js (only READS the state)
@@ -121,7 +126,7 @@ js/
     builders.js         mesh helpers + clickable registry
     layout.js           shared 3D positions
     house.js garage.js garden.js people.js
-    effects.js          sky, day/night, particles, Wi-Fi rings, alarm beacon
+    effects.js          season & day/night sky, water, rain/snow, Wi-Fi rings, alarm beacon
     labels.js           floating sensor read-outs
     interaction.js      hover / click picking
     cameras.js          camera presets
@@ -156,4 +161,4 @@ legacy/                 the earlier single-file versions (2D and 3D)
 - Message published but no effect → `cloud/iotRules.js`, then the CloudWatch tab.
 - Chart empty → the `Store…` rules in `iotRules.js` (charts only read Timestream).
 - Something looks wrong in 3D but the panels are right → `scene/<part>.js` `update()`.
-- Tuning (thresholds, periods, power) → `config.js`.
+- Tuning (thresholds, periods, season climate) → `config.js`.
