@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Home 3D</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c232d; --line:#2a3340; --text:#e6edf3; --muted:#8b98a8;
+  --accent:#4fa3ff; --ok:#3fb950; --warn:#e3b341; --bad:#f85149; --water:#4fc3f7; --energy:#f0a73a; --env:#c792ea; --sec:#ff7b72;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:18px;margin:0}
+header h1 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
+.hgroup{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent)}
+button.on{background:#1f6feb33;border-color:var(--accent);color:#cfe6ff}
+button.danger{border-color:#f8514966}
+button.danger:hover{background:#f8514922}
+.seg{display:inline-flex}
+.seg button{border-radius:0;margin-left:-1px}
+.seg button:first-child{border-radius:8px 0 0 8px}
+.seg button:last-child{border-radius:0 8px 8px 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:14px 16px}
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+#view{position:relative;padding:0;overflow:hidden;height:min(72vh,720px);min-height:420px}
+#view canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl3d{background:#0d1117d9;color:#e6edf3;font:600 11px/1.2 system-ui,sans-serif;padding:3px 7px;border-radius:6px;border:1px solid #2a3340;white-space:nowrap}
+.lbl3d.r{border-color:var(--bad);color:#ffb4ae}.lbl3d.g{border-color:#3fb95088}.lbl3d.b{border-color:var(--water);color:#b3e5fc}.lbl3d.y{border-color:var(--warn);color:#ffe08a}
+.overlay{position:absolute;display:flex;gap:6px;flex-wrap:wrap}
+.overlay button{background:#161b22e6;font-size:12px;padding:5px 9px}
+#camBar{left:10px;top:10px}
+#viewBar{right:10px;top:10px}
+#hint{position:absolute;left:10px;bottom:10px;font-size:12px;color:var(--muted);background:#161b22d9;padding:5px 9px;border-radius:8px;border:1px solid var(--line)}
+#tip{position:absolute;pointer-events:none;background:#0d1117ee;border:1px solid var(--accent);border-radius:6px;padding:4px 8px;font-size:12px;display:none;white-space:nowrap;z-index:5}
+.alarm-banner{position:absolute;left:50%;top:52px;transform:translateX(-50%);background:var(--bad);color:#fff;font-weight:700;padding:6px 14px;border-radius:999px;display:none;animation:blink .6s infinite alternate;font-size:13px;white-space:nowrap;z-index:4}
+@keyframes blink{from{opacity:1}to{opacity:.45}}
+#loadErr{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted)}
+.side{display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}
+.card h2 .tag{font-size:10px;font-weight:600;padding:2px 6px;border-radius:5px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.card h2 .bar{width:4px;height:16px;border-radius:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;flex-wrap:wrap}
+.row .lbl{color:var(--muted);font-size:12px}
+.big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.stat .lbl{font-size:11px;color:var(--muted)}
+.stat .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.state{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.state.g{color:var(--ok);border-color:#3fb95066}.state.r{color:var(--bad);border-color:#f8514966}.state.y{color:var(--warn);border-color:#e3b34166}.state.b{color:var(--water);border-color:#4fc3f766}
+input[type=range]{width:150px;accent-color:var(--accent)}
+.meter{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;border:1px solid var(--line);flex:1}
+.meter>div{height:100%;background:linear-gradient(90deg,#8d6e63,var(--water));transition:width .5s}
+.events{max-height:96px;overflow:auto;font-size:11px;font-family:ui-monospace,Consolas,monospace;color:var(--muted);background:var(--panel2);border-radius:6px;padding:6px;border:1px solid var(--line)}
+.events div{white-space:nowrap}
+.bottom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 16px 14px}
+@media (max-width:1100px){.bottom{grid-template-columns:1fr}}
+canvas.chart{width:100%;height:150px;display:block}
+.chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.chart-head .k{display:flex;gap:10px;font-size:11px;color:var(--muted)}
+.chart-head .k span::before{content:"";display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle;background:var(--c)}
+.lower{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;padding:0 16px 20px}
+@media (max-width:1100px){.lower{grid-template-columns:1fr}}
+#mqtt{height:230px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;background:#0a0e13;border-radius:8px;padding:8px;border:1px solid var(--line)}
+#mqtt .up{color:#7ee787}#mqtt .down{color:#79c0ff}#mqtt .alert{color:#ff7b72}#mqtt .t{color:#6e7681}
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.node{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;font-size:12px;transition:.2s}
+.node b{display:block;font-size:12px}
+.node span{font-size:10px;color:var(--muted)}
+.node.flash{border-color:var(--accent);box-shadow:0 0 0 2px #4fa3ff55,0 0 16px #4fa3ff66;background:#1f6feb22}
+.node.flash.a{border-color:var(--bad);box-shadow:0 0 0 2px #f8514955,0 0 16px #f8514966;background:#f8514922}
+.layer{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:8px 0 4px}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:20;max-width:340px}
+.toast{background:#2d1517;border:1px solid var(--bad);border-left:4px solid var(--bad);padding:10px 12px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px #0008;animation:slide .3s}
+.toast.info{background:#0f2233;border-color:var(--accent)}
+.toast small{display:block;color:var(--muted);font-size:11px}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header>
+  <h1>Smart Home 3D — Cloud &amp; IoT Simulator<small>Wokwi · Packet Tracer · AWS IoT Core · Lambda · Timestream · Grafana</small></h1>
+  <div class="hgroup">
+    <span class="chip"><span class="dot"></span>MQTT/TLS connected</span>
+    <span class="chip" id="clock">Sim time 00:00</span>
+    <div class="seg" id="daynight"><button data-v="day" class="on">☀ Day</button><button data-v="night">☾ Night</button></div>
+    <div class="seg" id="speed"><button data-v="1" class="on">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div>
+    <button id="pause">⏸ Pause</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="view">
+    <div id="labels"></div>
+    <div class="alarm-banner" id="alarmBanner">🚨 INTRUSION DETECTED — SNS notification sent</div>
+    <div class="overlay" id="camBar">
+      <button data-cam="overview" class="on">🏠 Overview</button>
+      <button data-cam="garden">🌱 Garden</button>
+      <button data-cam="room">🛋 Room</button>
+      <button data-cam="garage">🚗 Garage</button>
+    </div>
+    <div class="overlay" id="viewBar">
+      <button id="roofBtn" class="on">Roof</button>
+      <button id="lblBtn" class="on">Labels</button>
+      <button id="rotBtn">Auto-rotate</button>
+    </div>
+    <div id="hint">🖱 Drag to orbit · scroll to zoom · right-drag to pan · click lamp, AC, door, window, shutter, valve</div>
+    <div id="tip"></div>
+    <div id="loadErr">Could not load the 3D engine (Three.js from cdn.jsdelivr.net).<br>Check your internet connection and reload the page.</div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2><span class="bar" style="background:var(--sec)"></span>Security &amp; Surveillance <span class="tag">GROUP 1</span></h2>
+      <div class="row"><span class="lbl">Alarm system</span><span><button id="armBtn">🔓 Disarmed</button> <span class="state g" id="secState">OK</span></span></div>
+      <div class="row"><span class="lbl">Door / Window</span><span class="btns"><button id="doorBtn">🚪 Door: closed</button><button id="winBtn">🪟 Window: closed</button></span></div>
+      <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="enterBtn">🚶 Person enters room</button><button id="leaveBtn">Leaves</button></span></div>
+      <div style="font-size:11px;color:var(--muted);margin:6px 0 4px">Event log (Lambda → DynamoDB)</div>
+      <div class="events" id="secLog"><div>— no events —</div></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--energy)"></span>Energy Management <span class="tag">GROUP 2</span></h2>
+      <div class="stats">
+        <div class="stat"><div class="lbl">Total power</div><div class="v" id="pTot">0 W</div></div>
+        <div class="stat"><div class="lbl">Light</div><div class="v" id="pLight">0 W</div></div>
+        <div class="stat"><div class="lbl">AC</div><div class="v" id="pAc">0 W</div></div>
+      </div>
+      <div class="row"><span class="lbl">Relay / AC</span><span class="btns"><button id="lightBtn">💡 Light OFF</button><button id="acBtn">❄ AC OFF</button></span></div>
+      <div class="row"><span class="lbl">Auto-off after inactivity: <b id="inactV">15</b> s</span><input id="inact" type="range" min="5" max="60" value="15"></div>
+      <div class="row"><span class="lbl">Motion turns light on</span><button id="autoOnBtn" class="on">ON</button></div>
+      <div class="row"><span class="lbl">Energy today</span><span class="big" id="kwh" style="font-size:16px">0.000 kWh</span></div>
+      <div class="row"><span class="lbl">Room motion</span><span class="state" id="roomMotion">idle</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--env)"></span>Environmental Monitoring <span class="tag">GROUP 3</span></h2>
+      <div class="stats">
+        <div class="stat"><div class="lbl">Temperature</div><div class="v" id="tV">24.0 °C</div></div>
+        <div class="stat"><div class="lbl">Humidity</div><div class="v" id="hV">45 %</div></div>
+        <div class="stat"><div class="lbl">Smoke</div><div class="v" id="sV">0 ppm</div></div>
+      </div>
+      <div class="row"><span class="lbl">Temp alert threshold: <b id="thrTV">30</b> °C</span><input id="thrT" type="range" min="22" max="40" value="30"></div>
+      <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="smokeBtn" class="danger">🔥 Smoke</button><button id="clearSmokeBtn">Clear air</button><button id="heatBtn">🌡 Heat wave</button></span></div>
+      <div class="row"><span class="lbl">Status</span><span class="state g" id="envState">Normal</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--water)"></span>Smart Garden <span class="tag">GROUP 4</span></h2>
+      <div class="row"><span class="lbl">Soil moisture</span><span class="big" id="mV">55 %</span></div>
+      <div class="row"><div class="meter"><div id="mBar" style="width:55%"></div></div></div>
+      <div class="row"><span class="lbl">Solenoid valve</span><span class="state" id="valveState">CLOSED</span></div>
+      <div class="row"><span class="lbl">Mode</span><div class="seg" id="gardenMode"><button data-v="auto" class="on">Auto (Lambda)</button><button data-v="manual">Manual</button></div></div>
+      <div class="row"><span class="lbl">Open below <b id="thrMV">30</b> %, close at <b id="stopMV">60</b> %</span><input id="thrM" type="range" min="10" max="50" value="30"></div>
+      <div class="row"><span class="lbl">Manual / weather</span><span class="btns"><button id="valveBtn">🚰 Open valve</button><button id="rainBtn">🌧 Rain</button></span></div>
+      <div class="row"><span class="lbl" id="lambdaNext">Lambda check every 10 s (≈ 1 h)</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--accent)"></span>Garage &amp; Roller Shutter <span class="tag">PIR</span></h2>
+      <div class="row"><span class="lbl">Shutter</span><span class="state" id="shutState">CLOSED</span></div>
+      <div class="row"><span class="lbl">Open shutter on motion</span><button id="autoShutBtn" class="on">ON</button></div>
+      <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="visitBtn">🚶 Someone at garage</button><button id="shutBtn">Open / Close</button></span></div>
+      <div class="row"><span class="lbl">Garage motion</span><span class="state" id="garMotion">idle</span></div>
+    </div>
+  </aside>
+</main>
+
+<section class="bottom">
+  <div class="card">
+    <div class="chart-head"><b>⚡ Power consumption (W)</b><span class="k"><span style="--c:var(--energy)">total</span><span style="--c:#ffe082">light</span></span></div>
+    <canvas class="chart" id="cPower"></canvas>
+  </div>
+  <div class="card">
+    <div class="chart-head"><b>🌡 Temperature &amp; Humidity</b><span class="k"><span style="--c:#ff8a65">°C</span><span style="--c:var(--env)">%RH</span></span></div>
+    <canvas class="chart" id="cEnv"></canvas>
+  </div>
+  <div class="card">
+    <div class="chart-head"><b>🌱 Soil moisture &amp; valve</b><span class="k"><span style="--c:var(--water)">moisture</span><span style="--c:#4fc3f744">valve open</span></span></div>
+    <canvas class="chart" id="cSoil"></canvas>
+  </div>
+</section>
+
+<section class="lower">
+  <div class="card">
+    <h2>📡 MQTT traffic — AWS IoT Core <span class="tag">↑ device→cloud &nbsp;↓ cloud→device</span></h2>
+    <div id="mqtt"></div>
+  </div>
+  <div class="card">
+    <h2>☁ Data path</h2>
+    <div class="layer">Hardware &amp; network (simulation)</div>
+    <div class="pipe">
+      <div class="node" id="n-dev"><b>ESP32</b><span>Wokwi sensors</span></div>
+      <div class="node" id="n-wifi"><b>Wi-Fi</b><span>Packet Tracer</span></div>
+      <div class="node" id="n-iot"><b>IoT Core</b><span>MQTT broker</span></div>
+      <div class="node" id="n-rule"><b>IoT Rules</b><span>SQL routing</span></div>
+    </div>
+    <div class="layer">Processing, storage &amp; visualisation (AWS)</div>
+    <div class="pipe">
+      <div class="node" id="n-lambda"><b>Lambda</b><span>logic / commands</span></div>
+      <div class="node" id="n-ts"><b>Timestream</b><span>time series</span></div>
+      <div class="node" id="n-s3"><b>S3</b><span>archive</span></div>
+      <div class="node" id="n-sns"><b>SNS</b><span>alerts</span></div>
+    </div>
+    <div class="pipe" style="margin-top:8px;grid-template-columns:1fr">
+      <div class="node" id="n-graf"><b>Amazon Managed Grafana</b><span>the dashboards above</span></div>
+    </div>
+  </div>
+</section>
+
+<div id="toasts"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+
+/* =====================================================================
+   SIMULATION STATE
+   ===================================================================== */
+const S = {
+  t: 0, speed: 1, paused: false, night: false,
+  armed: false, alarm: false, alarmSrc: new Set(), door: false, win: false,
+  light: false, ac: false, inactivity: 15, autoOn: true, lastRoomMotion: -999, kwh: 0,
+  temp: 24, hum: 45, smoke: 0, smokeSrc: false, heat: false, thrT: 30, envAlerted: {temp:false, smoke:false},
+  moist: 55, valve: false, gardenAuto: true, thrM: 30, rain: 0,
+  shutter: 0, shutterTarget: 0, autoShutter: true, lastGarMotion: -999,
+  visitorWait: null,
+  pl: 0, pa: 0, ptot: 0,
+  hist: {p: [], pl: [], t: [], h: [], m: [], v: []}
+};
+const HIST = 90;
+
+const fmtT = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function toast(title, sub, kind='') {
+  const d = document.createElement('div'); d.className = 'toast ' + kind;
+  d.innerHTML = `<b>${title}</b><small>${sub}</small>`;
+  $('toasts').appendChild(d); setTimeout(() => d.remove(), 5000);
+}
+function secLog(msg) {
+  const box = $('secLog');
+  if (box.firstChild && box.firstChild.textContent.startsWith('—')) box.innerHTML = '';
+  const d = document.createElement('div'); d.textContent = `[${fmtT(S.t)}] ${msg}`;
+  box.prepend(d);
+}
+function flash(ids, alert=false, delay=0) {
+  ids.forEach((id, i) => setTimeout(() => {
+    const n = $('n-' + id); if (!n) return;
+    n.classList.add('flash'); if (alert) n.classList.add('a');
+    setTimeout(() => n.classList.remove('flash', 'a'), 450);
+  }, delay + i * 160));
+}
+let wifiPhase = 99;
+const wifiPulse = () => { wifiPhase = 0; };
+function publish(topic, payload, opts={}) {
+  logMqtt('up', topic, payload); wifiPulse();
+  const path = ['dev','wifi','iot','rule'];
+  if (opts.store !== false) path.push('ts','s3');
+  flash(path);
+  if (opts.lambda) setTimeout(() => flash(['lambda'], opts.alert), 700);
+  if (opts.sns) setTimeout(() => flash(['sns'], true), 900);
+  if (opts.store !== false) setTimeout(() => flash(['graf']), 1000);
+}
+function command(topic, payload) {
+  logMqtt('down', topic, payload);
+  flash(['lambda','iot','wifi','dev']);
+  setTimeout(wifiPulse, 450);
+}
+function logMqtt(dir, topic, payload) {
+  const box = $('mqtt');
+  const d = document.createElement('div');
+  const cls = payload.intrusion || payload.alert ? 'alert' : dir;
+  d.innerHTML = `<span class="t">${fmtT(S.t)}</span> <span class="${cls}">${dir==='up'?'↑ PUB':'↓ CMD'} ${topic}</span> ${JSON.stringify(payload)}`;
+  box.appendChild(d);
+  while (box.children.length > 120) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ---------------- actions ---------------- */
+function setLight(on, src='user') {
+  if (S.light === on) return;
+  S.light = on;
+  if (src === 'lambda') command('home/room/light/cmd', {light: on ? 'on' : 'off', reason: on ? 'motion' : 'inactivity'});
+  else publish('home/room/light/state', {relay: on ? 'on' : 'off'});
+}
+function setAc(on) { S.ac = on; publish('home/room/ac/state', {ac: on ? 'on' : 'off'}); }
+function setDoor(open) {
+  if (S.door === open) return;
+  S.door = open;
+  publish('home/security/door', {door: open ? 'open' : 'closed'}, {store:false});
+  if (open) securityTrigger('front door opened');
+}
+function setWin(open) {
+  if (S.win === open) return;
+  S.win = open;
+  publish('home/security/window', {window: open ? 'open' : 'closed'}, {store:false});
+  if (open) securityTrigger('window opened');
+}
+function securityTrigger(what) {
+  if (!S.armed || S.alarmSrc.has(what)) return;
+  S.alarmSrc.add(what);
+  const first = !S.alarm;
+  S.alarm = true;
+  publish('home/security/intrusion', {intrusion: true, source: what}, {lambda:true, alert:true, sns:true, store:false});
+  secLog(`INTRUSION: ${what} → SNS sent`);
+  if (first) toast('🚨 SNS: Intrusion detected', `Source: ${what} · ${fmtT(S.t)}`);
+}
+function setArmed(a) {
+  S.armed = a; S.alarmSrc = new Set();
+  if (!a && S.alarm) { S.alarm = false; secLog('Alarm cleared (disarmed)'); }
+  secLog(a ? 'System ARMED' : 'System DISARMED');
+  publish('home/security/mode', {armed: a}, {store:false});
+}
+function setValve(open, src='user') {
+  if (S.valve === open) return;
+  S.valve = open;
+  if (src === 'lambda') command('home/garden/valve/cmd', {valve: open ? 'open' : 'close'});
+  else publish('home/garden/valve/state', {valve: open ? 'open' : 'close', mode: 'manual'});
+}
+function setShutter(open, src='user') {
+  const target = open ? 1 : 0;
+  if (S.shutterTarget === target) return;
+  S.shutterTarget = target;
+  S.shutterByMotion = open && src === 'lambda';   // only motion-opened shutters auto-close
+  if (src === 'lambda') command('home/garage/shutter/cmd', {shutter: open ? 'open' : 'close'});
+  else publish('home/garage/shutter/state', {shutter: open ? 'open' : 'close'}, {store:false});
+}
+function roomMotion() {
+  const first = S.t - S.lastRoomMotion > 3;
+  S.lastRoomMotion = S.t;
+  if (first) publish('home/room/motion', {motion: true}, {lambda: true});
+  if (S.armed) securityTrigger('motion in living room');
+  else if (S.autoOn && !S.light) setLight(true, 'lambda');
+}
+function garageMotion() {
+  const first = S.t - S.lastGarMotion > 3;
+  S.lastGarMotion = S.t;
+  if (first) publish('home/garage/motion', {motion: true}, {lambda: true});
+  if (S.armed) { securityTrigger('motion at garage'); return; }
+  if (S.autoShutter && S.shutterTarget === 0) setShutter(true, 'lambda');
+}
+
+/* =====================================================================
+   3D SCENE
+   ===================================================================== */
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+view.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer({element: $('labels')});
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
+camera.position.set(4, 11, 20);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-1.5, 1, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 4; controls.maxDistance = 60;
+controls.autoRotateSpeed = 0.6;
+
+// lights
+const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x4a6b3a, 1.0);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
+sun.position.set(-14, 22, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -24, right: 24, top: 18, bottom: -18, near: 1, far: 70});
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+// ---- helpers ----
+const mat = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness: 0.85, metalness: 0, ...o});
+function box(w, h, d, m, x=0, y=0, z=0, parent=scene) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === 'number' ? mat(m) : m);
+  mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true;
+  parent.add(mesh); return mesh;
+}
+function cyl(rt, rb, h, m, x=0, y=0, z=0, parent=scene, seg=20) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), typeof m === 'number' ? mat(m) : m);
+  mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true;
+  parent.add(mesh); return mesh;
+}
+function sphere(r, m, x=0, y=0, z=0, parent=scene) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), typeof m === 'number' ? mat(m) : m);
+  mesh.position.set(x, y, z); mesh.castShadow = true;
+  parent.add(mesh); return mesh;
+}
+function label(text, x, y, z, parent=scene) {
+  const div = document.createElement('div'); div.className = 'lbl3d'; div.textContent = text;
+  const obj = new CSS2DObject(div); obj.position.set(x, y, z); parent.add(obj);
+  return div;
+}
+const clickables = [];
+function clickable(obj, name, action) { obj.userData.action = action; obj.userData.name = name; clickables.push(obj); }
+function ledMat(color) { return new THREE.MeshStandardMaterial({color, emissive: color, emissiveIntensity: 1.5}); }
+function setLed(m, color, on=true) { m.color.set(color); m.emissive.set(color); m.emissiveIntensity = on ? 1.8 : 0.2; }
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function pirCone(from, to, radius) {
+  const h = from.distanceTo(to);
+  const g = new THREE.ConeGeometry(radius, h, 28, 1, true); g.translate(0, -h/2, 0);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: 0xff3b30, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide}));
+  m.position.copy(from);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), to.clone().sub(from).normalize());
+  m.raycast = () => {};
+  scene.add(m); return m;
+}
+
+// ---- ground ----
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 90), mat(0x5fa84a));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+// driveway & path
+const drive = box(5.2, 0.02, 9, 0x9aa0a6, 9.3, 0.01, 8.5);
+for (let i = 0; i < 4; i++) box(0.7, 0.04, 0.5, 0xbdb3a3, -4.9 - i*0.9, 0.02, 0.9 + (i%2)*0.15);
+// sidewalk in front
+box(40, 0.03, 2, 0xb0b0b0, 0, 0.015, 14);
+
+/* ---------------- HOUSE (x -4..6, z -4..4) ---------------- */
+const house = new THREE.Group(); scene.add(house);
+const wallM = mat(0xf2e6d3), wallOut = mat(0xe8d5b5);
+box(10.3, 0.2, 8.3, 0x8b6b4a, 1, 0.1, 0, house);                      // floor (wood)
+box(4, 0.02, 2.6, 0x7e57c2, 0.5, 0.21, 0.6, house).receiveShadow = true; // rug
+const WH = 3, T = 0.18;
+// back wall (z=-4) with window hole x 2..3.6, y 1..2.2
+box(6, WH, T, wallOut, -1, WH/2, -4, house);
+box(2.4, WH, T, wallOut, 4.8, WH/2, -4, house);
+box(1.6, 1, T, wallOut, 2.8, 0.5, -4, house);
+box(1.6, 0.8, T, wallOut, 2.8, 2.6, -4, house);
+// left wall (x=-4) with door hole z 0.4..1.4, h 2.1
+box(T, WH, 4.4, wallOut, -4, WH/2, -1.8, house);
+box(T, WH, 2.6, wallOut, -4, WH/2, 2.7, house);
+box(T, 0.9, 1, wallOut, -4, 2.55, 0.9, house);
+// right wall
+box(T, WH, 8.2, wallOut, 6, WH/2, 0, house);
+// front: low wall + glass so we can see inside
+box(10.2, 0.6, T, wallOut, 1, 0.3, 4, house);
+const glass = new THREE.Mesh(new THREE.BoxGeometry(10.2, 2.4, 0.04),
+  new THREE.MeshPhysicalMaterial({color: 0xbfe3ff, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0, depthWrite: false}));
+glass.position.set(1, 1.8, 4); glass.raycast = () => {}; house.add(glass);
+for (const x of [-4, -1.5, 1, 3.5, 6]) box(0.08, 2.4, 0.08, 0x5d4037, x, 1.8, 4, house);
+box(10.2, 0.08, 0.08, 0x5d4037, 1, 3, 4, house);
+// ceiling beam (lamp hangs from it)
+box(10, 0.18, 0.25, 0x6d4c41, 1, 3.0, 0, house);
+
+// roof
+const roof = new THREE.Group(); house.add(roof);
+const roofM = mat(0xb5483b);
+const a = Math.atan2(1.8, 4.5), L = Math.hypot(4.5, 1.8) + 0.1;
+const r1 = box(10.8, 0.15, L, roofM, 1, 3.95, 2.2, roof); r1.rotation.x = a;
+const r2 = box(10.8, 0.15, L, roofM, 1, 3.95, -2.2, roof); r2.rotation.x = -a;
+const gableShape = new THREE.Shape([new THREE.Vector2(-4.1, 0), new THREE.Vector2(4.1, 0), new THREE.Vector2(0, 1.75)]);
+for (const x of [-4, 6]) {
+  const g = new THREE.Mesh(new THREE.ExtrudeGeometry(gableShape, {depth: T, bevelEnabled: false}), wallOut);
+  g.rotation.y = Math.PI/2; g.position.set(x - T/2, 3, 0); g.castShadow = true; roof.add(g);
+}
+// chimney
+box(0.6, 1.4, 0.6, 0x8d6e63, 4.2, 4.6, -1.5, roof);
+
+// ---- door (hinge at x=-4, z=0.4) ----
+const doorPivot = new THREE.Group(); doorPivot.position.set(-4, 0.2, 0.4); house.add(doorPivot);
+const doorLeaf = box(0.07, 2.05, 1, 0x6d4c41, 0, 1.03, 0.5, doorPivot);
+sphere(0.05, 0xd4af37, 0.08, 1.0, 0.85, doorPivot);
+clickable(doorLeaf, 'Front door + opening sensor', () => $('doorBtn').click());
+const doorLedM = ledMat(0x3fb950);
+sphere(0.06, doorLedM, -3.85, 2.35, 0.9, house);
+
+// ---- window (two casement sashes on back wall) ----
+const winGlassM = new THREE.MeshPhysicalMaterial({color: 0x9fd3ff, transparent: true, opacity: 0.35, roughness: 0.1});
+const sashes = [];
+for (const [hx, dir] of [[2, 1], [3.6, -1]]) {
+  const p = new THREE.Group(); p.position.set(hx, 1, -4); house.add(p);
+  const g = new THREE.Group(); p.add(g);
+  box(0.8, 0.06, 0.06, 0xffffff, dir*0.4, 0.03, 0, g); box(0.8, 0.06, 0.06, 0xffffff, dir*0.4, 1.17, 0, g);
+  box(0.06, 1.2, 0.06, 0xffffff, dir*0.03, 0.6, 0, g); box(0.06, 1.2, 0.06, 0xffffff, dir*0.77, 0.6, 0, g);
+  const gl = box(0.72, 1.1, 0.02, winGlassM, dir*0.4, 0.6, 0, g); gl.castShadow = false;
+  p.userData.dir = dir; sashes.push(p);
+  g.children.forEach(c => clickable(c, 'Window + opening sensor', () => $('winBtn').click()));
+}
+const winLedM = ledMat(0x3fb950);
+sphere(0.06, winLedM, 3.75, 2.3, -3.88, house);
+// outdoor view behind window
+box(1.6, 1.2, 0.02, new THREE.MeshBasicMaterial({color: 0x9fd3ff}), 2.8, 1.6, -4.12, house);
+
+// ---- furniture ----
+const sofaM = mat(0x3f51b5);
+box(2.6, 0.45, 0.95, sofaM, 0.5, 0.45, 2.2, house);
+box(2.6, 0.75, 0.25, sofaM, 0.5, 0.75, 2.6, house);
+box(0.25, 0.65, 0.95, sofaM, -0.85, 0.55, 2.2, house); box(0.25, 0.65, 0.95, sofaM, 1.85, 0.55, 2.2, house);
+box(1.4, 0.08, 0.7, 0x8d6e63, 0.5, 0.6, 0.6, house);
+for (const [x, z] of [[-0.1, 0.35], [1.1, 0.35], [-0.1, 0.85], [1.1, 0.85]]) box(0.06, 0.4, 0.06, 0x5d4037, x, 0.4, z, house);
+box(2.4, 0.5, 0.45, 0x5d4037, -1.6, 0.45, -3.6, house);                // TV cabinet
+const tvScreen = box(1.9, 1.05, 0.06, new THREE.MeshStandardMaterial({color: 0x111111, roughness: .3}), -1.6, 1.5, -3.85, house);
+box(0.7, 1.9, 0.5, 0x8d6e63, 5.4, 1.15, 2.8, house);                    // shelf
+for (let i = 0; i < 3; i++) box(0.6, 0.05, 0.45, 0x6d4c41, 5.4, 0.6 + i*0.6, 2.8, house);
+// plant pot inside
+cyl(0.22, 0.18, 0.4, 0xe0e0e0, -3.4, 0.4, 3.4, house); sphere(0.4, 0x2e7d32, -3.4, 0.95, 3.4, house);
+
+// ---- ceiling lamp (relay) ----
+cyl(0.015, 0.015, 0.6, 0x333333, 0.5, 2.62, 0, house);
+const shade = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.3, 24, 1, true), mat(0x37474f, {side: THREE.DoubleSide}));
+shade.position.set(0.5, 2.25, 0); house.add(shade);
+const bulbM = new THREE.MeshStandardMaterial({color: 0xdddddd, emissive: 0xfff3b0, emissiveIntensity: 0});
+const bulb = sphere(0.11, bulbM, 0.5, 2.1, 0, house); bulb.castShadow = false;
+const lampLight = new THREE.PointLight(0xffe2a8, 0, 14, 1.6);
+lampLight.position.set(0.5, 1.95, 0); lampLight.castShadow = true; lampLight.shadow.mapSize.set(512, 512);
+house.add(lampLight);
+clickable(shade, 'Ceiling light (relay)', () => $('lightBtn').click());
+
+// ---- AC unit ----
+const acG = new THREE.Group(); acG.position.set(4.5, 2.45, -3.75); house.add(acG);
+const acBody = box(1.2, 0.38, 0.3, 0xfafafa, 0, 0, 0, acG);
+box(1.05, 0.04, 0.02, 0xcfd8dc, 0, -0.12, 0.16, acG);
+const acLedM = ledMat(0x9e9e9e);
+sphere(0.025, acLedM, 0.5, 0.1, 0.16, acG);
+clickable(acBody, 'Air conditioner (power sensor)', () => $('acBtn').click());
+
+// ---- smoke detector (on back wall, high) ----
+cyl(0.16, 0.16, 0.06, 0xeceff1, -3.2, 2.75, -3.87, house).rotation.x = Math.PI/2;
+const smokeLedM = ledMat(0x3fb950);
+sphere(0.03, smokeLedM, -3.2, 2.75, -3.82, house);
+
+// ---- DHT22 (right wall) ----
+box(0.04, 0.22, 0.16, 0xffffff, 5.88, 1.6, -1, house);
+// ---- room PIR (back-right corner) ----
+sphere(0.09, 0xffffff, 5.8, 2.8, -3.8, house);
+const roomCone = pirCone(new THREE.Vector3(5.8, 2.8, -3.8), new THREE.Vector3(0.5, 0.2, 0.8), 3.4);
+// ---- ESP32 + Wi-Fi AP on TV cabinet ----
+box(0.45, 0.07, 0.3, 0x263238, -2.4, 0.74, -3.6, house);
+cyl(0.012, 0.012, 0.3, 0x263238, -2.55, 0.9, -3.68, house); cyl(0.012, 0.012, 0.3, 0x263238, -2.25, 0.9, -3.68, house);
+box(0.25, 0.03, 0.15, 0x1b5e20, -1.0, 0.72, -3.6, house);           // ESP32 board
+const wifiRings = [];
+for (let i = 0; i < 3; i++) {
+  const r = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.02, 8, 40), new THREE.MeshBasicMaterial({color: 0x7ee787, transparent: true, opacity: 0}));
+  r.rotation.x = Math.PI/2; r.position.set(-2.4, 1.0, -3.6); r.raycast = () => {}; house.add(r); wifiRings.push(r);
+}
+// ---- alarm beacon on house corner ----
+const beaconM = new THREE.MeshStandardMaterial({color: 0x5a0010, emissive: 0xff1744, emissiveIntensity: 0, transparent: true, opacity: 0.95});
+cyl(0.12, 0.14, 0.08, 0x333333, 6, 3.08, 4.05);
+const beacon = sphere(0.16, beaconM, 6, 3.2, 4.05);
+const beaconLight = new THREE.PointLight(0xff1744, 0, 4, 2); beaconLight.position.set(6, 3.5, 4.6); scene.add(beaconLight);
+
+/* ---------------- GARAGE (x 6.3..12.3, z -3..4) ---------------- */
+const garage = new THREE.Group(); scene.add(garage);
+const gWall = mat(0xcfd8dc);
+box(5.8, 0.12, 6.8, 0x8f969c, 9.3, 0.06, 0.5, garage);
+box(6, 2.8, T, gWall, 9.3, 1.4, -3, garage);
+box(T, 2.8, 7, gWall, 12.3, 1.4, 0.5, garage);
+box(T, 2.8, 7, gWall, 6.3, 1.4, 0.5, garage);
+box(0.7, 2.8, T, gWall, 6.65, 1.4, 4, garage);
+box(0.7, 2.8, T, gWall, 11.95, 1.4, 4, garage);
+box(4.6, 0.5, T, gWall, 9.3, 2.55, 4, garage);
+const gRoof = box(6.5, 0.15, 7.6, 0x78909c, 9.3, 2.95, 0.5, garage); gRoof.rotation.x = 0.06;
+roof.userData.extra = gRoof;
+// car
+const car = new THREE.Group(); car.position.set(9.3, 0.12, 0.6); garage.add(car);
+const carM = mat(0xd32f2f, {roughness: .35, metalness: .3});
+box(1.8, 0.6, 4, carM, 0, 0.55, 0, car);
+box(1.55, 0.55, 2.1, carM, 0, 1.1, -0.2, car);
+box(1.5, 0.45, 0.04, new THREE.MeshStandardMaterial({color: 0x90caf9, roughness: .1}), 0, 1.1, 0.86, car).rotation.x = -0.4;
+for (const [x, z] of [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]]) {
+  const w = cyl(0.36, 0.36, 0.25, 0x212121, x, 0.36, z, car); w.rotation.z = Math.PI/2;
+}
+for (const x of [-0.6, 0.6]) sphere(0.1, ledMat(0xfff59d), x, 0.6, 2.0, car);
+// roller shutter ("store")
+const slatTex = canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#a7b1bb'; c.fillRect(0, 0, w, h); c.fillStyle = '#6f7a85'; for (let y = 0; y < h; y += 16) c.fillRect(0, y + 13, w, 3); });
+slatTex.wrapS = slatTex.wrapT = THREE.RepeatWrapping;
+const shutter = box(4.6, 2.3, 0.06, new THREE.MeshStandardMaterial({map: slatTex, roughness: .6, metalness: .3}), 9.3, 1.15, 4.05, garage);
+box(4.8, 0.35, 0.35, 0x546e7a, 9.3, 2.45, 4.15, garage);           // motor housing
+clickable(shutter, 'Garage roller shutter', () => $('shutBtn').click());
+// garage PIR
+sphere(0.1, 0xffffff, 11.95, 2.55, 4.2, garage);
+const garCone = pirCone(new THREE.Vector3(11.95, 2.55, 4.2), new THREE.Vector3(9.3, 0, 8.2), 3.2);
+
+/* ---------------- GARDEN (x -16..-4.5) ---------------- */
+const garden = new THREE.Group(); scene.add(garden);
+const soilM = mat(0x8d6e63);
+const bed = box(8, 0.25, 6, soilM, -10.5, 0.12, 0.5, garden);
+// border of bed
+box(8.3, 0.3, 0.15, 0x9e9e9e, -10.5, 0.15, 3.55, garden); box(8.3, 0.3, 0.15, 0x9e9e9e, -10.5, 0.15, -2.55, garden);
+box(0.15, 0.3, 6.2, 0x9e9e9e, -14.6, 0.15, 0.5, garden); box(0.15, 0.3, 6.2, 0x9e9e9e, -6.4, 0.15, 0.5, garden);
+// plants
+const plants = [];
+const flowerCols = [0xec407a, 0xffca28, 0xab47bc, 0xff7043, 0xffffff, 0x42a5f5];
+for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
+  if (i === 2 && j === 1) continue;
+  const p = new THREE.Group(); p.position.set(-13.5 + i*1.5, 0.25, -1.3 + j*1.8); garden.add(p);
+  cyl(0.03, 0.04, 0.7, 0x2e7d32, 0, 0.35, 0, p, 6);
+  const leaf = sphere(0.22, 0x43a047, 0, 0.3, 0, p); leaf.scale.set(1.3, 0.5, 1.3);
+  const fl = sphere(0.14, flowerCols[(i+j) % flowerCols.length], 0, 0.75, 0, p);
+  p.userData = {leaf, fl, phase: Math.random()*6}; plants.push(p);
+}
+// tree
+cyl(0.25, 0.35, 3, 0x6d4c41, -15, 1.5, -4.5);
+sphere(1.6, 0x388e3c, -15, 3.8, -4.5); sphere(1.1, 0x43a047, -14, 3.2, -3.8); sphere(1.1, 0x2e7d32, -16, 3.3, -3.8);
+// fence
+const fenceM = mat(0xd7b98e);
+for (let x = -17; x <= -4.5; x += 1.25) box(0.1, 1.1, 0.1, fenceM, x, 0.55, -6.5);
+box(12.6, 0.08, 0.06, fenceM, -10.75, 0.85, -6.5); box(12.6, 0.08, 0.06, fenceM, -10.75, 0.45, -6.5);
+for (let z = -6.5; z <= 7; z += 1.25) box(0.1, 1.1, 0.1, fenceM, -17, 0.55, z);
+box(0.06, 0.08, 13.5, fenceM, -17, 0.85, 0.25); box(0.06, 0.08, 13.5, fenceM, -17, 0.45, 0.25);
+// pipe from house to sprinkler
+const pipeM = mat(0x78909c, {metalness: .4, roughness: .5});
+const pipe = cyl(0.06, 0.06, 6.0, pipeM, -7.1, 0.3, -2.0); pipe.rotation.z = Math.PI/2;
+cyl(0.06, 0.06, 2.5, pipeM, -10.1, 0.3, -0.75).rotation.x = Math.PI/2;
+cyl(0.08, 0.1, 0.45, 0x607d8b, -10.1, 0.45, 0.5);   // sprinkler head
+cyl(0.06, 0.06, 1.25, pipeM, -10.1, 0.3, -0.12).rotation.x = Math.PI/2;
+// solenoid valve
+const valveG = new THREE.Group(); valveG.position.set(-5.0, 0.35, -2.0); garden.add(valveG);
+const valveBody = box(0.5, 0.45, 0.4, 0x455a64, 0, 0, 0, valveG);
+const valveCoil = cyl(0.14, 0.14, 0.3, 0x263238, 0, 0.35, 0, valveG);
+const valveLedM = ledMat(0xb71c1c);
+sphere(0.06, valveLedM, 0, 0.1, 0.22, valveG);
+clickable(valveBody, 'Solenoid valve', () => valveClick());
+clickable(valveCoil, 'Solenoid valve', () => valveClick());
+// soil moisture sensor
+const probe = box(0.08, 0.6, 0.03, 0xffb300, -8.2, 0.35, 2.6, garden);
+box(0.3, 0.18, 0.1, 0x263238, -8.2, 0.72, 2.6, garden);
+
+/* ---------------- PEOPLE ---------------- */
+function makePerson(shirt, pants, skin) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.5, 6, 12), mat(shirt)); body.position.y = 1.2; body.castShadow = true; g.add(body);
+  sphere(0.17, skin, 0, 1.75, 0, g);
+  sphere(0.18, 0x3e2723, 0, 1.82, -0.03, g).scale.set(1, 0.6, 1);
+  const limbs = [];
+  for (const x of [-0.11, 0.11]) {
+    const hip = new THREE.Group(); hip.position.set(x, 0.85, 0); g.add(hip);
+    box(0.13, 0.82, 0.15, pants, 0, -0.41, 0, hip); limbs.push(hip);
+  }
+  for (const x of [-0.3, 0.3]) {
+    const sh = new THREE.Group(); sh.position.set(x, 1.45, 0); g.add(sh);
+    box(0.1, 0.6, 0.1, shirt, 0, -0.3, 0, sh); limbs.push(sh);
+  }
+  scene.add(g);
+  return {g, limbs, path: [], phase: 0, moving: false};
+}
+const resident = makePerson(0x26a69a, 0x37474f, 0xffcc80);
+const visitor = makePerson(0x5c6bc0, 0x212121, 0xa1887f);
+const HOME_OUT = new THREE.Vector3(-8, 0, 7), VISIT_OUT = new THREE.Vector3(18, 0, 11);
+resident.g.position.copy(HOME_OUT); visitor.g.position.copy(VISIT_OUT); resident.g.visible = visitor.g.visible = true;
+const V = (x, z) => new THREE.Vector3(x, 0.2, z);
+function walk(p, dt) {
+  p.moving = false;
+  if (!p.path.length) { p.limbs.forEach(l => l.rotation.x *= 0.8); return; }
+  const tgt = p.path[0], pos = p.g.position;
+  const dx = tgt.x - pos.x, dz = tgt.z - pos.z, d = Math.hypot(dx, dz);
+  const step = 1.7 * dt;
+  if (d <= step) { pos.x = tgt.x; pos.z = tgt.z; pos.y = tgt.y; p.path.shift(); }
+  else { pos.x += dx/d*step; pos.z += dz/d*step; pos.y += (tgt.y - pos.y) * Math.min(1, step/d); }
+  p.g.rotation.y = Math.atan2(dx, dz);
+  p.phase += dt * 9; p.moving = true;
+  const s = Math.sin(p.phase) * 0.6;
+  p.limbs[0].rotation.x = s; p.limbs[1].rotation.x = -s; p.limbs[2].rotation.x = -s*0.8; p.limbs[3].rotation.x = s*0.8;
+}
+const residentInside = () => resident.g.position.x > -3.8 && resident.g.position.x < 6 && Math.abs(resident.g.position.z) < 4;
+const visitorNearGarage = () => visitor.g.position.distanceTo(new THREE.Vector3(9.3, 0, 7)) < 5;
+
+/* ---------------- PARTICLES ---------------- */
+function dotTex() {
+  return canvasTex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+}
+const softTex = dotTex();
+function particleSystem(n, color, size, opacity=1) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(n*3).fill(-999);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({color, size, map: softTex, transparent: true, opacity, depthWrite: false, sizeAttenuation: true});
+  const pts = new THREE.Points(geo, m); pts.frustumCulled = false; scene.add(pts);
+  return {pts, pos, vel: new Float32Array(n*3), life: new Float32Array(n), n, geo, m};
+}
+const water = particleSystem(500, 0x81d4fa, 0.13, 0.9);
+const smokeP = particleSystem(160, 0x8f969c, 0.9, 0);
+const airP = particleSystem(80, 0xe1f5fe, 0.12, 0.7);
+const rainP = particleSystem(600, 0xb3e5fc, 0.08, 0.8);
+function updWater(dt) {
+  const {pos, vel, n} = water;
+  for (let i = 0; i < n; i++) {
+    const k = i*3;
+    if (pos[k+1] < 0.2) {
+      if (S.valve && Math.random() < 0.25) {
+        const ang = Math.random()*Math.PI*2, sp = 1.5 + Math.random()*2.2;
+        pos[k] = -10.1; pos[k+1] = 0.7; pos[k+2] = 0.5;
+        vel[k] = Math.cos(ang)*sp; vel[k+1] = 3 + Math.random()*1.5; vel[k+2] = Math.sin(ang)*sp*0.75;
+      } else { pos[k+1] = -999; continue; }
+    }
+    vel[k+1] -= 9.8*dt;
+    pos[k] += vel[k]*dt; pos[k+1] += vel[k+1]*dt; pos[k+2] += vel[k+2]*dt;
+  }
+  water.geo.attributes.position.needsUpdate = true;
+}
+function updSmoke(dt) {
+  const {pos, vel, life, n} = smokeP;
+  const intensity = Math.min(1, S.smoke / 500);
+  smokeP.m.opacity = intensity * 0.55;
+  for (let i = 0; i < n; i++) {
+    const k = i*3;
+    life[i] -= dt * 0.35;
+    if (life[i] <= 0) {
+      life[i] = 1;
+      pos[k] = -1.6 + (Math.random()-0.5)*0.8; pos[k+1] = 0.8; pos[k+2] = -3.3 + Math.random()*0.4;
+      vel[k] = (Math.random()-0.5)*0.6; vel[k+1] = 0.5 + Math.random()*0.4; vel[k+2] = Math.random()*0.5;
+    }
+    pos[k] += vel[k]*dt; pos[k+1] = Math.min(2.85, pos[k+1] + vel[k+1]*dt); pos[k+2] += vel[k+2]*dt;
+    if (pos[k+1] >= 2.85) { vel[k] *= 1.01; vel[k+2] += 0.2*dt; }
+  }
+  smokeP.geo.attributes.position.needsUpdate = true;
+}
+function updAir(dt) {
+  const {pos, vel, life, n} = airP;
+  airP.m.opacity = S.ac ? 0.7 : 0;
+  for (let i = 0; i < n; i++) {
+    const k = i*3; life[i] -= dt*0.8;
+    if (life[i] <= 0) { life[i] = 1; pos[k] = 4.0 + Math.random()*1.0; pos[k+1] = 2.25; pos[k+2] = -3.55; vel[k] = (Math.random()-0.5)*0.3; vel[k+1] = -0.6; vel[k+2] = 1.0 + Math.random()*0.4; }
+    pos[k] += vel[k]*dt; pos[k+1] += vel[k+1]*dt; pos[k+2] += vel[k+2]*dt;
+  }
+  airP.geo.attributes.position.needsUpdate = true;
+}
+function updRain(dt) {
+  const {pos, n} = rainP;
+  rainP.m.opacity = S.rain > 0 ? 0.8 : 0;
+  for (let i = 0; i < n; i++) {
+    const k = i*3;
+    if (pos[k+1] < 0 || pos[k+1] > 50) { pos[k] = -22 + Math.random()*40; pos[k+1] = 8 + Math.random()*6; pos[k+2] = -8 + Math.random()*20; }
+    pos[k+1] -= 12*dt;
+  }
+  rainP.geo.attributes.position.needsUpdate = true;
+}
+// stars
+const starGeo = new THREE.BufferGeometry(); const sp = [];
+for (let i = 0; i < 700; i++) { const th = Math.random()*Math.PI*2, ph = Math.random()*Math.PI*0.45; sp.push(Math.cos(th)*Math.sin(ph)*140, Math.cos(ph)*140, Math.sin(th)*Math.sin(ph)*140); }
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({color: 0xffffff, size: 0.6, transparent: true, opacity: 0}));
+scene.add(stars);
+const moon = sphere(2.2, new THREE.MeshBasicMaterial({color: 0xeceff1}), -40, 45, -60); moon.visible = false;
+// clouds
+const clouds = new THREE.Group(); scene.add(clouds);
+const cloudM = new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: 0.9});
+for (let c = 0; c < 5; c++) {
+  const cg = new THREE.Group(); cg.position.set(-30 + c*15, 14 + Math.random()*4, -20 - Math.random()*10);
+  for (let j = 0; j < 4; j++) { const s = new THREE.Mesh(new THREE.SphereGeometry(1.5 + Math.random(), 12, 10), cloudM); s.position.set(j*1.6, Math.random()*0.8, Math.random()); cg.add(s); }
+  clouds.add(cg);
+}
+
+/* ---------------- 3D LABELS ---------------- */
+const L3 = {
+  dht: label('', 5.6, 2.05, -1),
+  smoke: label('', -3.2, 3.15, -3.8),
+  pirRoom: label('PIR', 5.6, 3.2, -3.6),
+  lamp: label('', 0.5, 2.7, 0.4),
+  ac: label('', 4.5, 2.95, -3.6),
+  door: label('', -4.3, 2.6, 0.9),
+  win: label('', 2.8, 2.55, -3.8),
+  soil: label('', -8.2, 1.15, 2.6),
+  valve: label('', -5.0, 1.1, -2.0),
+  shutter: label('', 9.3, 3.15, 4.3),
+  pirGar: label('PIR', 11.95, 3.0, 4.3),
+  wifi: label('📶 Wi-Fi AP + ESP32', -1.9, 1.25, -3.4),
+  power: label('', 1, 3.5, 4.3)
+};
+function setLbl(div, text, cls='') { if (div.textContent !== text) div.textContent = text; const c = 'lbl3d ' + cls; if (div.className !== c) div.className = c; }
+
+/* ---------------- interaction (hover / click) ---------------- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let hovered = null, downAt = null;
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  scene.updateMatrixWorld(); camera.updateMatrixWorld();
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(clickables, false)[0];
+  return hit ? hit.object : null;
+}
+const emissiveBackup = new Map();
+function highlight(obj, on) {
+  if (!obj || !obj.material || !obj.material.emissive) return;
+  if (on) { emissiveBackup.set(obj, obj.material.emissive.getHex()); obj.material = obj.material.clone(); obj.material.emissive.set(0x1f6feb); obj.material.emissiveIntensity = 0.6; }
+  else if (emissiveBackup.has(obj)) { obj.material.emissive.setHex(emissiveBackup.get(obj)); obj.material.emissiveIntensity = obj === bulb ? bulbM.emissiveIntensity : 1; emissiveBackup.delete(obj); }
+}
+renderer.domElement.addEventListener('pointermove', e => {
+  const o = pick(e);
+  if (o !== hovered) { highlight(hovered, false); hovered = o; highlight(o, true); }
+  const tip = $('tip');
+  if (o) {
+    const r = view.getBoundingClientRect();
+    tip.style.display = 'block'; tip.textContent = '🖱 ' + o.userData.name;
+    tip.style.left = (e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 10) + 'px';
+    renderer.domElement.style.cursor = 'pointer';
+  } else { tip.style.display = 'none'; renderer.domElement.style.cursor = 'grab'; }
+});
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('click', e => {
+  if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) { downAt = null; return; }  // was an orbit drag
+  downAt = null;
+  const o = pick(e); if (o) o.userData.action();
+});
+
+// camera presets
+const CAMS = {
+  overview: {p: [4, 11, 20], t: [-1.5, 1, 0]},
+  garden:   {p: [-9, 7, 13], t: [-10.5, 0.5, 0]},
+  room:     {p: [1, 6.5, 11], t: [1, 1.2, -0.8], roof: false},
+  garage:   {p: [10, 4.5, 15], t: [9.3, 1.3, 3]}
+};
+let fly = null;
+function goCam(name) {
+  const c = CAMS[name];
+  fly = {fp: camera.position.clone(), ft: controls.target.clone(), tp: new THREE.Vector3(...c.p), tt: new THREE.Vector3(...c.t), k: 0};
+  if (c.roof === false) setRoof(false);
+  document.querySelectorAll('#camBar button').forEach(b => b.classList.toggle('on', b.dataset.cam === name));
+}
+$('camBar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goCam(b.dataset.cam); });
+let roofOn = true;
+function setRoof(on) { roofOn = on; roof.visible = on; gRoof.visible = on; $('roofBtn').classList.toggle('on', on); }
+$('roofBtn').onclick = () => setRoof(!roofOn);
+let labelsOn = true;
+$('lblBtn').onclick = () => { labelsOn = !labelsOn; $('labels').style.display = labelsOn ? '' : 'none'; $('lblBtn').classList.toggle('on', labelsOn); };
+$('rotBtn').onclick = () => { controls.autoRotate = !controls.autoRotate; $('rotBtn').classList.toggle('on', controls.autoRotate); };
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); labelRenderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+
+/* ---------------- per-frame 3D update ---------------- */
+const skyDay = new THREE.Color(0x87c5f5), skyNight = new THREE.Color(0x070d1f);
+const dryC = new THREE.Color(0xb48c64), wetC = new THREE.Color(0x3e2a1c);
+let nightK = 0, doorA = 0, winA = 0, clockPrev = performance.now(), beaconT = 0;
+scene.fog = new THREE.Fog(0x87c5f5, 60, 140);
+
+function frame3d() {
+  const now = performance.now();
+  const realDt = Math.min(0.1, (now - clockPrev) / 1000); clockPrev = now;
+  const dt = S.paused ? 0 : realDt * S.speed;
+
+  // camera fly
+  if (fly) {
+    fly.k = Math.min(1, fly.k + realDt / 1.1);
+    const e = fly.k < .5 ? 2*fly.k*fly.k : 1 - Math.pow(-2*fly.k + 2, 2)/2;
+    camera.position.lerpVectors(fly.fp, fly.tp, e); controls.target.lerpVectors(fly.ft, fly.tt, e);
+    if (fly.k >= 1) fly = null;
+  }
+  controls.update();
+
+  // day / night
+  nightK += ((S.night ? 1 : 0) - nightK) * Math.min(1, realDt * 2);
+  const sky = skyDay.clone().lerp(skyNight, nightK);
+  if (S.rain > 0) sky.lerp(new THREE.Color(0x6b7b8c), 0.5 * (1 - nightK));
+  scene.background = sky; scene.fog.color.copy(sky);
+  sun.intensity = 2.6 * (1 - nightK) * (S.rain > 0 ? 0.5 : 1) + 0.15;
+  sun.color.set(nightK > .5 ? 0x9fb4ff : 0xfff1d6);
+  hemi.intensity = 1.0 - nightK * 0.85;
+  stars.material.opacity = nightK; moon.visible = nightK > 0.3;
+  cloudM.opacity = 0.9 * (1 - nightK * 0.8);
+  clouds.children.forEach((c, i) => { c.position.x += dt * 0.3 * (1 + i*0.1); if (c.position.x > 40) c.position.x = -40; });
+
+  // lamp
+  const lampTarget = S.light ? 1 : 0;
+  lampLight.intensity += (lampTarget * 9 - lampLight.intensity) * Math.min(1, realDt * 10);
+  bulbM.emissiveIntensity = lampLight.intensity / 9 * 3;
+  // AC LED, smoke LED, valve LED, door/window LEDs
+  setLed(acLedM, S.ac ? 0x00e676 : 0x9e9e9e, S.ac);
+  const smokeAlert = S.smoke > 150;
+  setLed(smokeLedM, smokeAlert ? 0xff1744 : 0x3fb950, !smokeAlert || (now % 500) < 250);
+  setLed(valveLedM, S.valve ? 0x00e676 : 0xb71c1c);
+  setLed(doorLedM, S.door ? 0xff1744 : 0x3fb950); setLed(winLedM, S.win ? 0xff1744 : 0x3fb950);
+
+  // door & window animation
+  doorA += ((S.door ? 1.35 : 0) - doorA) * Math.min(1, realDt * 4);
+  doorPivot.rotation.y = doorA;
+  winA += ((S.win ? 1.1 : 0) - winA) * Math.min(1, realDt * 4);
+  sashes.forEach(p => p.rotation.y = -p.userData.dir * winA);
+
+  // shutter (position advanced in physics())
+  const sh = Math.max(0.02, 1 - S.shutter);
+  shutter.scale.y = sh; shutter.position.y = 2.3 - 2.3 * sh / 2;
+  slatTex.repeat.set(1, sh * 2.3 / 0.25 / 4);
+
+  // PIR cones
+  roomCone.material.opacity = (S.t - S.lastRoomMotion < 2) ? 0.18 + 0.08*Math.sin(now/120) : 0;
+  garCone.material.opacity = (S.t - S.lastGarMotion < 2) ? 0.18 + 0.08*Math.sin(now/120) : 0;
+
+  // beacon
+  const alarmOn = S.alarm || smokeAlert;
+  beaconT += realDt;
+  const bOn = alarmOn && Math.sin(beaconT * 14) > 0;
+  beaconM.emissiveIntensity = bOn ? 3 : 0; beaconLight.intensity = bOn ? 4 : 0;
+
+  // wifi rings
+  wifiPhase += realDt;
+  wifiRings.forEach((r, i) => {
+    const ph = wifiPhase - i * 0.15;
+    if (ph < 0 || ph > 0.9) { r.material.opacity = 0; return; }
+    const s = 1 + ph * 4; r.scale.set(s, s, s); r.material.opacity = 0.9 * (1 - ph / 0.9);
+  });
+
+  // garden: soil colour + plant droop + sway
+  soilM.color.copy(dryC).lerp(wetC, S.moist / 100);
+  const droop = S.moist < 25 ? (25 - S.moist) / 25 : 0;
+  plants.forEach((p, i) => {
+    p.rotation.z = droop * 0.9 * (i % 2 ? 1 : -1) + Math.sin(now/900 + p.userData.phase) * 0.04;
+    p.userData.fl.material.emissiveIntensity = 0;
+    p.scale.setScalar(1 - droop * 0.25);
+  });
+
+  // particles
+  updWater(dt); updSmoke(dt); updAir(dt); updRain(dt);
+
+  // labels
+  setLbl(L3.dht, `🌡 DHT22 ${S.temp.toFixed(1)}°C · ${Math.round(S.hum)}%`, S.temp > S.thrT ? 'r' : '');
+  setLbl(L3.smoke, smokeAlert ? `🔥 SMOKE ${Math.round(S.smoke)} ppm` : '💨 Smoke OK', smokeAlert ? 'r' : 'g');
+  setLbl(L3.pirRoom, S.t - S.lastRoomMotion < 2 ? '👁 PIR: MOTION' : '👁 PIR: idle', S.t - S.lastRoomMotion < 2 ? 'r' : '');
+  setLbl(L3.lamp, S.light ? '💡 Light ON · 60 W' : '💡 Light OFF', S.light ? 'y' : '');
+  setLbl(L3.ac, S.ac ? `❄ AC ON · ${Math.round(S.pa)} W` : '❄ AC OFF', S.ac ? 'b' : '');
+  setLbl(L3.door, S.door ? '🚪 Door OPEN' : '🚪 Door closed', S.door ? 'r' : 'g');
+  setLbl(L3.win, S.win ? '🪟 Window OPEN' : '🪟 Window closed', S.win ? 'r' : 'g');
+  setLbl(L3.soil, `🌱 Soil ${Math.round(S.moist)}%`, S.moist < S.thrM ? 'y' : 'b');
+  setLbl(L3.valve, S.valve ? '🚰 Valve OPEN' : '🚰 Valve closed', S.valve ? 'b' : '');
+  const moving = Math.abs(S.shutter - S.shutterTarget) > 0.01;
+  setLbl(L3.shutter, moving ? (S.shutterTarget ? '⬆ Shutter opening…' : '⬇ Shutter closing…') : (S.shutter > 0.5 ? 'Shutter OPEN' : 'Shutter closed'), moving ? 'y' : S.shutter > .5 ? 'b' : '');
+  setLbl(L3.pirGar, S.t - S.lastGarMotion < 2 ? '👁 PIR: MOTION' : '👁 PIR: idle', S.t - S.lastGarMotion < 2 ? 'r' : '');
+  setLbl(L3.power, `⚡ ${Math.round(S.ptot)} W total`, 'y');
+
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+// movement runs on a steady timer so people & shutter keep moving even if drawing is throttled
+let physPrev = performance.now();
+function physics() {
+  const now = performance.now();
+  const dt = S.paused ? 0 : Math.min(0.25, (now - physPrev) / 1000) * S.speed; physPrev = now;
+  walk(resident, dt); walk(visitor, dt);
+  const sd = S.shutterTarget - S.shutter;
+  if (Math.abs(sd) > 0.001) S.shutter += Math.sign(sd) * Math.min(Math.abs(sd), 0.3 * dt);
+}
+
+/* =====================================================================
+   SIMULATION TICK (1 sim-second)
+   ===================================================================== */
+function tick() {
+  S.t++;
+  if (residentInside() && S.t % 2 === 0) roomMotion();
+  if (visitorNearGarage()) garageMotion();
+  if (S.visitorWait !== null && !visitor.path.length && --S.visitorWait <= 0) {
+    S.visitorWait = null; visitor.path = [V(13, 9), VISIT_OUT.clone()];
+  }
+
+  if (S.light && S.t - S.lastRoomMotion >= S.inactivity) {
+    setLight(false, 'lambda');
+    secLog(`Lambda: no motion for ${S.inactivity}s → light OFF`);
+  }
+  if (S.autoShutter && S.shutterByMotion && S.shutterTarget === 1 && S.t - S.lastGarMotion >= 10 && !visitorNearGarage()) setShutter(false, 'lambda');
+
+  const outside = S.heat ? 38 : (S.night ? 21 : 29);
+  let target = outside - 2 + (S.win ? 2 : 0);
+  if (S.ac) target = 21;
+  S.temp += (target - S.temp) * (S.ac ? 0.06 : 0.025) + (Math.random() - 0.5) * 0.08;
+  S.hum += ((S.ac ? 38 : (S.rain > 0 ? 70 : 50)) - S.hum) * 0.03 + (Math.random() - 0.5) * 0.6;
+  if (S.smokeSrc) S.smoke = Math.min(900, S.smoke + 60 + Math.random() * 30);
+  else S.smoke = Math.max(0, S.smoke * (S.win ? 0.7 : 0.85) - 5);
+
+  if (S.rain > 0) { S.rain--; S.moist += 1.6; }
+  if (S.valve) S.moist += 2.2;
+  S.moist -= (S.heat ? 0.9 : S.night ? 0.25 : 0.55) * (0.8 + Math.random() * 0.4);
+  S.moist = Math.max(0, Math.min(100, S.moist));
+
+  if (S.gardenAuto && S.t % 10 === 0) {
+    flash(['lambda']);
+    if (S.moist < S.thrM && !S.valve) setValve(true, 'lambda');
+    else if (S.moist >= S.thrM + 30 && S.valve) setValve(false, 'lambda');
+  }
+  if (S.gardenAuto && S.valve && S.moist >= S.thrM + 30) setValve(false, 'lambda');
+
+  const hot = S.temp > S.thrT, smoky = S.smoke > 150;
+  if (hot && !S.envAlerted.temp) {
+    S.envAlerted.temp = true;
+    publish('home/env/alert', {alert: 'temperature', value: +S.temp.toFixed(1), threshold: S.thrT}, {lambda:true, alert:true, sns:true});
+    toast('🌡 SNS: High temperature', `${S.temp.toFixed(1)} °C > ${S.thrT} °C`);
+  } else if (!hot && S.temp < S.thrT - 0.5) S.envAlerted.temp = false;
+  if (smoky && !S.envAlerted.smoke) {
+    S.envAlerted.smoke = true;
+    publish('home/env/alert', {alert: 'smoke', ppm: Math.round(S.smoke)}, {lambda:true, alert:true, sns:true});
+    toast('🔥 SNS: Smoke detected!', `${Math.round(S.smoke)} ppm in living room`);
+    secLog('Smoke alarm raised');
+  } else if (S.smoke < 50) S.envAlerted.smoke = false;
+
+  const pl = S.light ? 60 : 0, pa = S.ac ? 1150 + Math.random() * 80 : 0;
+  const base = 85 + Math.random() * 15 + (S.valve ? 12 : 0) + (Math.abs(S.shutter - S.shutterTarget) > 0.01 ? 250 : 0);
+  S.pl = pl; S.pa = pa; S.ptot = pl + pa + base;
+  S.kwh += S.ptot / 3600 / 1000 * 60;
+
+  if (S.t % 5 === 0) publish('home/energy/power', {light_w: pl, ac_w: Math.round(pa), total_w: Math.round(S.ptot)});
+  if (S.t % 5 === 2) publish('home/env/telemetry', {temperature: +S.temp.toFixed(1), humidity: Math.round(S.hum), smoke_ppm: Math.round(S.smoke)});
+  if (S.t % 5 === 4) publish('home/garden/soil', {moisture: Math.round(S.moist), valve: S.valve ? 'open' : 'closed'});
+
+  const H = S.hist;
+  H.p.push(S.ptot); H.pl.push(pl); H.t.push(S.temp); H.h.push(S.hum); H.m.push(S.moist); H.v.push(S.valve ? 1 : 0);
+  for (const k in H) if (H[k].length > HIST) H[k].shift();
+
+  render(); drawCharts();
+}
+
+/* ---------------- panel rendering ---------------- */
+function render() {
+  $('clock').textContent = 'Sim time ' + fmtT(S.t);
+  $('alarmBanner').style.display = S.alarm ? 'block' : 'none';
+  $('armBtn').textContent = S.armed ? '🔒 Armed' : '🔓 Disarmed';
+  $('armBtn').classList.toggle('on', S.armed);
+  const ss = $('secState');
+  ss.textContent = S.alarm ? 'INTRUSION' : S.armed ? 'Armed' : 'OK';
+  ss.className = 'state ' + (S.alarm ? 'r' : S.armed ? 'y' : 'g');
+  $('doorBtn').textContent = '🚪 Door: ' + (S.door ? 'open' : 'closed');
+  $('winBtn').textContent = '🪟 Window: ' + (S.win ? 'open' : 'closed');
+  $('doorBtn').classList.toggle('on', S.door); $('winBtn').classList.toggle('on', S.win);
+
+  $('pTot').textContent = Math.round(S.ptot) + ' W';
+  $('pLight').textContent = S.pl + ' W';
+  $('pAc').textContent = Math.round(S.pa) + ' W';
+  $('lightBtn').textContent = '💡 Light ' + (S.light ? 'ON' : 'OFF'); $('lightBtn').classList.toggle('on', S.light);
+  $('acBtn').textContent = '❄ AC ' + (S.ac ? 'ON' : 'OFF'); $('acBtn').classList.toggle('on', S.ac);
+  $('kwh').textContent = S.kwh.toFixed(3) + ' kWh';
+  const since = S.t - S.lastRoomMotion, rm = $('roomMotion');
+  if (since < 2) { rm.textContent = 'MOTION'; rm.className = 'state r'; }
+  else if (S.light) { rm.textContent = `no motion ${since}s / ${S.inactivity}s`; rm.className = 'state y'; }
+  else { rm.textContent = 'idle'; rm.className = 'state'; }
+
+  $('tV').textContent = S.temp.toFixed(1) + ' °C';
+  $('tV').style.color = S.temp > S.thrT ? 'var(--bad)' : '';
+  $('hV').textContent = Math.round(S.hum) + ' %';
+  $('sV').textContent = Math.round(S.smoke) + ' ppm';
+  $('sV').style.color = S.smoke > 150 ? 'var(--bad)' : '';
+  const es = $('envState');
+  if (S.smoke > 150) { es.textContent = 'SMOKE ALERT'; es.className = 'state r'; }
+  else if (S.temp > S.thrT) { es.textContent = 'High temperature'; es.className = 'state y'; }
+  else { es.textContent = 'Normal'; es.className = 'state g'; }
+  $('heatBtn').classList.toggle('on', S.heat);
+  $('smokeBtn').classList.toggle('on', S.smokeSrc);
+
+  $('mV').textContent = Math.round(S.moist) + ' %';
+  $('mV').style.color = S.moist < S.thrM ? 'var(--warn)' : '';
+  $('mBar').style.width = S.moist + '%';
+  const vs = $('valveState'); vs.textContent = S.valve ? 'OPEN — watering' : 'CLOSED'; vs.className = 'state ' + (S.valve ? 'b' : '');
+  $('valveBtn').textContent = S.valve ? '🚰 Close valve' : '🚰 Open valve';
+  $('valveBtn').disabled = S.gardenAuto; $('valveBtn').style.opacity = S.gardenAuto ? .5 : 1;
+  $('lambdaNext').textContent = S.gardenAuto ? `Lambda check in ${10 - S.t % 10} s (1 h scaled to 10 s)` : 'Manual mode — Lambda disabled';
+  $('rainBtn').classList.toggle('on', S.rain > 0);
+
+  const sh = $('shutState'), moving = Math.abs(S.shutter - S.shutterTarget) > 0.01;
+  sh.textContent = moving ? (S.shutterTarget ? 'OPENING…' : 'CLOSING…') : (S.shutter > 0.5 ? 'OPEN' : 'CLOSED');
+  sh.className = 'state ' + (moving ? 'y' : S.shutter > 0.5 ? 'b' : '');
+  const gm = $('garMotion'), gmo = S.t - S.lastGarMotion < 2;
+  gm.textContent = gmo ? 'MOTION' : 'idle'; gm.className = 'state ' + (gmo ? 'r' : '');
+}
+
+/* ---------------- charts (Grafana-like) ---------------- */
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr)) { c.width = w * dpr; c.height = h * dpr; }
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return {ctx, w, h};
+}
+function grid(ctx, w, h, min, max, unit) {
+  ctx.strokeStyle = '#2a3340'; ctx.fillStyle = '#6e7681'; ctx.font = '10px system-ui'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = 8 + (h - 22) * i / 4;
+    ctx.beginPath(); ctx.moveTo(34, y); ctx.lineTo(w, y); ctx.stroke();
+    ctx.fillText(Math.round(max - (max - min) * i / 4) + unit, 0, y + 3);
+  }
+}
+function line(ctx, w, h, data, min, max, color, fill) {
+  if (data.length < 2) return;
+  const X = i => 34 + (w - 36) * i / (HIST - 1), Y = v => 8 + (h - 22) * (1 - (v - min) / (max - min));
+  const off = HIST - data.length;
+  ctx.beginPath();
+  data.forEach((v, i) => i ? ctx.lineTo(X(i + off), Y(v)) : ctx.moveTo(X(i + off), Y(v)));
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  if (fill) { ctx.lineTo(X(data.length - 1 + off), h - 14); ctx.lineTo(X(off), h - 14); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+}
+function drawCharts() {
+  const H = S.hist;
+  let {ctx, w, h} = setupCanvas($('cPower'));
+  const pmax = Math.max(400, ...H.p) * 1.1;
+  grid(ctx, w, h, 0, pmax, '');
+  line(ctx, w, h, H.p, 0, pmax, '#f0a73a', '#f0a73a22');
+  line(ctx, w, h, H.pl, 0, pmax, '#ffe082');
+  if (H.p.length) { ctx.fillStyle = '#f0a73a'; ctx.fillText('peak ' + Math.round(Math.max(...H.p)) + ' W', w - 80, 18); }
+
+  ({ctx, w, h} = setupCanvas($('cEnv')));
+  grid(ctx, w, h, 0, 100, '');
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = '#f8514988';
+  const ty = 8 + (h - 22) * (1 - S.thrT / 100); ctx.beginPath(); ctx.moveTo(34, ty); ctx.lineTo(w, ty); ctx.stroke(); ctx.setLineDash([]);
+  line(ctx, w, h, H.t, 0, 100, '#ff8a65');
+  line(ctx, w, h, H.h, 0, 100, '#c792ea');
+
+  ({ctx, w, h} = setupCanvas($('cSoil')));
+  const off = HIST - H.v.length;
+  ctx.fillStyle = '#4fc3f733';
+  H.v.forEach((v, i) => { if (v) { const x = 34 + (w - 36) * (i + off) / (HIST - 1); ctx.fillRect(x - (w - 36) / HIST / 2, 8, (w - 36) / HIST + 1, h - 22); } });
+  grid(ctx, w, h, 0, 100, '%');
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = '#e3b34199';
+  const my = 8 + (h - 22) * (1 - S.thrM / 100); ctx.beginPath(); ctx.moveTo(34, my); ctx.lineTo(w, my); ctx.stroke(); ctx.setLineDash([]);
+  line(ctx, w, h, H.m, 0, 100, '#4fc3f7', '#4fc3f722');
+}
+
+/* ---------------- wiring ---------------- */
+let timer;
+function restart() { clearInterval(timer); timer = setInterval(() => { if (!S.paused) tick(); }, 1000 / S.speed); }
+function seg(id, fn) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    fn(b.dataset.v); render();
+  });
+}
+seg('daynight', v => { S.night = v === 'night'; });
+seg('speed', v => { S.speed = +v; restart(); });
+seg('gardenMode', v => { S.gardenAuto = v === 'auto'; publish('home/garden/mode', {mode: v}, {store:false}); });
+$('pause').onclick = () => { S.paused = !S.paused; $('pause').textContent = S.paused ? '▶ Resume' : '⏸ Pause'; };
+
+function valveClick() {
+  if (S.gardenAuto) toast('Garden is in Auto mode', 'Switch to Manual to control the valve yourself', 'info');
+  else $('valveBtn').click();
+}
+$('armBtn').onclick = () => { setArmed(!S.armed); render(); };
+$('doorBtn').onclick = () => { setDoor(!S.door); render(); };
+$('winBtn').onclick = () => { setWin(!S.win); render(); };
+function doorPass() {
+  if (S.door) return;
+  setDoor(true);
+  if (!S.armed) setTimeout(() => { setDoor(false); render(); }, 4500 / S.speed);
+}
+$('enterBtn').onclick = () => {
+  if (residentInside() || resident.path.length) return;
+  doorPass();
+  resident.path = [V(-6, 0.9), V(-4.6, 0.9), V(-3.2, 0.9), V(-1.0 + Math.random(), -0.6)];
+  render();
+};
+$('leaveBtn').onclick = () => {
+  if (!residentInside()) return;
+  doorPass();
+  resident.path = [V(-3.2, 0.9), V(-4.6, 0.9), V(-6, 0.9), HOME_OUT.clone()];
+  render();
+};
+$('lightBtn').onclick = () => { setLight(!S.light); if (S.light) S.lastRoomMotion = S.t; render(); };
+$('acBtn').onclick = () => { setAc(!S.ac); render(); };
+$('inact').oninput = e => { S.inactivity = +e.target.value; $('inactV').textContent = S.inactivity; };
+$('autoOnBtn').onclick = e => { S.autoOn = !S.autoOn; e.target.classList.toggle('on', S.autoOn); e.target.textContent = S.autoOn ? 'ON' : 'OFF'; };
+$('thrT').oninput = e => { S.thrT = +e.target.value; $('thrTV').textContent = S.thrT; S.envAlerted.temp = false; drawCharts(); };
+$('smokeBtn').onclick = () => { S.smokeSrc = !S.smokeSrc; render(); };
+$('clearSmokeBtn').onclick = () => { S.smokeSrc = false; if (!S.win) setWin(true); render(); };
+$('heatBtn').onclick = () => { S.heat = !S.heat; render(); };
+$('thrM').oninput = e => { S.thrM = +e.target.value; $('thrMV').textContent = S.thrM; $('stopMV').textContent = S.thrM + 30; drawCharts(); };
+$('valveBtn').onclick = () => { if (!S.gardenAuto) { setValve(!S.valve); render(); } };
+$('rainBtn').onclick = () => { S.rain = 15; render(); };
+$('autoShutBtn').onclick = e => { S.autoShutter = !S.autoShutter; e.target.classList.toggle('on', S.autoShutter); e.target.textContent = S.autoShutter ? 'ON' : 'OFF'; };
+$('shutBtn').onclick = () => { setShutter(S.shutterTarget === 0); render(); };
+$('visitBtn').onclick = () => {
+  if (visitor.path.length || S.visitorWait !== null) return;
+  visitor.path = [V(13, 9), V(9.3, 6.2)]; S.visitorWait = 6;
+};
+
+window.addEventListener('resize', drawCharts);
+for (let i = 0; i < 25; i++) tick();
+$('mqtt').innerHTML = '';
+logMqtt('up', '$aws/things/esp32-home/shadow/update', {state: {reported: {online: true}}});
+resize(); render(); restart();
+renderer.setAnimationLoop(frame3d);
+setInterval(physics, 30);
+window.__S = S;
+window.__dbg = {pick: (x, y) => { const o = pick({clientX: x, clientY: y}); return o && o.userData.name; },
+  project: v => { const p = new THREE.Vector3(...v).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (p.x+1)/2*r.width, r.top + (1-p.y)/2*r.height]; }};
+</script>
+<script>
+// Show a friendly message if the 3D module fails to load (e.g. offline)
+setTimeout(() => { if (!window.__S) document.getElementById('loadErr').style.display = 'flex'; }, 6000);
+</script>
+</body>
+</html>
