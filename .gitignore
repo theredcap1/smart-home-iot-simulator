@@ -1,0 +1,14 @@
+# local tool settings
+.claude/
+.vscode/
+.idea/
+
+# dependencies / builds (none needed today, kept for later)
+node_modules/
+dist/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

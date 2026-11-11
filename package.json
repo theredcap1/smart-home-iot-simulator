@@ -1,0 +1,11 @@
+{
+  "name": "smart-home-iot-simulator",
+  "version": "1.1.0",
+  "description": "Interactive 3D smart home simulator: ESP32 devices, MQTT, simulated AWS IoT Core / Lambda / Timestream and Grafana-style dashboards.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server -p 8080 -c-1 ."
+  },
+  "keywords": ["iot", "mqtt", "aws", "smart-home", "three.js", "simulation"]
+}
