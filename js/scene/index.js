@@ -1,0 +1,63 @@
+// ============================================================================
+// 3D scene entry point. Builds every part, then runs the render loop.
+// Each part exposes update(frame) and only READS the state; changes always go
+// through actions.js → devices → MQTT.
+// ============================================================================
+import { createStage } from './setup.js';
+import { createHouse } from './house.js';
+import { createGarage } from './garage.js';
+import { createGarden } from './garden.js';
+import { createPeople } from './people.js';
+import { createEffects } from './effects.js';
+import { createLabels } from './labels.js';
+import { createCameraRig, CAMERA_PRESETS } from './cameras.js';
+import { setupInteraction } from './interaction.js';
+import { state } from '../core/state.js';
+
+export function initScene({ viewEl, labelsEl, tipEl }) {
+  const stage = createStage(viewEl, labelsEl);
+  const house = createHouse(stage.scene);
+  const garage = createGarage(stage.scene);
+  const parts = [
+    house,
+    garage,
+    createGarden(stage.scene),
+    createPeople(stage.scene),
+    createEffects(stage),
+    createLabels(stage.scene, labelsEl),
+  ];
+  const labels = parts[parts.length - 1];
+  const rig = createCameraRig(stage);
+  const interaction = setupInteraction(stage, viewEl, tipEl);
+
+  let previous = performance.now();
+  let frames = 0;
+  stage.renderer.setAnimationLoop(() => {
+    const now = performance.now();
+    const realDt = Math.min(0.1, (now - previous) / 1000);
+    previous = now;
+    const frame = { now, realDt, dt: state.paused ? 0 : realDt * state.speed };
+
+    rig.update(realDt);
+    stage.controls.update();
+    for (const part of parts) part.update(frame);
+    stage.render();
+    frames++;
+  });
+
+  const api = {
+    stage,
+    presets: Object.keys(CAMERA_PRESETS),
+    goTo(name) {
+      const preset = rig.goTo(name);
+      if (preset.hideRoof) api.setRoof(false);
+    },
+    setRoof(on) { house.roof.visible = on; garage.roof.visible = on; },
+    roofVisible: () => house.roof.visible,
+    setLabels: on => labels.setVisible(on),
+    setAutoRotate(on) { stage.controls.autoRotate = on; },
+    pick: interaction.pick,
+    stats: () => ({ frames, objects: stage.scene.children.length, drawCalls: stage.renderer.info.render.calls }),
+  };
+  return api;
+}
