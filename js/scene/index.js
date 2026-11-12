@@ -12,6 +12,7 @@ import { createEffects } from './effects.js';
 import { createLabels } from './labels.js';
 import { createCameraRig, CAMERA_PRESETS } from './cameras.js';
 import { setupInteraction } from './interaction.js';
+import { createKeyboardNav } from './keyboardNav.js';
 import { state } from '../core/state.js';
 
 export function initScene({ viewEl, labelsEl, tipEl }) {
@@ -29,6 +30,7 @@ export function initScene({ viewEl, labelsEl, tipEl }) {
   const labels = parts[parts.length - 1];
   const rig = createCameraRig(stage);
   const interaction = setupInteraction(stage, viewEl, tipEl);
+  const keyboard = createKeyboardNav(stage, { onStart: () => rig.cancel() });
 
   let previous = performance.now();
   let frames = 0;
@@ -39,6 +41,7 @@ export function initScene({ viewEl, labelsEl, tipEl }) {
     const frame = { now, realDt, dt: state.paused ? 0 : realDt * state.speed };
 
     rig.update(realDt);
+    keyboard.update(realDt);
     stage.controls.update();
     for (const part of parts) part.update(frame);
     stage.render();

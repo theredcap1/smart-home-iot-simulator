@@ -31,5 +31,8 @@ export function createCameraRig(stage) {
     if (flight.k >= 1) flight = null;
   }
 
-  return { goTo, update };
+  /** Stop a running flight where it is (e.g. the user starts driving with the keyboard). */
+  function cancel() { flight = null; }
+
+  return { goTo, update, cancel, isFlying: () => flight !== null };
 }
