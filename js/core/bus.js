@@ -11,6 +11,7 @@
 //   cloudwatch      ({t, fn, msg})             Lambda log line
 //   sns             ({subject, message})       notification
 //   dynamodb:put    ({table, item})
+//   timestream:write ({measure, t, v})
 //   toast           ({title, sub, kind})
 //
 // A failing handler is logged and does not stop the other handlers.

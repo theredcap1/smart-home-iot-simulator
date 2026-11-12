@@ -19,6 +19,10 @@ export const LAYOUT = {
     { x: -3.8, z: -2.4, rotY: Math.PI / 2 },
   ],
   ac:             [5.8, 2.55, 0.6],
+  // CCTV camera (ESP32-CAM) on a pole in the front yard, filming the front of the house
+  cctvPole:       [2, 0, 12.4],
+  cctvHead:       [2, 3.6, 12.4],
+  cctvTarget:     [-0.5, 0.4, 0.5],
   garagePir:      [11.95, 2.55, 4.2],
   garagePirTarget:[9.3, 0, 8.2],
 };

@@ -13,6 +13,7 @@ import { createLogger } from '../core/logger.js';
 
 const log = createLogger('mqtt');
 const subs = [];
+const counts = {};          // messages per topic since start (dashboard statistics)
 
 /** MQTT topic-filter matching: "+" = one level, "#" = all remaining levels. */
 export function topicMatches(filter, topic) {
@@ -36,6 +37,7 @@ export function subscribe(filter, handler, who = 'anonymous') {
 export function publish(topic, payload, { from = 'device' } = {}) {
   const dir = from === 'cloud' ? 'down' : 'up';
   const msg = { t: state.t, dir, topic, payload };
+  counts[topic] = (counts[topic] || 0) + 1;
   log(`${dir === 'up' ? '↑' : '↓'} ${topic}`, payload);
   bus.emit('mqtt:message', msg);
   bus.emit('flow', dir === 'up'
@@ -50,3 +52,4 @@ export function publish(topic, payload, { from = 'device' } = {}) {
 }
 
 export const subscriptions = () => subs.map(s => `${s.filter}  →  ${s.who}`);
+export const topicCounts = () => ({ ...counts });

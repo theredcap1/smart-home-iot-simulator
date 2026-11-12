@@ -30,6 +30,7 @@ import { actions } from './actions.js';
 import { initUI, bindControls, resetLogs } from './ui/index.js';
 import { $ } from './ui/dom.js';
 import { initScene } from './scene/index.js';
+import { startHost } from './net/host.js';
 
 // 1. Cloud side: IoT rules subscribe to the broker
 installRules();
@@ -70,7 +71,10 @@ resetLogs();
 iot.publish('$aws/things/esp32-home/shadow/update', { state: { reported: { online: true } } });
 startClock();
 
-// 7. Debug handle — type `app` in the browser console
+// 7. Dashboard link: dashboard.html (same site) connects over a BroadcastChannel
+const link = startHost({ actions, scene });
+
+// 8. Debug handle — type `app` in the browser console
 window.app = {
   state, bus, actions, devices, scene, setDebug,
   people: { resident, visitor },
@@ -78,6 +82,7 @@ window.app = {
   rules: RULES,
   lambdas: Object.fromEntries(lambdaRegistry.map(l => [l.name, l])),
   storage: { timestream, s3, dynamodb },
+  link,
   step,
 };
 console.info('%cSmart Home simulator ready — type `app` to inspect, app.setDebug("*") for verbose logs', 'color:#4fa3ff');

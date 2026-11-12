@@ -93,6 +93,7 @@ export const actions = {
   },
   setGardenAuto(auto) { state.settings.gardenAuto = auto; changed(); },
   setMoistureThreshold(pct) { state.settings.moistureThreshold = pct; changed(); },
+  setMoistureHysteresis(pct) { state.settings.moistureHysteresis = pct; changed(); },
   rain: () => startRain(15),   // also wets the simulated soil
   /** 3D garden control: set the simulated soil; `report` = the probe publishes at once. */
   setSoilMoisture(pct, report = true) {

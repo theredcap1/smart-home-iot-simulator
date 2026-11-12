@@ -17,6 +17,14 @@ export const timestream = {
     const rows = (tables[measure] ||= []);
     rows.push({ t, v: value });
     if (rows.length > SIM.HISTORY_POINTS) rows.shift();
+    bus.emit('timestream:write', { measure, t, v: value });
+  },
+  /** All tables (the dashboard downloads them when it connects). */
+  dump: () => Object.fromEntries(Object.entries(tables).map(([k, rows]) => [k, rows.slice()])),
+  /** Replace every table (dashboard mirror). */
+  load(dump) {
+    for (const k of Object.keys(tables)) delete tables[k];
+    for (const [k, rows] of Object.entries(dump || {})) tables[k] = rows.slice(-SIM.HISTORY_POINTS);
   },
   series: measure => tables[measure] || [],
   latest(measure) {
@@ -44,6 +52,8 @@ export const dynamodb = {
     bus.emit('dynamodb:put', { table, item: row });
   },
   scan: table => items.filter(i => i.table === table),
+  all: () => items.slice(),
+  clear: () => { items.length = 0; },
 };
 
 // ---------------- Amazon SNS ----------------

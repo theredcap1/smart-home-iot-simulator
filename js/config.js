@@ -3,7 +3,7 @@
 // ============================================================================
 
 export const SIM = {
-  HISTORY_POINTS: 200,       // rows kept per measure in Timestream
+  HISTORY_POINTS: 3000,      // rows kept per measure in Timestream (dashboard statistics)
   CHART_WINDOW_S: 180,       // time span shown by the Grafana-like charts
   GARDEN_SCHEDULE_S: 10,     // EventBridge rule for the garden Lambda ("every hour", scaled)
   MOTION_REPUBLISH_S: 3,     // a PIR re-publishes motion at most every N s
@@ -30,6 +30,17 @@ export const PINS = {
   DHT11: 4, SOIL_ADC: 35, LDR_ADC: 34,
   LIGHT_RELAY: 23, HEAT_RELAY: 22, AC_RELAY: 21, VALVE_RELAY: 18, BLINDS_MOTOR_IN1: 16, BLINDS_MOTOR_IN2: 17,
   ALARM_BUZZER: 19, STATUS_LED: 2,
+};
+
+// CCTV camera (ESP32-CAM). The simulator has one at simulatedIp, filming the
+// front of the house; any other IP entered on the dashboard is opened as a real
+// MJPEG stream: http://<ip>:<port><path> (ESP32-CAM CameraWebServer defaults).
+export const CCTV = {
+  simulatedIp: '192.168.1.60',
+  defaultPort: 81,
+  defaultPath: '/stream',
+  fps: 4,                    // simulated stream frame rate
+  width: 640, height: 360,   // simulated frame size
 };
 
 // Initial values of the user-adjustable settings (also the Lambda "environment variables")

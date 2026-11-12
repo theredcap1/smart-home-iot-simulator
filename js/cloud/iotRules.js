@@ -79,6 +79,9 @@ export const RULES = [
     action: storeTelemetry([['moisture', 'moisture']]) },
   { name: 'StoreHvac', topic: T.HVAC_STATE, sql: `SELECT heating, cooling FROM '${T.HVAC_STATE}'`,
     action: storeTelemetry([['heating', p => (p.heating ? 1 : 0)], ['cooling', p => (p.cooling ? 1 : 0)]]) },
+  { name: 'StoreMotion', topic: 'home/+/motion', sql: `SELECT motion FROM 'home/+/motion' WHERE motion = true`,
+    where: p => p?.motion === true,
+    action: (p, topic) => timestream.write(`${topic.split('/')[1]}Motion`, 1) },   // roomMotion / garageMotion
   { name: 'StoreValve', topic: T.VALVE_STATE, sql: `SELECT valve FROM '${T.VALVE_STATE}'`,
     action: storeTelemetry([['valve', p => (p.valve === 'open' ? 1 : 0)]]) },
 
