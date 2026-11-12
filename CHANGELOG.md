@@ -3,34 +3,46 @@
 All notable changes to this project. Versions are tagged in git (`git tag`),
 so `git checkout v0.2.0` brings back any earlier version.
 
-## [3.0.0] — IoT-managed climate & UX (unreleased, branch `feat/iot-climate-ux`)
+## [3.0.0] — IoT climate control, dashboard & CCTV (unreleased, branch `feat/iot-climate-ux`)
 ### Breaking
-- **Climate is no longer simulated.** Temperature, humidity and soil moisture are `null`
-  ("no data yet") until telemetry arrives on `home/env/telemetry` / `home/garden/soil`,
-  and change only when a message arrives. New IoT rules write them into the device shadow;
-  telemetry with no valid numeric field is ignored with a console warning.
-- **Garage shutter → curtain.** Topics `home/garage/shutter/{state,cmd}` are now
-  `home/garage/curtain/{state,cmd}`, payload key `"shutter"` → `"curtain"`; Lambda
-  `GarageShutter` → `GarageCurtain`.
-- Seasons removed (Winter / Summer switch, `SEASONS` / `CLIMATE` config, snow / frost /
-  flowers / season sky). Day/night and rain remain, as visual effects only.
+- **Temperature and humidity are no longer simulated.** They are `null` ("no data yet") until
+  DHT11 telemetry arrives on `home/env/telemetry`, and change only when a message arrives.
+  Telemetry with no valid numeric field is ignored with a console warning.
+- **Garage shutter → electric blinds.** Topics `home/garage/shutter/{state,cmd}` are now
+  `home/garage/blinds/{state,cmd}`; commands are `{"blinds":"open"|"close"}` or `{"position":0-100}`,
+  states report `opening` / `closing` and then `open` / `closed` / `partial` with the position.
+  Lambda `GarageShutter` → `GarageBlinds`.
+- The temperature sensor is a **DHT11** (was DHT22).
+- Seasons removed (Winter / Summer switch, snow, frost…). Day/night and rain remain.
+- The simulator page keeps only quick controls; charts, logs, thresholds and settings moved
+  to the new dashboard page.
 
 ### Added
-- **Arrow-key / WASD camera navigation** (Shift = faster); ignored while typing, never
-  scrolls the page, takes over from camera-preset flights.
-- **LDR light sensor** on the living-room ceiling (GPIO 34): lux derived from daylight, night,
-  rain, window and lamp, published on `home/room/light/lux`, stored in Timestream, shown in
-  the panel and as a 3D label.
-- **Live TV dashboard** in the living room (status pills, clocks, readings, sparklines),
-  drawn from app data at 2.5 Hz on a glowing screen.
-- Garage **curtain** with fabric folds that slide and gather when opening.
-- Time-based charts with a "No data yet" state; panels show the age of the last reading.
-- Debug panel sample telemetry presets.
+- **Climate control**: two radiators and a wall AC unit (relays on GPIO 22 / 21, interlocked),
+  `home/room/hvac/{cmd,state}`. The **Thermostat** Lambda switches them on the DHT11 reading with
+  four thresholds (heat on / off, AC on / off). **Too hot** / **Too cold** requests on
+  `home/room/comfort` turn the AC / radiators on (2 min in Auto mode); Manual mode and a forced
+  mode on the dashboard. Glowing radiators, warm and cold air in 3D, clickable.
+- **Simulated garden soil** (evaporation, sprinkler, rain) read by a soil-probe node every 3 s;
+  click the soil bed in 3D to set it (slider, Dry out, Soak).
+- **Dashboard page** (`dashboard.html`), connected to the simulator over a BroadcastChannel:
+  KPI tiles, charts over 1 / 5 / 15 min / all with heating, cooling and valve bands, sensor
+  statistics (last, min, avg, max, readings), duty cycles, water estimate, motion / intrusion /
+  comfort counts, MQTT traffic per topic, logs, event log, data path and every control.
+- **CCTV**: a simulated ESP32-CAM (192.168.1.60) on a pole in the front yard; on the dashboard,
+  enter a camera IP / port / path and **Check camera**: the simulated IP streams the 3D view,
+  other IPs open a real MJPEG stream (with clear errors when unreachable or blocked by https).
+- **Arrow-key / WASD camera navigation** (Shift = faster); ignored while typing, never scrolls
+  the page, takes over from camera-preset flights.
+- **LDR light sensor** on the living-room ceiling (GPIO 34), `home/room/light/lux`.
+- **Live TV dashboard** in the living room (status pills, clocks, readings, sparklines).
+- Background-safe clock (Web Worker): the house keeps running while its tab is hidden.
+- `tools/serve.py`: local server with a larger backlog and no caching (used by start.bat / start.sh).
 - README **Hardware & MQTT reference** (ESP32 pin map, every topic) and `PINS` in config.
 
 ### Changed
-- The 3D view fills the window height; side panels are narrower, denser and scroll on their own.
-- The living-room PIR moved from the far corner to the wall beside the front door.
+- The 3D view fills the window height next to a narrow quick-control column.
+- The living-room PIR moved to the wall beside the front door.
 
 ## [2.0.0] — Seasons
 ### Removed

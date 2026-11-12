@@ -1,7 +1,7 @@
 {
   "name": "smart-home-iot-simulator",
   "version": "3.0.0",
-  "description": "Interactive 3D smart home simulator: ESP32 devices, MQTT-driven telemetry, simulated AWS IoT Core / Lambda / Timestream and Grafana-style dashboards.",
+  "description": "Interactive 3D smart home simulator: ESP32 devices, MQTT telemetry, climate control, simulated AWS IoT Core / Lambda / Timestream, a statistics dashboard and CCTV.",
   "private": true,
   "type": "module",
   "scripts": {
