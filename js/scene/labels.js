@@ -1,6 +1,7 @@
 // Floating sensor read-outs in the 3D view. Each entry: position + a function
 // returning [text, cssClass] from the current state.
 import { label } from './builders.js';
+import { LAYOUT } from './layout.js';
 import { state, hasValue } from '../core/state.js';
 
 const recent = t => state.t - t < 2;
@@ -14,7 +15,7 @@ const LABELS = [
       const cls = temp > cfg.tempHighC ? 'r' : temp < cfg.tempLowC ? 'b' : hum > cfg.humidityHighPct ? 'y' : '';
       return [`🌡 DHT22 ${tTxt} · ${hTxt}`, cls];
     } },
-  { at: [5.6, 3.2, -3.6], read: s => recent(s.security.lastRoomMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
+  { at: LAYOUT.roomPirLabel, read: s => recent(s.security.lastRoomMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
   { at: [0.5, 2.7, 0.4], read: s => s.room.light ? ['💡 Light ON', 'y'] : ['💡 Light OFF', ''] },
   { at: [-4.3, 2.6, 0.9], read: s => s.security.door ? ['🚪 Door OPEN', 'r'] : ['🚪 Door closed', 'g'] },
   { at: [2.8, 2.55, -3.8], read: s => s.security.window ? ['🪟 Window OPEN', 'r'] : ['🪟 Window closed', 'g'] },

@@ -5,8 +5,11 @@ export const LAYOUT = {
   sprinkler:      [-10.1, 0.7, 0.5],
   router:         [-2.4, 1.0, -3.6],
   beacon:         [6, 3.2, 4.05],
-  roomPir:        [5.8, 2.8, -3.8],
-  roomPirTarget:  [0.5, 0.2, 0.8],
+  // living-room PIR: on the inside of the left wall, just beside the front door
+  // (door opening z 0.4..1.4), looking into the room
+  roomPir:        [-3.84, 2.5, 1.75],
+  roomPirTarget:  [1.6, 0.2, 0.3],
+  roomPirLabel:   [-3.3, 3.0, 2.3],
   garagePir:      [11.95, 2.55, 4.2],
   garagePirTarget:[9.3, 0, 8.2],
 };

@@ -117,9 +117,13 @@ export function createHouse(scene) {
   lamp.shadow.mapSize.set(512, 512);
   house.add(lamp);
 
-  // ---- DHT22, PIR ----
-  box(house, 0.04, 0.22, 0.16, 0xffffff, 5.88, 1.6, -1);                  // DHT22
-  sphere(house, 0.09, 0xffffff, ...LAYOUT.roomPir);
+  // ---- DHT22 ----
+  box(house, 0.04, 0.22, 0.16, 0xffffff, 5.88, 1.6, -1);
+
+  // ---- living-room PIR, wall-mounted beside the front door ----
+  const [px, py, pz] = LAYOUT.roomPir;
+  box(house, 0.03, 0.16, 0.16, 0xeceff1, px - 0.03, py, pz);              // mounting plate
+  sphere(house, 0.07, 0xffffff, px + 0.02, py - 0.02, pz);                 // Fresnel dome
   const roomCone = pirCone(scene, LAYOUT.roomPir, LAYOUT.roomPirTarget, 3.4);
 
   // ---- Wi-Fi access point + ESP32 board ----
