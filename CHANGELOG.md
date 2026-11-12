@@ -36,6 +36,12 @@ so `git checkout v0.2.0` brings back any earlier version.
   the page, takes over from camera-preset flights.
 - **LDR light sensor** on the living-room ceiling (GPIO 34), `home/room/light/lux`.
 - **Live TV dashboard** in the living room (status pills, clocks, readings, sparklines).
+- **Real house on HiveMQ** (opt-in 🌐 button): MQTT over WebSocket to `wss://broker.hivemq.com:8884/mqtt`,
+  topics `houssem/smarthome/…`. The 3D house mirrors the real lamp (power, mode, brightness, PWM),
+  garage, curtains, alarm, detector and telemetry (fed to the thermostat); user actions are published
+  to `…/set`. Simulated automations never move the real devices.
+- **Window curtains** in the living room (`home/room/curtains/{cmd,state}`) and a **dimmable lamp**
+  (manual brightness or auto PWM).
 - Background-safe clock (Web Worker): the house keeps running while its tab is hidden.
 - `tools/serve.py`: local server with a larger backlog and no caching (used by start.bat / start.sh).
 - README **Hardware & MQTT reference** (ESP32 pin map, every topic) and `PINS` in config.

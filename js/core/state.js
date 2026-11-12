@@ -34,6 +34,12 @@ export const state = {
   },
   room: {
     light: false,     // living-room lamp (devices/lightNode.js)
+    lampMode: 'manual', // 'manual' = brightness %, 'auto' = LED PWM from the real LDR controller
+    brightness: 100,  // % in manual mode
+    ledPwm: 0,        // 0–255 in auto mode (real house: light/pwm, telemetry.led_pwm)
+    ldrPct: null,     // real house LDR level % (telemetry.brightness_pct)
+    curtains: 0,      // window curtains: 0 = closed … 1 = open (devices/curtainNode.js)
+    curtainsTarget: 0,
     lux: null,        // last LDR reading received on home/room/light/lux
     luxUpdatedAt: null,
   },
@@ -59,6 +65,17 @@ export const state = {
     target: 0,
   },
 
+  remote: {           // link to the real house on HiveMQ (net/hivemq.js)
+    enabled: false,
+    status: 'off',    // off | connecting | connected | error
+    url: '',
+    prefix: '',
+    messages: 0,      // messages received from the real house
+    lastAt: null,     // sim time of the last one
+    lastTelemetryAt: null,
+    error: null,
+  },
+
   settings: {         // user settings / Lambda environment variables
     ...DEFAULTS,
     thermostatAuto: true,   // false = radiators / AC only change on user request
@@ -69,6 +86,11 @@ export const state = {
 
 /** Tell the UI that something changed outside the regular tick. */
 export const changed = () => bus.emit('state:changed');
+
+/** Lamp output 0…1: off, manual brightness, or the LED PWM chosen by the LDR controller. */
+export const lampLevel = s => (!s.room.light ? 0
+  : s.room.lampMode === 'auto' ? Math.max(0, Math.min(1, s.room.ledPwm / 255))
+  : Math.max(0, Math.min(1, s.room.brightness / 100)));
 
 /** True when a value has been received at least once. */
 export const hasValue = v => typeof v === 'number' && Number.isFinite(v);

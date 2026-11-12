@@ -62,6 +62,8 @@ body.offline .controls button, body.offline .controls input, body.offline .contr
 .cam-form .err { color: var(--bad); font-size: 12px; min-height: 0; }
 .cam-form .err:empty { display: none; }
 
+.small-code { font: 11.5px ui-monospace, Consolas, monospace; color: #c9d1d9; overflow-wrap: anywhere; }
+
 /* logs */
 .dash-lower { padding: 0; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .events.tall { max-height: 180px; }

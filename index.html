@@ -9,7 +9,8 @@
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "mqtt": "https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.esm.js"
 } }
 </script>
 <script type="module" src="js/main.js"></script>
@@ -23,6 +24,7 @@
     <div class="seg" id="daynight"><button data-v="day" class="on">☀ Day</button><button data-v="night">☾ Night</button></div>
     <div class="seg" id="speed"><button data-v="1" class="on">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div>
     <button id="pause">⏸ Pause</button>
+    <button id="remoteBtn" title="Mirror the real house on HiveMQ (MQTT over WebSocket)">🌐 Real house: off</button>
     <button id="debugBtn" title="Debug panel (` key)">🐞 Debug</button>
     <a class="btn primary" href="dashboard.html" target="smart-home-dashboard" title="Detailed statistics, automations, CCTV — opens in a new tab">📊 Dashboard</a>
   </div>
@@ -44,7 +46,7 @@
       <button id="lblBtn" class="on">Labels</button>
       <button id="rotBtn">Auto-rotate</button>
     </div>
-    <div id="hint">⌨ Arrows / WASD to move (Shift = faster) · 🖱 drag to orbit · scroll to zoom · right-drag to pan · click lamp, door, window, radiators, AC, blinds, valve, soil</div>
+    <div id="hint">⌨ Arrows / WASD to move (Shift = faster) · 🖱 drag to orbit · scroll to zoom · right-drag to pan · click lamp, door, window, curtains, radiators, AC, blinds, valve, soil</div>
     <div id="tip"></div>
     <div id="soilPop" hidden>
       <div class="pop-head"><b>🌱 Garden soil</b><button id="soilPopClose" title="Close">✕</button></div>
@@ -61,7 +63,7 @@
   <aside class="side">
     <div class="card">
       <h2><span class="bar" style="background:var(--sec)"></span>Security <span class="state g" id="secState">OK</span></h2>
-      <div class="btns"><button id="armBtn">🔓 Disarmed</button><button id="doorBtn">🚪 Door</button><button id="winBtn">🪟 Window</button><button id="lightBtn">💡 Light</button></div>
+      <div class="btns"><button id="armBtn">🔓 Disarmed</button><button id="doorBtn">🚪 Door</button><button id="winBtn">🪟 Window</button><button id="lightBtn">💡 Light</button><button id="curtainsBtn">Curtains</button></div>
       <div class="row"><span class="lbl">Resident</span><span class="btns"><button id="enterBtn">🚶 Comes in</button><button id="leaveBtn">Goes out</button></span></div>
     </div>
 

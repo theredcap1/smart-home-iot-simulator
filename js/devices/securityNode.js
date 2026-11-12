@@ -40,6 +40,20 @@ export const securityNode = {
     changed();
   },
 
+  /** The real house's alarm (HiveMQ "alarm" topic): TRIGGERED / STOPPED. */
+  setRemoteAlarm(active) {
+    const source = 'real house alarm (HiveMQ)';
+    if (active && !s.alarmSources.includes(source)) {
+      s.alarmSources.push(source);
+      s.alarm = true;
+      publish(TOPICS.INTRUSION, { intrusion: true, source });
+    } else if (!active && s.alarm) {
+      s.alarm = false;
+      s.alarmSources = [];
+    }
+    changed();
+  },
+
   /** Sample the PIR sensors once per simulated second. */
   tick(t) {
     if (residentInside() && t % 2 === 0) pirDetected('room', t);

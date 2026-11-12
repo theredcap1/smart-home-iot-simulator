@@ -2,7 +2,7 @@
 // returning [text, cssClass] from the current state.
 import { label } from './builders.js';
 import { LAYOUT } from './layout.js';
-import { state, hasValue } from '../core/state.js';
+import { state, hasValue, lampLevel } from '../core/state.js';
 
 const recent = t => state.t - t < 2;
 /** " · too cold 95 s" while a user request overrides the thermostat. */
@@ -20,7 +20,14 @@ const LABELS = [
   { at: [2.8, 1.2, -3.55], read: s => (s.hvac.mode === 'heat' ? [`🔥 Radiators ON${overrideTxt(s)}`, 'r'] : ['🔥 Radiators off', '']) },
   { at: [5.55, 3.0, 0.6], read: s => (s.hvac.mode === 'cool' ? [`❄ AC ON${overrideTxt(s)}`, 'b'] : ['❄ AC off', '']) },
   { at: LAYOUT.roomPirLabel, read: s => recent(s.security.lastRoomMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
-  { at: [0.5, 2.7, 0.4], read: s => s.room.light ? ['💡 Light ON', 'y'] : ['💡 Light OFF', ''] },
+  { at: [0.5, 2.7, 0.4], read: s => (s.room.light
+      ? [`💡 Light ON ${Math.round(lampLevel(s) * 100)}%${s.room.lampMode === 'auto' ? ' · auto' : ''}`, 'y']
+      : ['💡 Light OFF', '']) },
+  { at: [1.5, 2.25, -3.6], read: s => {
+      const r = s.room;
+      if (Math.abs(r.curtains - r.curtainsTarget) > 0.01) return [r.curtainsTarget ? 'Curtains opening…' : 'Curtains closing…', 'y'];
+      return r.curtains > 0.5 ? ['Curtains open', 'b'] : ['Curtains closed', ''];
+    } },
   { at: [-4.3, 2.6, 0.9], read: s => s.security.door ? ['🚪 Door OPEN', 'r'] : ['🚪 Door closed', 'g'] },
   { at: [2.8, 2.55, -3.8], read: s => s.security.window ? ['🪟 Window OPEN', 'r'] : ['🪟 Window closed', 'g'] },
   { at: [-8.2, 1.15, 2.6], read: s => (hasValue(s.garden.moisture)

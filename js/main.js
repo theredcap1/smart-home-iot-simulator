@@ -31,6 +31,7 @@ import { initUI, bindControls, resetLogs } from './ui/index.js';
 import { $ } from './ui/dom.js';
 import { initScene } from './scene/index.js';
 import { startHost } from './net/host.js';
+import { initHiveMq } from './net/hivemq.js';
 
 // 1. Cloud side: IoT rules subscribe to the broker
 installRules();
@@ -73,8 +74,10 @@ startClock();
 
 // 7. Dashboard link: dashboard.html (same site) connects over a BroadcastChannel
 const link = startHost({ actions, scene });
+// 8. Optional link to the real house on HiveMQ (🌐 button, off by default)
+initHiveMq();
 
-// 8. Debug handle — type `app` in the browser console
+// 9. Debug handle — type `app` in the browser console
 window.app = {
   state, bus, actions, devices, scene, setDebug,
   people: { resident, visitor },

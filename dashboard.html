@@ -117,6 +117,9 @@
       <div class="row"><span class="lbl">Alarm system</span><button id="dArm">🔓 Disarmed</button></div>
       <div class="row"><span class="lbl">Door / window</span><span class="btns"><button id="dDoor">🚪 Door</button><button id="dWindow">🪟 Window</button></span></div>
       <div class="row"><span class="lbl">Living-room lamp</span><button id="dLight">💡 Light</button></div>
+      <div class="row"><span class="lbl">Lamp mode</span><div class="seg" id="dLampMode"><button data-v="manual">Manual</button><button data-v="auto">Auto (LDR)</button></div></div>
+      <div class="row"><span class="lbl">Brightness <b id="dBrightnessV"></b> %</span><input id="dBrightness" type="range" min="0" max="100" step="5"></div>
+      <div class="row"><span class="lbl">Window curtains</span><button id="dCurtains">Curtains</button></div>
     </div>
 
     <div class="card">
@@ -135,6 +138,17 @@
       <div class="row"><span class="lbl">Position <b id="dBlindsPosV"></b> % open</span><input id="dBlindsPos" type="range" min="0" max="100" step="5"></div>
       <div class="row"><span class="lbl">Raise on garage motion</span><button id="dAutoBlinds">ON</button></div>
       <div class="row"><span class="lbl">Lower again after <b id="dAutoCloseV"></b> s without motion</span><input id="dAutoClose" type="range" min="5" max="60"></div>
+    </div>
+
+    <div class="card" id="remoteCard">
+      <h2><span class="bar" style="background:#ffa657"></span>Real house <span class="tag">HiveMQ · WebSocket</span></h2>
+      <div class="row"><span class="lbl">Link</span><span class="state" id="dRemoteState">off</span></div>
+      <div class="row"><span class="lbl">Broker</span><code class="small-code" id="dRemoteUrl">—</code></div>
+      <form id="remoteForm" class="cam-form" autocomplete="off">
+        <label class="wide">Topic prefix<input id="dRemotePrefix" placeholder="houssem/smarthome" spellcheck="false"></label>
+        <div class="btns"><button type="submit" id="dRemoteBtn">Connect</button></div>
+      </form>
+      <div class="sub" id="dRemoteInfo">The 3D house mirrors the real devices (lamp, garage, curtains, alarm, detector, DHT11 telemetry); your clicks are sent to <code>…/set</code>.</div>
     </div>
 
     <div class="card" id="cctvCard">

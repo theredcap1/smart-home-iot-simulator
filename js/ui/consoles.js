@@ -39,9 +39,11 @@ function rerender() {
 export function initConsoles() {
   bus.on('mqtt:message', ({ t, dir, topic, payload }) => {
     const json = JSON.stringify(payload);
-    const cls = payload.intrusion || payload.alert ? 'alert' : dir;
-    add('mqtt', `${topic} ${json}`,
-      `<span class="t">${fmtTime(t)}</span> <span class="${cls}">${dir === 'up' ? '↑ PUB' : '↓ CMD'} ${escapeHtml(topic)}</span> ${escapeHtml(json)}`);
+    const cls = payload.intrusion || payload.alert ? 'alert' : dir === 'in' || dir === 'out' ? 'remote' : dir;
+    const tag = { up: '↑ PUB', down: '↓ CMD', in: '🌐 IN ', out: '🌐 SET' }[dir] || dir;
+    const body = dir === 'in' || dir === 'out' ? String(payload.value) : json;   // HiveMQ payloads are plain strings
+    add('mqtt', `${topic} ${body}`,
+      `<span class="t">${fmtTime(t)}</span> <span class="${cls}">${tag} ${escapeHtml(topic)}</span> ${escapeHtml(body)}`);
   });
 
   bus.on('cloudwatch', ({ t, fn, msg }) => {

@@ -43,6 +43,19 @@ export const CCTV = {
   width: 640, height: 360,   // simulated frame size
 };
 
+// Real house on a public MQTT broker (HiveMQ), reached over a WebSocket.
+// When connected (🌐 button, opt-in), the 3D house mirrors the retained states
+// published under `prefix/…` and user actions publish to `prefix/<topic>/set`.
+// Remote topics (payloads are plain strings unless noted):
+//   light/power ON|OFF   light/mode AUTO|MANUAL   light/brightness 0–100   light/pwm 0–255
+//   garage ON|OFF (blinds open)   curtains ON|OFF (open)   alarm TRIGGERED|STOPPED
+//   detector ON|OFF (armed)       telemetry {"temp","hum","brightness_pct","led_pwm"} (JSON)
+export const REMOTE = {
+  url: 'wss://broker.hivemq.com:8884/mqtt',
+  prefix: 'houssem/smarthome',
+  reconnectS: 5,
+};
+
 // Initial values of the user-adjustable settings (also the Lambda "environment variables")
 export const DEFAULTS = {
   tempHighC: 30,             // "too hot" alert above
@@ -83,6 +96,9 @@ export const TOPICS = {
   SOIL:           'home/garden/soil',
   VALVE_STATE:    'home/garden/valve/state',
   VALVE_CMD:      'home/garden/valve/cmd',
+  // Living-room window curtains (motorised)
+  CURTAINS_STATE: 'home/room/curtains/state',
+  CURTAINS_CMD:   'home/room/curtains/cmd',
   // Garage electric blinds (replace the former roller shutter topics home/garage/shutter/*)
   BLINDS_STATE:   'home/garage/blinds/state',
   BLINDS_CMD:     'home/garage/blinds/cmd',

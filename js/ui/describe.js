@@ -8,6 +8,14 @@ export function hvacText(s) {
   return mode === 'off' ? (s.settings.thermostatAuto ? 'OFF · auto' : 'OFF · manual') : `${name} · ${source.replace('_', ' ')}`;
 }
 
+/** Header button / dashboard status of the HiveMQ link. */
+export function remoteText(r) {
+  if (!r.enabled) return '🌐 Real house: off';
+  if (r.status === 'connected') return `🌐 Real house: live · ${r.messages} msg`;
+  if (r.status === 'error') return '🌐 Real house: error';
+  return '🌐 Real house: connecting…';
+}
+
 /** "RAISING… 40 %" / "OPEN" / "CLOSED" / "45 % open". */
 export function blindsText(g) {
   const p = Math.round(g.blinds * 100);

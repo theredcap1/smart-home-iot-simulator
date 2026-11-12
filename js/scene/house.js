@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, pirCone, clickable } from './builders.js';
 import { LAYOUT } from './layout.js';
-import { state } from '../core/state.js';
+import { state, lampLevel } from '../core/state.js';
 import { actions } from '../actions.js';
 
 export function createHouse(scene) {
@@ -143,7 +143,7 @@ export function createHouse(scene) {
   let doorAngle = 0, windowAngle = 0;
   function update({ realDt, now }) {
     const k = Math.min(1, realDt * 4);
-    lamp.intensity += ((state.room.light ? 9 : 0) - lamp.intensity) * Math.min(1, realDt * 10);
+    lamp.intensity += (9 * lampLevel(state) - lamp.intensity) * Math.min(1, realDt * 10);
     bulbMat.emissiveIntensity = lamp.intensity / 3;
 
     doorAngle += ((state.security.door ? 1.35 : 0) - doorAngle) * k;

@@ -13,11 +13,12 @@ import { publish } from './cloud/iotCore.js';
 import { TOPICS } from './config.js';
 import { startRain } from './world/weather.js';
 import { setSoil } from './world/soil.js';
+import { setRemoteEnabled } from './net/hivemq.js';
 import {
   residentInside, residentBusy, visitorBusy, sendResidentIn, sendResidentOut, sendVisitor,
 } from './world/people.js';
 
-const { securityNode, lightNode, gardenNode, garageNode, soilNode } = devices;
+const { securityNode, lightNode, gardenNode, garageNode, soilNode, curtainNode } = devices;
 
 // Thermostat limits, coldest first; each stays at least 1 °C above the previous one
 const THERMO_ORDER = ['heatOnBelowC', 'heatOffAtC', 'acOffAtC', 'acOnAboveC'];
@@ -58,6 +59,9 @@ export const actions = {
 
   // ---- living-room light ----
   toggleLight: () => lightNode.setLight(!state.room.light),
+  setLampMode: mode => lightNode.setMode(mode),
+  setLampBrightness: pct => lightNode.setBrightness(pct),
+  toggleCurtains: () => curtainNode.setCurtains(state.room.curtainsTarget === 0),
 
   // ---- Group 3: environment (alert limits; the values themselves come over MQTT) ----
   setTempHigh(c) { state.settings.tempHighC = c; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
@@ -110,6 +114,10 @@ export const actions = {
   toggleAutoBlinds() { state.settings.autoBlinds = !state.settings.autoBlinds; changed(); },
   setBlindsAutoClose(s) { state.settings.blindsAutoCloseS = s; changed(); },
   visitorArrives() { if (!visitorBusy()) sendVisitor(6); },
+
+  // ---- real house on HiveMQ ----
+  setRemote: (on, prefix) => setRemoteEnabled(on, prefix),
+  toggleRemote: () => setRemoteEnabled(!state.remote.enabled),
 
   // ---- simulation ----
   setNight(night) { state.night = night; changed(); },

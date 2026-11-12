@@ -16,6 +16,7 @@ import { createKeyboardNav } from './keyboardNav.js';
 import { createTvDashboard } from './tvDashboard.js';
 import { createClimate } from './climate.js';
 import { createCctv } from './cctv.js';
+import { createCurtains } from './curtains.js';
 import { state } from '../core/state.js';
 
 export function initScene({ viewEl, labelsEl, tipEl }) {
@@ -30,6 +31,7 @@ export function initScene({ viewEl, labelsEl, tipEl }) {
     garage,
     createGarden(stage.scene),
     createClimate(stage.scene),
+    createCurtains(stage.scene),
     createPeople(stage.scene),
     createEffects(stage),
     tv,

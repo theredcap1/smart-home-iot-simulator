@@ -38,6 +38,35 @@ world and publish by themselves.
 | **TV** | The living-room TV shows a live mini dashboard (status pills, readings, sparklines). |
 | **Simulation** | Day / Night, speed 1× / 3× / 8×, pause, 🐞 Debug panel. The house keeps running while its tab is in the background. |
 
+## Real house on HiveMQ (digital twin)
+
+The 3D house can mirror a **real** ESP32 house that publishes on the public
+HiveMQ broker, over MQTT on a WebSocket (`wss://broker.hivemq.com:8884/mqtt`).
+Click **🌐 Real house** in the simulator header (or *Connect* in the dashboard's
+*Real house* card). It is off by default and remembered in this browser;
+`?hivemq=1` / `?hivemq=0` in the URL forces it on or off.
+
+| Real-house topic (`houssem/smarthome/…`) | Payload | In the 3D house |
+|---|---|---|
+| `light/power` | `ON` / `OFF` | living-room lamp |
+| `light/mode` | `AUTO` / `MANUAL` | lamp mode: LED PWM from the LDR controller, or fixed brightness |
+| `light/brightness` | `0`–`100` | lamp brightness in manual mode |
+| `light/pwm` | `0`–`255` | lamp brightness in auto mode |
+| `garage` | `ON` / `OFF` | garage electric blinds raised / lowered |
+| `curtains` | `ON` / `OFF` | living-room window curtains open / closed |
+| `alarm` | `TRIGGERED` / `STOPPED` | alarm, beacon, SNS intrusion notification |
+| `detector` | `ON` / `OFF` | alarm system armed / disarmed |
+| `telemetry` | `{"temp", "hum", "brightness_pct", "led_pwm"}` | becomes DHT11 telemetry (`home/env/telemetry`): panels, charts, alerts **and the thermostat**; LDR % and PWM shown on the dashboard |
+
+The retained states arrive as soon as you connect, so the scene matches the
+real house. **Your own actions** (lamp, mode, brightness, garage blinds,
+curtains, arm / disarm — from the 3D view, the panel or the dashboard) are
+published to the same topic + `/set`, e.g. `houssem/smarthome/garage/set` `ON`.
+Simulated automations (garage PIR, Lambdas) never move the real devices, and
+states received from the real house are never echoed back. The topic prefix can
+be changed on the dashboard. HiveMQ traffic appears in the MQTT log as
+`🌐 IN` / `🌐 SET`.
+
 ## Run it locally
 
 | System | Command |
@@ -117,7 +146,9 @@ All payloads are JSON.
 | `home/security/window` | ↑ | `{"window": "open" \| "closed"}` | Security node, window reed switch | `SecurityAudit` → DynamoDB |
 | `home/security/mode` | ↑ | `{"armed": boolean}` | Security node (keypad / panel) | `SecurityAudit` → DynamoDB |
 | `home/security/intrusion` | ↑ | `{"intrusion": true, "source": string}` | Security node, when armed and a sensor trips | `IntrusionAlert` → Lambda **IntrusionHandler** (SNS + DynamoDB) |
-| `home/room/light/state` | ↑ | `{"light": "on" \| "off"}` | Light node (relay) | — (MQTT log) |
+| `home/room/light/state` | ↑ | `{"light": "on" \| "off", "mode": "manual" \| "auto", "brightness": 0–100}` | Light node (relay + dimmer) | HiveMQ bridge (→ `light/*/set` when you change it) |
+| `home/room/curtains/cmd` | ↓ | `{"curtains": "open" \| "close"}` | debug console | Curtain node |
+| `home/room/curtains/state` | ↑ | `{"curtains": "opening" \| "closing", "source"}` | Curtain node | HiveMQ bridge (→ `curtains/set`) |
 | `home/room/light/lux` | ↑ | `{"lux": number ≥ 0, "raw": 0–4095}` | LDR node (every 5 s, and at once on a > 20 % change) | `ShadowLight` → shadow; `StoreLight` → Timestream `lux` + S3 |
 | `home/env/telemetry` | ↑ | `{"temperature": number (°C), "humidity": number (%)}` (either may be omitted) | **DHT11** node (real sensor / debug console) | `ShadowEnvironment` → shadow; `StoreEnvironment` → Timestream + S3; `EnvironmentAlerts` → Lambda **EnvironmentAlerts**; `Thermostat` → Lambda **Thermostat**.onTelemetry |
 | `home/env/alert` | ↓ | `{"alert": "hot" \| "cold" \| "humid", "value", "limit"}` | Lambda **EnvironmentAlerts** | ESP32 buzzer / display |
@@ -207,6 +238,7 @@ js/
     lightNode.js        living-room lamp relay (manual)
     ldrNode.js          ceiling LDR light sensor (lux from the scene)
     hvacNode.js         radiators + AC relays (interlocked)
+    curtainNode.js      living-room window curtains motor
     soilNode.js         G4: soil-moisture probe
     gardenNode.js       G4: solenoid valve actuator
     garageNode.js       garage electric blinds motor
@@ -225,6 +257,7 @@ js/
   net/
     protocol.js         simulator ↔ dashboard message types
     host.js             simulator side: forwards events, runs actions, streams the CCTV
+    hivemq.js           real house on HiveMQ (MQTT over WebSocket): mirror + …/set commands
   scene/                Three.js (only READS the state)
     index.js            builds the parts, render loop, scene API (captureCctv…)
     setup.js            renderer, camera, controls, lights
@@ -233,6 +266,7 @@ js/
     house.js garage.js garden.js people.js
     climate.js          radiators, AC unit, warm / cold air
     cctv.js             CCTV camera on its pole + frame capture
+    curtains.js         window curtains (fabric panels on a rod)
     tvDashboard.js      live dashboard canvas on the living-room TV
     effects.js          day/night sky, water, rain, Wi-Fi rings, alarm beacon
     labels.js           floating sensor read-outs
@@ -276,6 +310,7 @@ legacy/                 the earlier single-file versions (2D and 3D)
 ### Where to look
 
 - Button does nothing → `ui/controls.js` / `dashboard/controls.js` (wiring) then `actions.js`.
+- 🌐 Real house stays "connecting…" → no internet / a firewall blocking port 8884; nothing changes in 3D → check the prefix and that the real devices publish (MQTT log, `🌐 IN` lines).
 - Dashboard says "Simulator offline" → the 3D simulator tab is closed or on another site/port; both pages must come from the same address.
 - Device does not react to a command → `devices/<node>.js` `init()` subscription, check the topic in `config.js`.
 - Message published but no effect → `cloud/iotRules.js` (also look for a "no valid numeric fields" warning), then the CloudWatch tab.

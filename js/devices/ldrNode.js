@@ -10,7 +10,7 @@
 // than SIM.LDR_CHANGE_PCT % (lamp switched, night falls…). Like every sensor,
 // the value reaches the shadow / Timestream / UI only through MQTT.
 // ============================================================================
-import { state } from '../core/state.js';
+import { state, lampLevel } from '../core/state.js';
 import { publish } from '../cloud/iotCore.js';
 import { TOPICS, SIM } from '../config.js';
 import { isRaining } from '../world/weather.js';
@@ -20,7 +20,8 @@ const LUX = {
   night: 1.5,         // street light / moon
   rainFactor: 0.45,
   windowOpenFactor: 1.15,
-  lamp: 260,          // ceiling lamp contribution
+  lamp: 260,          // ceiling lamp contribution at full brightness
+  curtainsClosed: 0.35, // daylight left with the curtains drawn
   noise: 0.03,        // ±3 %
 };
 const ADC_MAX = 4095, DIVIDER_K = 150;   // 12-bit ADC, divider "knee" in lux
@@ -32,7 +33,8 @@ export function sceneLux() {
   let daylight = state.night ? LUX.night : LUX.daylight;
   if (isRaining()) daylight *= LUX.rainFactor;
   if (state.security.window) daylight *= LUX.windowOpenFactor;
-  const lamp = state.room.light ? LUX.lamp : 0;
+  daylight *= LUX.curtainsClosed + (1 - LUX.curtainsClosed) * state.room.curtains;
+  const lamp = LUX.lamp * lampLevel(state);
   const noise = 1 + (Math.random() * 2 - 1) * LUX.noise;
   return Math.max(0, Math.round((daylight + lamp) * noise));
 }

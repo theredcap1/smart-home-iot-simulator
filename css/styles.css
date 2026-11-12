@@ -130,6 +130,7 @@ canvas.chart { width: 100%; height: 150px; display: block; }
 #logBox { height: 230px; overflow: auto; font: 12px/1.5 ui-monospace, Consolas, monospace; background: #0a0e13; border-radius: 8px; padding: 8px; border: 1px solid var(--line); }
 #logBox .up { color: #7ee787; }
 #logBox .down { color: #79c0ff; }
+#logBox .remote { color: #ffa657; }
 #logBox .alert { color: #ff7b72; }
 #logBox .t { color: #6e7681; }
 #logBox .fn { color: #d2a8ff; }

@@ -3,10 +3,10 @@
 // buttons are wired in controls.js. Detailed statistics, thresholds and logs
 // live on the dashboard page (dashboard.html).
 // ============================================================================
-import { state, hasValue } from '../core/state.js';
+import { state, hasValue, lampLevel } from '../core/state.js';
 import { fmtTime } from '../core/format.js';
 import { $, setText, setPill, setOn } from './dom.js';
-import { hvacText, blindsText } from './describe.js';
+import { hvacText, blindsText, remoteText } from './describe.js';
 
 export function renderPanels() {
   const { security: sec, room, env, garden, garage, hvac, settings: cfg } = state;
@@ -23,8 +23,19 @@ export function renderPanels() {
   setOn('doorBtn', sec.door);
   setText('winBtn', sec.window ? '🪟 Window open' : '🪟 Window');
   setOn('winBtn', sec.window);
-  setText('lightBtn', room.light ? '💡 Light ON' : '💡 Light');
+  setText('lightBtn', room.light ? `💡 Light ${Math.round(lampLevel(state) * 100)} %` : '💡 Light');
   setOn('lightBtn', room.light);
+  const curtainsMoving = Math.abs(room.curtains - room.curtainsTarget) > 0.01;
+  setText('curtainsBtn', curtainsMoving ? (room.curtainsTarget ? 'Curtains opening…' : 'Curtains closing…')
+    : room.curtains > 0.5 ? 'Curtains open' : 'Curtains closed');
+  setOn('curtainsBtn', room.curtainsTarget > 0);
+
+  // ---- real house link ----
+  setText('remoteBtn', remoteText(state.remote));
+  setOn('remoteBtn', state.remote.status === 'connected');
+  $('remoteBtn').title = state.remote.enabled
+    ? `${state.remote.url} · ${state.remote.prefix}/#${state.remote.error ? ' · ' + state.remote.error : ''} (click to disconnect)`
+    : 'Mirror the real house on HiveMQ (MQTT over WebSocket)';
 
   // ---- climate (DHT11 + LDR readings over MQTT, radiators / AC) ----
   const hasT = hasValue(env.temp), hasH = hasValue(env.hum);

@@ -8,14 +8,16 @@ import { gardenNode } from './gardenNode.js';
 import { garageNode } from './garageNode.js';
 import { hvacNode } from './hvacNode.js';
 import { soilNode } from './soilNode.js';
+import { curtainNode } from './curtainNode.js';
 
-export const devices = { securityNode, lightNode, ldrNode, gardenNode, garageNode, hvacNode, soilNode };
+export const devices = { securityNode, lightNode, ldrNode, gardenNode, garageNode, hvacNode, soilNode, curtainNode };
 
 /** Subscribe the actuators to their command topics. */
 export function initDevices() {
   gardenNode.init();
   garageNode.init();
   hvacNode.init();
+  curtainNode.init();
 }
 
 /** Once per simulated second: sample the sensors that watch the 3D world. */
@@ -28,4 +30,5 @@ export function tickDevices(t) {
 /** Every physics step: move actuators. */
 export function updateActuators(dt) {
   garageNode.update(dt);
+  curtainNode.update(dt);
 }

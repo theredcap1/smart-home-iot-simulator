@@ -3,10 +3,10 @@
 // sensor statistics, actuator & activity table, MQTT traffic, and the current
 // values of every control. Read-only: controls.js sends the actions.
 // ============================================================================
-import { state, hasValue } from '../core/state.js';
+import { state, hasValue, lampLevel } from '../core/state.js';
 import { fmtTime, escapeHtml } from '../core/format.js';
 import { $, setText, setPill, setOn } from '../ui/dom.js';
-import { hvacText, blindsText } from '../ui/describe.js';
+import { hvacText, blindsText, remoteText } from '../ui/describe.js';
 import { TOPICS } from '../config.js';
 import { link } from './link.js';
 import { summary, onTime, countRows, countItems, duration } from './stats.js';
@@ -130,7 +130,26 @@ function renderControls() {
   setText('dArm', sec.armed ? '🔒 Armed' : '🔓 Disarmed'); setOn('dArm', sec.armed);
   setText('dDoor', `🚪 Door: ${sec.door ? 'open' : 'closed'}`); setOn('dDoor', sec.door);
   setText('dWindow', `🪟 Window: ${sec.window ? 'open' : 'closed'}`); setOn('dWindow', sec.window);
-  setText('dLight', `💡 Light ${room.light ? 'ON' : 'OFF'}`); setOn('dLight', room.light);
+  setText('dLight', room.light ? `💡 Light ON ${Math.round(lampLevel(state) * 100)} %` : '💡 Light OFF'); setOn('dLight', room.light);
+  setSegment('dLampMode', room.lampMode);
+  setRange('dBrightness', room.brightness);
+  const curtainsMoving = Math.abs(room.curtains - room.curtainsTarget) > 0.01;
+  setText('dCurtains', curtainsMoving ? (room.curtainsTarget ? 'Opening…' : 'Closing…') : room.curtains > 0.5 ? 'Open' : 'Closed');
+  setOn('dCurtains', room.curtainsTarget > 0);
+
+  const rm = state.remote;
+  setPill('dRemoteState', remoteText(rm).replace('🌐 Real house: ', ''),
+    rm.status === 'connected' ? 'g' : rm.status === 'error' ? 'r' : rm.enabled ? 'y' : '');
+  setText('dRemoteUrl', rm.url || '—');
+  if (document.activeElement !== $('dRemotePrefix')) $('dRemotePrefix').value = rm.prefix || '';
+  $('dRemotePrefix').disabled = rm.enabled;
+  setText('dRemoteBtn', rm.enabled ? 'Disconnect' : 'Connect');
+  if (rm.enabled) {
+    const parts = [rm.error || (rm.status === 'connected' ? `${rm.messages} message(s), last ${age(rm.lastAt)}` : 'connecting…'),
+      `telemetry ${rm.lastTelemetryAt === null ? 'not received yet' : age(rm.lastTelemetryAt)}`];
+    if (hasValue(room.ldrPct)) parts.push(`real LDR ${Math.round(room.ldrPct)} %`);
+    setText('dRemoteInfo', parts.join(' · '));
+  }
 
   setSegment('dGardenMode', cfg.gardenAuto ? 'auto' : 'manual');
   setRange('dMoistThr', cfg.moistureThreshold);
