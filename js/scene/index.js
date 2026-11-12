@@ -12,35 +12,49 @@ import { createEffects } from './effects.js';
 import { createLabels } from './labels.js';
 import { createCameraRig, CAMERA_PRESETS } from './cameras.js';
 import { setupInteraction } from './interaction.js';
+import { createKeyboardNav } from './keyboardNav.js';
+import { createTvDashboard } from './tvDashboard.js';
+import { createClimate } from './climate.js';
+import { createCctv } from './cctv.js';
 import { state } from '../core/state.js';
 
 export function initScene({ viewEl, labelsEl, tipEl }) {
   const stage = createStage(viewEl, labelsEl);
   const house = createHouse(stage.scene);
   const garage = createGarage(stage.scene);
+  const tv = createTvDashboard(stage.scene);
+  const labels = createLabels(stage.scene, labelsEl);
+  const cctv = createCctv(stage);
   const parts = [
     house,
     garage,
     createGarden(stage.scene),
+    createClimate(stage.scene),
     createPeople(stage.scene),
     createEffects(stage),
-    createLabels(stage.scene, labelsEl),
+    tv,
+    cctv,
+    labels,
   ];
-  const labels = parts[parts.length - 1];
   const rig = createCameraRig(stage);
   const interaction = setupInteraction(stage, viewEl, tipEl);
+  const keyboard = createKeyboardNav(stage, { onStart: () => rig.cancel() });
 
   let previous = performance.now();
   let frames = 0;
-  stage.renderer.setAnimationLoop(() => {
+  /** Move every part to the current state (camera moves, animations, labels). */
+  function advance() {
     const now = performance.now();
     const realDt = Math.min(0.1, (now - previous) / 1000);
     previous = now;
     const frame = { now, realDt, dt: state.paused ? 0 : realDt * state.speed };
-
     rig.update(realDt);
+    keyboard.update(realDt);
     stage.controls.update();
     for (const part of parts) part.update(frame);
+  }
+  stage.renderer.setAnimationLoop(() => {
+    advance();
     stage.render();
     frames++;
   });
@@ -57,6 +71,12 @@ export function initScene({ viewEl, labelsEl, tipEl }) {
     setLabels: on => labels.setVisible(on),
     setAutoRotate(on) { stage.controls.autoRotate = on; },
     pick: interaction.pick,
+    tvCanvas: tv.canvas,      // the TV's dashboard canvas (debug: app.scene.tvCanvas.toDataURL())
+    /** One CCTV frame (JPEG data URL). Works in a background tab, where no animation frames run. */
+    captureCctv() {
+      if (performance.now() - previous > 150) advance();    // the render loop is paused while the tab is hidden
+      return cctv.capture(stage.camera);
+    },
     stats: () => ({ frames, objects: stage.scene.children.length, drawCalls: stage.renderer.info.render.calls }),
   };
   return api;

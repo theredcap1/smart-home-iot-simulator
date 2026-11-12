@@ -27,12 +27,13 @@ export function initNotifications() {
   bus.on('toast', ({ title, sub, kind }) => toast(title, sub, kind));
 
   bus.on('dynamodb:put', ({ table, item }) => {
-    if (table !== 'SecurityEvents') return;
-    const box = $('secLog');
+    const box = document.getElementById('secLog');     // event log: dashboard only
+    if (!box || (table !== 'SecurityEvents' && table !== 'ComfortRequests')) return;
     if (box.dataset.empty !== 'no') { box.innerHTML = ''; box.dataset.empty = 'no'; }
     const d = document.createElement('div');
     d.textContent = `[${fmtTime(item.t)}] ${item.type}: ${item.detail}`;
     if (item.type === 'INTRUSION') d.className = 'bad';
+    if (table === 'ComfortRequests') d.textContent = `[${fmtTime(item.t)}] COMFORT ${item.type}: ${item.detail}`;
     box.prepend(d);
     while (box.children.length > 60) box.lastChild.remove();
   });
@@ -43,7 +44,8 @@ export function initNotifications() {
 }
 
 export function clearSecurityLog() {
-  const box = $('secLog');
+  const box = document.getElementById('secLog');
+  if (!box) return;
   box.innerHTML = '<div>— no events —</div>';
   box.dataset.empty = 'yes';
 }

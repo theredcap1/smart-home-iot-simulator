@@ -4,13 +4,14 @@
 //
 // Main events
 //   tick            (t)        one simulated second elapsed
-//   physics         (dt)       ~30 ms movement step (people, shutter motor)
+//   physics         (dt)       ~30 ms movement step (people, blinds motor)
 //   state:changed   ()         something in `state` changed, UI should refresh
 //   mqtt:message    ({t, dir, topic, payload})
 //   flow            ({nodes, alert, delay})    light up nodes of the data-path diagram
 //   cloudwatch      ({t, fn, msg})             Lambda log line
 //   sns             ({subject, message})       notification
 //   dynamodb:put    ({table, item})
+//   timestream:write ({measure, t, v})
 //   toast           ({title, sub, kind})
 //
 // A failing handler is logged and does not stop the other handlers.

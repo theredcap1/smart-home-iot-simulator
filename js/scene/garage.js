@@ -1,14 +1,33 @@
 // ============================================================================
-// Garage (x 6.3..12.3, z -3..4): walls, car, roller shutter ("store") with
-// motor housing, PIR facing the driveway.
+// Garage (x 6.3..12.3, z -3..4): walls, car, motorised venetian blinds across
+// the opening (headrail with motor, aluminium slats, ladder cords, bottom rail),
+// PIR facing the driveway. Opening = the slats tilt open, then the stack is
+// raised into the headrail; closing does the reverse.
 // ============================================================================
 import * as THREE from 'three';
-import { box, cyl, sphere, mat, ledMat, canvasTexture, pirCone, clickable } from './builders.js';
+import { box, cyl, sphere, mat, ledMat, setLed, pirCone, clickable } from './builders.js';
 import { LAYOUT } from './layout.js';
 import { state } from '../core/state.js';
 import { actions } from '../actions.js';
 
-const OPENING = { width: 4.6, height: 2.3, x: 9.3, z: 4.05 };
+const OPENING = { width: 4.6, height: 2.3, x: 9.3, z: 4.14 };
+const BLINDS = {
+  slats: 26,
+  slatDepth: 0.1,     // slat width front-to-back (when horizontal)
+  stack: 0.016,       // slat spacing once raised into the stack
+  tiltClosed: 1.35,   // rad: slats nearly vertical and overlapping = closed
+  tiltPhase: 0.15,    // first 15 % of the travel only tilts the slats
+};
+const TOP = OPENING.height - 0.02;                        // underside of the headrail
+const PITCH = (TOP - 0.06) / BLINDS.slats;                // slat spacing when lowered
+const smooth = k => k * k * (3 - 2 * k);
+
+/** Slat tilt and lift for a blinds position p (0 closed … 1 open). */
+function blindsPose(p) {
+  const tilt = BLINDS.tiltClosed * (1 - smooth(Math.min(1, p / BLINDS.tiltPhase)));
+  const lift = smooth(Math.max(0, (p - BLINDS.tiltPhase) / (1 - BLINDS.tiltPhase)));
+  return { tilt, spacing: PITCH * (1 - lift) + BLINDS.stack * lift };
+}
 
 export function createGarage(scene) {
   const garage = new THREE.Group();
@@ -41,27 +60,37 @@ export function createGarage(scene) {
   for (const [x, z] of [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]]) cyl(car, 0.36, 0.36, 0.25, 0x212121, x, 0.36, z).rotation.z = Math.PI / 2;
   for (const x of [-0.6, 0.6]) sphere(car, 0.1, ledMat(0xfff59d), x, 0.6, 2.0);
 
-  // roller shutter: a slatted panel scaled from the top
-  const slats = canvasTexture(64, 64, (c, w, h) => {
-    c.fillStyle = '#a7b1bb'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#6f7a85';
-    for (let y = 0; y < h; y += 16) c.fillRect(0, y + 13, w, 3);
+  // electric venetian blinds: headrail (motor inside), slats, ladder cords, bottom rail
+  const slatW = OPENING.width - 0.1, z = OPENING.z + 0.05;
+  box(garage, OPENING.width + 0.1, 0.1, 0.14, 0xeceff1, OPENING.x, TOP + 0.05, z);                  // headrail
+  const motorLed = ledMat(0x37474f);
+  box(garage, 0.04, 0.03, 0.01, motorLed, OPENING.x + OPENING.width / 2 - 0.15, TOP + 0.05, z + 0.075).castShadow = false;
+  const slatMat = mat(0xcfd8dc, { roughness: 0.45, metalness: 0.35, side: THREE.DoubleSide });
+  const slats = [];
+  for (let i = 0; i < BLINDS.slats; i++) {
+    const s = box(garage, slatW, 0.01, BLINDS.slatDepth, slatMat, OPENING.x, TOP - PITCH * (i + 1), z);
+    clickable(s, 'Garage electric blinds', actions.toggleBlinds);
+    slats.push(s);
+  }
+  const bottomRail = clickable(box(garage, slatW, 0.035, 0.11, 0xb0bec5, OPENING.x, 0.1, z), 'Garage electric blinds', actions.toggleBlinds);
+  const cords = [-1.4, 0, 1.4].map(dx => {
+    const c = cyl(garage, 0.006, 0.006, 1, 0xf5f5f5, OPENING.x + dx, TOP / 2, z, 6);
+    c.castShadow = false;
+    return c;
   });
-  slats.wrapS = slats.wrapT = THREE.RepeatWrapping;
-  const shutter = box(garage, OPENING.width, OPENING.height, 0.06,
-    new THREE.MeshStandardMaterial({ map: slats, roughness: 0.6, metalness: 0.3 }), OPENING.x, OPENING.height / 2, OPENING.z);
-  clickable(shutter, 'Garage roller shutter', actions.toggleShutter);
-  box(garage, 4.8, 0.35, 0.35, 0x546e7a, OPENING.x, 2.45, 4.15);          // motor housing
 
   // PIR
   sphere(garage, 0.1, 0xffffff, ...LAYOUT.garagePir);
   const cone = pirCone(scene, LAYOUT.garagePir, LAYOUT.garagePirTarget, 3.2);
 
   function update({ now }) {
-    const visible = Math.max(0.02, 1 - state.garage.shutter);
-    shutter.scale.y = visible;
-    shutter.position.y = OPENING.height - OPENING.height * visible / 2;
-    slats.repeat.set(1, visible * OPENING.height / 1);
+    const { tilt, spacing } = blindsPose(state.garage.blinds);
+    slats.forEach((s, i) => { s.position.y = TOP - spacing * (i + 1); s.rotation.x = tilt; });
+    const bottomY = TOP - spacing * (BLINDS.slats + 0.6);
+    bottomRail.position.y = bottomY;
+    cords.forEach(c => { c.scale.y = TOP - bottomY; c.position.y = (TOP + bottomY) / 2; });
+    const moving = Math.abs(state.garage.blinds - state.garage.target) > 0.01;
+    setLed(motorLed, moving && Math.floor(now / 250) % 2 ? 0x76ff03 : 0x37474f, moving);
     cone.material.opacity = state.t - state.security.lastGarageMotion < 2 ? 0.18 + 0.08 * Math.sin(now / 120) : 0;
   }
 

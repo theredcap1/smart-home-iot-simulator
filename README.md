@@ -1,15 +1,42 @@
 # Smart Home IoT Simulator (3D)
 
 Interactive 3D simulation of the M2 SDSI Cloud & IoT mini-project: a house with
-a garden, a living room and a garage, with security & surveillance,
-environmental monitoring, the smart garden, the garage shutter on PIR, the MQTT
-traffic, the AWS pipeline and Grafana-style dashboards.
+a garden, a living room and a garage, with security & surveillance, climate
+control (radiators + air conditioning), the smart garden, electric garage
+blinds on PIR, a ceiling light sensor, a CCTV camera, the MQTT traffic, the
+AWS pipeline and a Grafana-style dashboard.
 
-A **Winter / Summer** switch changes the outdoor climate: the unheated room
-gets cold in winter (≈ 12 °C) and hot and humid in summer (≈ 30 °C, 75 %),
-which triggers the comfort alerts. The garden dries slowly in winter and fast
-in summer, and the 3D scene shows snow or summer sun. Climate values are in
-`SEASONS` / `CLIMATE` in `js/config.js`.
+The app has **two pages** served from the same site:
+
+| Page | What it is |
+|---|---|
+| **`index.html` — 3D simulator** | The house and its cloud. Walk around the 3D scene, click devices, quick controls. It must stay open: it *is* the house. |
+| **`dashboard.html` — dashboard** | A remote client of the simulator (like Grafana + a phone app): detailed statistics, charts, every automation setting, logs, and the CCTV viewer. Open it from the simulator's **📊 Dashboard** button; it connects by itself. |
+
+**What is simulated and what is not.** Temperature and humidity come only from
+the **DHT11** over MQTT (`home/env/telemetry`): they show "no data yet" until a
+reading arrives (a real ESP32, or the 🐞 Debug panel's *Publish* form). The
+**garden soil is simulated**: it dries out, gets wet when watered or when it
+rains, and can be set by clicking the soil in 3D; the soil probe reports it
+over MQTT like any sensor. PIRs, door/window contacts and the LDR watch the 3D
+world and publish by themselves.
+
+## Features & controls
+
+| Area | What you can do / see |
+|---|---|
+| **3D view** | Arrow keys / **WASD** glide the camera (Shift = faster) · drag to orbit · scroll to zoom · right-drag to pan · camera presets · Roof / Labels / Auto-rotate. Keys are ignored while typing and never scroll the page. |
+| **Click in 3D** | Ceiling lamp, front door, window, radiators, AC unit, garage blinds, solenoid valve, **garden soil** (opens the soil-moisture control). |
+| **Security (G1)** | Arm / disarm, door / window, resident in / out (PIR beside the front door), intrusion → SNS toast + DynamoDB event, flashing beacon. |
+| **Climate control** | Two **radiators** and a wall **AC unit**. The Thermostat Lambda switches them on the DHT11 temperature: radiators ON below *heat-on* and OFF at *heat-off*, AC ON above *AC-on* and OFF at *AC-off* (hysteresis in between). **🥵 Too hot** turns the AC on, **🥶 Too cold** the radiators; in Auto mode such a request lasts 2 min, then the thresholds take over again. Manual mode and a forced Off / Heat / Cool are on the dashboard. |
+| **Comfort alerts (G3)** | Too hot / too cold / too humid limits → SNS + `home/env/alert`. |
+| **Light** | Manual lamp; the **LDR on the ceiling** reports lux (daylight, night, rain, window, lamp). |
+| **Garden (G4)** | Simulated soil (evaporation, sprinkler, rain), probe every 3 s, Auto (Lambda) / Manual valve with open level and hysteresis. Click the soil bed in 3D: slider, *Dry out*, *Soak*. |
+| **Garage** | **Electric venetian blinds**: slats tilt, then the stack rises into the headrail. Raised by the garage PIR, lowered again after N s without motion; any position from the dashboard. |
+| **CCTV** | ESP32-CAM on a pole in the front yard (simulated, `192.168.1.60`). On the dashboard: enter the camera's **IP address**, port and stream path, then **📹 Check camera**. The simulated IP shows the live 3D view from the camera; any other IP opens that real camera's MJPEG stream. |
+| **Dashboard** | KPI tiles; charts over 1 / 5 / 15 min or all (temperature with heating / cooling bands and thresholds, humidity, soil with valve bands, light); sensor statistics (last, min, avg, max, readings); radiator / AC / valve / blinds duty cycles, water estimate, motion events, intrusions, comfort requests; MQTT traffic per topic; MQTT + CloudWatch logs; event log; data path; all controls. |
+| **TV** | The living-room TV shows a live mini dashboard (status pills, readings, sparklines). |
+| **Simulation** | Day / Night, speed 1× / 3× / 8×, pause, 🐞 Debug panel. The house keeps running while its tab is in the background. |
 
 ## Run it locally
 
@@ -19,25 +46,31 @@ in summer, and the 3D scene shows snow or summer sun. Climate values are in
 | macOS / Linux | `sh start.sh` |
 | Any (Node.js) | `npm start` |
 
-Then open `http://localhost:8080/`. Python 3 or Node.js is needed.
+Then open `http://localhost:8080/` and click **📊 Dashboard** for the second page.
+Python 3 or Node.js is needed (`tools/serve.py` is a small no-cache server).
 
 Opening `index.html` directly does **not** work: browsers block ES modules on
 `file://`. An internet connection is needed to load Three.js from the CDN.
 
+### Watching a real ESP32-CAM
+
+1. Flash the ESP32-CAM with the *CameraWebServer* example and note its IP.
+2. Run the app **locally** (`start.bat`) on a computer on the same Wi-Fi.
+3. Dashboard → *CCTV camera*: enter the IP, port `81`, path `/stream` → **📹 Check camera**.
+
+From the GitHub Pages (https) version the browser blocks an http camera stream
+(mixed content); the dashboard explains this instead of showing a broken image.
+
 ## Deploy on the web
 
 The app is a static site (HTML + CSS + ES modules, no build step), so any
-static host works.
+static host works. Both pages must come from the same site (they talk through
+a `BroadcastChannel`).
 
-**GitHub Pages (automatic, already configured)**
-1. Create an empty repository on GitHub and push this one:
-   ```bash
-   git remote add origin https://github.com/<you>/smart-home-iot-simulator.git
-   git push -u origin main --tags
-   ```
-2. On GitHub: **Settings → Pages → Source: GitHub Actions**
+**GitHub Pages (already configured)**
+1. On GitHub: **Settings → Pages → Source: GitHub Actions**
    (on a free plan the repository must be public for Pages to work).
-3. **Actions → Deploy to GitHub Pages → Run workflow** publishes the site at
+2. **Actions → Deploy to GitHub Pages → Run workflow** publishes the site at
    `https://<you>.github.io/smart-home-iot-simulator/`. To deploy on every push
    instead, add a `push` trigger in `.github/workflows/deploy-pages.yml`.
 
@@ -45,6 +78,66 @@ static host works.
 command empty and set the publish directory to the repository root.
 
 All paths in the app are relative, so it works under a sub-path too.
+
+## Hardware & MQTT reference
+
+### ESP32 pin map (ESP32 DevKit V1)
+
+Analog sensors use **ADC1** pins only (ADC2 cannot be read while Wi-Fi is on).
+The same map is in `PINS` in `js/config.js`.
+
+| Device | Part | GPIO | Wiring notes |
+|---|---|---|---|
+| Living-room PIR (beside the front door) | HC-SR501 | **27** | Digital in; module on 5 V (VIN), its 3.3 V output is ESP32-safe |
+| Garage PIR (driveway) | HC-SR501 | **26** | Digital in, as above |
+| Front-door contact | Reed switch | **25** | `INPUT_PULLUP`, LOW = closed |
+| Window contact | Reed switch | **33** | `INPUT_PULLUP`, LOW = closed |
+| Temperature / humidity | **DHT11** | **4** | Data line with 10 kΩ pull-up to 3.3 V; 0–50 °C ±2 °C, 20–90 % RH, read every ≥ 1 s |
+| Soil moisture | Capacitive probe v1.2 | **35** (ADC1_CH7) | Analog out → ADC; dry ≈ 3500, wet ≈ 1500 → 0–100 % |
+| Ceiling light sensor | LDR (GL5528) + 10 kΩ divider | **34** (ADC1_CH6) | LDR to 3.3 V, 10 kΩ to GND, midpoint to GPIO 34 (input-only pin) |
+| Living-room lamp | 1-channel relay module | **23** | Relay IN; lamp on the NO contact |
+| **Radiators (central heating)** | Relay module | **22** | Switches the zone valve / boiler call; never on together with the AC (firmware interlock) |
+| **Air conditioning** | Relay module (or IR LED) | **21** | Dry-contact input of the AC unit |
+| Garden solenoid valve | Relay + 12 V solenoid | **18** | Relay IN; flyback diode across the coil |
+| **Garage blinds motor** | DRV8833 / L298N + DC gear motor | **16** (IN1), **17** (IN2) | IN1 high = raise, IN2 high = lower, both low = stop |
+| Alarm buzzer | Active buzzer | **19** | Through an NPN transistor |
+| Status LED | On-board LED | **2** | Blinks on MQTT activity |
+| **CCTV camera** | ESP32-CAM (separate board) | — | Wi-Fi, *CameraWebServer*: MJPEG on `http://<ip>:81/stream`; simulated one at `192.168.1.60` |
+
+### MQTT topics
+
+↑ = device → cloud (telemetry / state / request), ↓ = cloud → device (command).
+All payloads are JSON.
+
+| Topic | Dir | Payload schema | Producer | Consumers (IoT rule → target) |
+|---|---|---|---|---|
+| `home/room/motion` | ↑ | `{"motion": true}` | Security node, living-room PIR (at most every 3 s) | `StoreMotion` → Timestream `roomMotion` |
+| `home/garage/motion` | ↑ | `{"motion": true}` | Security node, garage PIR | `GarageMotion` → Lambda **GarageBlinds**.onMotion; `StoreMotion` → Timestream `garageMotion` |
+| `home/security/door` | ↑ | `{"door": "open" \| "closed"}` | Security node, door reed switch | `SecurityAudit` → DynamoDB SecurityEvents |
+| `home/security/window` | ↑ | `{"window": "open" \| "closed"}` | Security node, window reed switch | `SecurityAudit` → DynamoDB |
+| `home/security/mode` | ↑ | `{"armed": boolean}` | Security node (keypad / panel) | `SecurityAudit` → DynamoDB |
+| `home/security/intrusion` | ↑ | `{"intrusion": true, "source": string}` | Security node, when armed and a sensor trips | `IntrusionAlert` → Lambda **IntrusionHandler** (SNS + DynamoDB) |
+| `home/room/light/state` | ↑ | `{"light": "on" \| "off"}` | Light node (relay) | — (MQTT log) |
+| `home/room/light/lux` | ↑ | `{"lux": number ≥ 0, "raw": 0–4095}` | LDR node (every 5 s, and at once on a > 20 % change) | `ShadowLight` → shadow; `StoreLight` → Timestream `lux` + S3 |
+| `home/env/telemetry` | ↑ | `{"temperature": number (°C), "humidity": number (%)}` (either may be omitted) | **DHT11** node (real sensor / debug console) | `ShadowEnvironment` → shadow; `StoreEnvironment` → Timestream + S3; `EnvironmentAlerts` → Lambda **EnvironmentAlerts**; `Thermostat` → Lambda **Thermostat**.onTelemetry |
+| `home/env/alert` | ↓ | `{"alert": "hot" \| "cold" \| "humid", "value", "limit"}` | Lambda **EnvironmentAlerts** | ESP32 buzzer / display |
+| `home/room/comfort` | ↑ | `{"request": "too_hot" \| "too_cold" \| "mode" \| "auto", "mode"?: "off" \| "heat" \| "cool", "from": "app"}` | User (simulator / dashboard buttons, 3D clicks — the phone app in real life) | `ComfortRequest` → Lambda **Thermostat**.onComfort (+ DynamoDB ComfortRequests) |
+| `home/room/hvac/cmd` | ↓ | `{"mode": "off" \| "heat" \| "cool", "source"}` | Lambda **Thermostat** | HVAC node (heating + AC relays) |
+| `home/room/hvac/state` | ↑ | `{"mode", "heating": bool, "cooling": bool, "source"}` | HVAC node (at boot and on every change) | `StoreHvac` → Timestream `heating`, `cooling` (duty cycles, chart bands) |
+| `home/garden/soil` | ↑ | `{"moisture": 0–100, "raw": 0–4095}` | Soil probe node (every 3 s, and at once on a ≥ 2-point change) | `ShadowSoil` → shadow; `StoreSoil` → Timestream + S3; `SoilTrigger` → Lambda **GardenIrrigation**.onSoil |
+| `home/garden/valve/cmd` | ↓ | `{"valve": "open" \| "close"}` | Lambda **GardenIrrigation** (scheduled every 10 s ≈ 1 h, or on soil message) | Garden node, valve relay |
+| `home/garden/valve/state` | ↑ | `{"valve": "open" \| "closed", "source": "boot" \| "manual" \| "cmd"}` | Garden node | `StoreValve` → Timestream `valve` |
+| `home/garage/blinds/cmd` | ↓ | `{"blinds": "open" \| "close"}` or `{"position": 0–100}` | Lambda **GarageBlinds** (motion / auto-close), dashboard, debug console | Garage node, blinds motor |
+| `home/garage/blinds/state` | ↑ | start: `{"blinds": "opening" \| "closing", "position", "target", "source"}` · stop: `{"blinds": "open" \| "closed" \| "partial", "position", "source"}` | Garage node | `BlindsState` → Lambda **GarageBlinds**.onBlindsState; `StoreBlinds` → Timestream `blinds` (final position) |
+| `$aws/things/esp32-home/shadow/update` | ↑ | `{"state": {"reported": {"online": true}}}` | ESP32 at boot | — |
+
+Telemetry rules reject messages without a valid numeric field (console
+warning), so a malformed message never reaches the shadow, charts or alerts.
+
+> **Breaking changes in 3.0:** the garage topics `home/garage/shutter/{state,cmd}`
+> (key `"shutter"`) are now `home/garage/blinds/{state,cmd}` (keys `"blinds"` /
+> `"position"`); the temperature sensor is a DHT11; new climate topics
+> `home/room/comfort` and `home/room/hvac/{cmd,state}`.
 
 ## Versions
 
@@ -62,83 +155,109 @@ The code follows the same layers as the project architecture. Layers only talk
 through MQTT messages and the event bus, never by calling each other's UI.
 
 ```
- UI buttons / 3D clicks
+ 3D clicks / keyboard / quick panel            dashboard.html (another tab)
+          │                                         │ action / cctv requests
+          ▼                                         ▼
+     actions.js ◄──────────────────────────── net/host.js ── BroadcastChannel ──► mirrors, charts, stats, CCTV
+          │                                         ▲ snapshots, MQTT, logs, Timestream rows, CCTV frames
+          ▼
+     devices/*  (ESP32 nodes)  ◄── world/* (people, rain, simulated soil)       DHT11 / 🐞 debug publish
+          │  publish(topic, payload)                                                  │
+          ▼                                                                           ▼
+   cloud/iotCore.js  (AWS IoT Core = MQTT broker) ◄───────────────────────────────────┘
+          │  topic filter match
+          ▼
+   cloud/iotRules.js  ──► shadow (state.js) / Timestream / S3 / DynamoDB
           │
           ▼
-     actions.js ───────────► devices/*  (ESP32 nodes, "Wokwi")
-                                 │  publish(topic, payload)
-                                 ▼
-                          cloud/iotCore.js  (AWS IoT Core = MQTT broker)
-                                 │  topic filter match
-                                 ▼
-                          cloud/iotRules.js  ──► Timestream / S3 / DynamoDB  (cloud/storage.js)
-                                 │                        │
-                                 ▼                        ▼
-                          cloud/lambdas/*           ui/charts.js  (Grafana reads Timestream)
-                           │         │
-                    SNS toast   MQTT command (…/cmd) ──► devices/* actuators
+   cloud/lambdas/*  ──► SNS toasts, MQTT commands (…/cmd) ──► devices/* actuators
 ```
 
 Every simulated second (`js/main.js`):
-`tickPeople()` → `tickDevices()` (sensors read the world, publish) → `runSchedules()` (EventBridge Lambdas) → UI renders.
+`tickPeople()` → `tickWeather()` → `tickSoil()` → `tickDevices()` (PIRs, contacts, LDR, soil probe publish) → `runSchedules()` (EventBridge Lambdas) → UI renders.
+The clock beats from a Web Worker (`core/timers.js`) so a background tab is not slowed down.
 
 ## File structure
 
 ```
-index.html              page layout (no logic)
-start.bat / start.sh    local web server (Windows / macOS-Linux)
+index.html              3D simulator page (layout only)
+dashboard.html          dashboard page (layout only)
+start.bat / start.sh    local web server (Windows / macOS-Linux) → tools/serve.py
 package.json            npm start
 CHANGELOG.md            version history
 .github/workflows/      GitHub Pages deployment
-css/styles.css          all styles
+css/styles.css          shared styles; css/dashboard.css: dashboard layout
 js/
-  main.js               bootstrap + wiring order (read this first)
-  config.js             timings, thresholds, seasons / climate, ALL MQTT topics
-  actions.js            every user action (buttons and 3D clicks call these)
+  main.js               simulator bootstrap + wiring order (read this first)
+  config.js             timings, thresholds, soil model, CCTV, ESP32 PINS, ALL MQTT topics
+  actions.js            every user action (buttons, 3D clicks and the dashboard call these)
   core/
     state.js            single state object (= device shadow)
     bus.js              in-app event bus (tick, mqtt:message, sns, flow…)
     clock.js            simulation clock: tick (1 s), physics (30 ms), step()
+    timers.js           background-safe intervals (Web Worker)
     logger.js           namespaced console logging (?debug=…)
     format.js           small formatting helpers
   world/
     people.js           resident & visitor positions/paths (read by the PIRs)
+    weather.js          rain
+    soil.js             simulated garden soil (evaporation, sprinkler, rain)
   devices/              one file per ESP32 node
     securityNode.js     G1: room PIR, garage PIR, door & window contacts, intrusion
-    lightNode.js        living-room light (manual switch)
-    environmentNode.js  G3: DHT22 with a room model that follows the season
-    gardenNode.js       G4: soil moisture probe + solenoid valve (season-dependent drying)
-    garageNode.js       roller shutter motor
+    lightNode.js        living-room lamp relay (manual)
+    ldrNode.js          ceiling LDR light sensor (lux from the scene)
+    hvacNode.js         radiators + AC relays (interlocked)
+    soilNode.js         G4: soil-moisture probe
+    gardenNode.js       G4: solenoid valve actuator
+    garageNode.js       garage electric blinds motor
   cloud/                simulated AWS
-    iotCore.js          MQTT broker (publish / subscribe with + and #)
-    iotRules.js         IoT rules: topic → storage / Lambda   ← start here when a message "does nothing"
+    iotCore.js          MQTT broker (publish / subscribe with + and #, per-topic counts)
+    iotRules.js         IoT rules: topic → shadow / storage / Lambda   ← start here when a message "does nothing"
     scheduler.js        EventBridge schedules
     storage.js          Timestream, S3, DynamoDB, SNS
     lambdas/
       runtime.js        defineLambda(): memory, CloudWatch logs, commands
       securityLambda.js G1 intrusion → SNS + DynamoDB
-      environmentLambda.js G3 too hot / too cold / too humid alerts
+      environmentLambda.js too hot / too cold / too humid alerts
+      thermostatLambda.js  radiators / AC thresholds + too hot / too cold requests
       gardenLambda.js   G4 open below threshold, close when wet enough
-      garageLambda.js   garage PIR → open shutter, auto-close
+      garageLambda.js   garage PIR → raise the blinds, auto-lower
+  net/
+    protocol.js         simulator ↔ dashboard message types
+    host.js             simulator side: forwards events, runs actions, streams the CCTV
   scene/                Three.js (only READS the state)
-    index.js            builds the parts, render loop, scene API
+    index.js            builds the parts, render loop, scene API (captureCctv…)
     setup.js            renderer, camera, controls, lights
     builders.js         mesh helpers + clickable registry
-    layout.js           shared 3D positions
+    layout.js           shared 3D positions (sensors, radiators, AC, CCTV…)
     house.js garage.js garden.js people.js
-    effects.js          season & day/night sky, water, rain/snow, Wi-Fi rings, alarm beacon
+    climate.js          radiators, AC unit, warm / cold air
+    cctv.js             CCTV camera on its pole + frame capture
+    tvDashboard.js      live dashboard canvas on the living-room TV
+    effects.js          day/night sky, water, rain, Wi-Fi rings, alarm beacon
     labels.js           floating sensor read-outs
     interaction.js      hover / click picking
+    keyboardNav.js      arrow-key / WASD camera navigation
     cameras.js          camera presets
-  ui/
+  ui/                   simulator page UI (+ modules shared with the dashboard)
     index.js            UI entry point
-    panels.js           side panels (render only)
+    panels.js           quick-control panels (render only)
     controls.js         button → action wiring
-    charts.js           Grafana-like charts from Timestream
-    consoles.js         MQTT + CloudWatch log tabs with filter
-    notifications.js    toasts, security event log, data-path flashes
-    debugPanel.js       🐞 debug drawer
+    soilControl.js      soil-moisture control opened from the 3D garden
+    describe.js         status texts shared by both pages
+    charts.js           time-window Grafana-like charts from Timestream (dashboard)
+    consoles.js         MQTT + CloudWatch log tabs with filter (dashboard)
+    notifications.js    toasts, event log, data-path flashes
+    debugPanel.js       🐞 debug drawer (sample telemetry presets)
     dom.js              DOM helpers
+  dashboard/
+    main.js             dashboard bootstrap
+    link.js             connection to the simulator; local mirrors of shadow / Timestream / DynamoDB
+    stats.js            min / avg / max, duty cycles, counts over a time window
+    view.js             KPI tiles, tables, control values
+    controls.js         dashboard controls → simulator actions
+    cctv.js             camera IP settings + "Check camera" viewer
+tools/serve.py          local web server (big listen backlog, no cache)
 legacy/                 the earlier single-file versions (2D and 3D)
 ```
 
@@ -147,18 +266,21 @@ legacy/                 the earlier single-file versions (2D and 3D)
 | Tool | How |
 |---|---|
 | **🐞 Debug panel** | Header button or the <kbd>`</kbd> key. Live state, Lambda memory, MQTT subscriptions, IoT rules, storage sizes. |
+| **Send telemetry** | Debug panel → *Publish an MQTT message*: pick a sample (comfortable / hot & humid / cold / chilly → radiators / warm → AC, LDR…) or type any topic and JSON. |
 | **Step mode** | In the debug panel, **⏭ Step 1 s** pauses and advances exactly one simulated second. |
-| **Inject a message** | Debug panel → *Publish an MQTT message*, e.g. topic `home/garden/valve/cmd`, payload `{"valve":"open"}`. |
-| **MQTT / CloudWatch tabs** | Under the charts. Filter box matches topics, Lambda names, payload text. CloudWatch shows each Lambda decision. |
-| **Console logs** | Add `?debug=mqtt,lambda` to the URL, or `app.setDebug('*')` in the F12 console. Namespaces: `mqtt`, `rule`, `lambda:<Name>`, `device:<node>`, `scene:click`, `bus`. |
-| **Console handle** | Type `app` in the F12 console: `app.state`, `app.actions.toggleDoor()`, `app.iot.publish(...)`, `app.lambdas.GardenIrrigation.memory`, `app.storage.timestream.series('moisture')`, `app.step()`. |
+| **MQTT / CloudWatch tabs** | On the dashboard. Filter box matches topics, Lambda names, payload text. CloudWatch shows each Lambda decision (e.g. `Thermostat: reading 16 °C → {"mode":"heat"}`). |
+| **Console logs** | Add `?debug=mqtt,lambda` to the URL, or `app.setDebug('*')` in the F12 console. Namespaces: `mqtt`, `rule`, `lambda:<Name>`, `device:<node>`, `net:host`, `net:dashboard`, `scene:click`, `bus`. |
+| **Console handle** | Simulator: `app.state`, `app.actions.tooCold()`, `app.iot.publish('home/env/telemetry', {temperature: 16})`, `app.lambdas.Thermostat.memory`, `app.storage.timestream.series('heating')`, `app.scene.captureCctv()`, `app.step()`. Dashboard: `dashboard.link` (online, host, counts). |
 | **Isolated errors** | A crash in one bus handler, MQTT subscriber or Lambda is logged with its name and does not stop the others. A missing HTML id throws `#id not found in index.html`. |
 
 ### Where to look
 
-- Button does nothing → `ui/controls.js` (wiring) then `actions.js`.
+- Button does nothing → `ui/controls.js` / `dashboard/controls.js` (wiring) then `actions.js`.
+- Dashboard says "Simulator offline" → the 3D simulator tab is closed or on another site/port; both pages must come from the same address.
 - Device does not react to a command → `devices/<node>.js` `init()` subscription, check the topic in `config.js`.
-- Message published but no effect → `cloud/iotRules.js`, then the CloudWatch tab.
-- Chart empty → the `Store…` rules in `iotRules.js` (charts only read Timestream).
+- Message published but no effect → `cloud/iotRules.js` (also look for a "no valid numeric fields" warning), then the CloudWatch tab.
+- Radiators / AC do not switch → CloudWatch `Thermostat`: no DHT11 reading yet, Manual mode, or a too hot / too cold request still active.
+- Panel shows "—" / chart says "No data yet" → no telemetry received on that topic yet; publish one from the debug panel.
+- Camera shows "no connection" → wrong IP / port / path, camera on another network, or an https page with an http camera.
 - Something looks wrong in 3D but the panels are right → `scene/<part>.js` `update()`.
-- Tuning (thresholds, periods, season climate) → `config.js`.
+- Tuning (thresholds, periods, soil model, LDR model, pins) → `config.js`.

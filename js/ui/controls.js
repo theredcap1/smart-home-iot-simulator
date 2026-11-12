@@ -12,29 +12,19 @@ const CLICK = {
   enterBtn: actions.personEnter,
   leaveBtn: actions.personLeave,
   lightBtn: actions.toggleLight,
-  valveBtn: actions.toggleValve,
+  tooHotBtn: actions.tooHot,
+  tooColdBtn: actions.tooCold,
   rainBtn: actions.rain,
-  autoShutBtn: actions.toggleAutoShutter,
-  shutBtn: actions.toggleShutter,
+  blindsBtn: actions.toggleBlinds,
   visitBtn: actions.visitorArrives,
   pause: actions.togglePause,
 };
 
-const SLIDERS = {
-  thrHi: actions.setTempHigh,
-  thrLo: actions.setTempLow,
-  thrHum: actions.setHumidityHigh,
-  thrM: actions.setMoistureThreshold,
-};
-
 export function bindControls(scene) {
   for (const [id, fn] of Object.entries(CLICK)) $(id).addEventListener('click', () => fn());
-  for (const [id, fn] of Object.entries(SLIDERS)) $(id).addEventListener('input', e => fn(+e.target.value));
 
   bindSegment('daynight', v => actions.setNight(v === 'night'));
-  bindSegment('season', v => actions.setSeason(v));
   bindSegment('speed', v => actions.setSpeed(+v));
-  bindSegment('gardenMode', v => actions.setGardenAuto(v === 'auto'));
 
   if (!scene) return;   // 3D failed to load: panels still work
 

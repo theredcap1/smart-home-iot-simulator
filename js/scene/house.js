@@ -1,7 +1,7 @@
 // ============================================================================
 // The house and the living room (x -4..6, z -4..4): walls, glass front,
 // roof, door + sensor, window + sensor, furniture, ceiling light,
-// DHT22, PIR, Wi-Fi AP + ESP32.
+// DHT11, PIR, Wi-Fi AP + ESP32. Radiators + AC: climate.js.
 // ============================================================================
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, pirCone, clickable } from './builders.js';
@@ -97,7 +97,7 @@ export function createHouse(scene) {
   box(house, 1.4, 0.08, 0.7, 0x8d6e63, 0.5, 0.6, 0.6);                     // coffee table
   for (const [x, z] of [[-0.1, 0.35], [1.1, 0.35], [-0.1, 0.85], [1.1, 0.85]]) box(house, 0.06, 0.4, 0.06, 0x5d4037, x, 0.4, z);
   box(house, 2.4, 0.5, 0.45, 0x5d4037, -1.6, 0.45, -3.6);                 // TV cabinet
-  box(house, 1.9, 1.05, 0.06, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 }), -1.6, 1.5, -3.85);
+  box(house, 1.9, 1.05, 0.06, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 }), -1.6, 1.5, -3.85); // TV bezel (screen: tvDashboard.js)
   box(house, 0.7, 1.9, 0.5, 0x8d6e63, 5.4, 1.15, 2.8);                    // shelf
   for (let i = 0; i < 3; i++) box(house, 0.6, 0.05, 0.45, 0x6d4c41, 5.4, 0.6 + i * 0.6, 2.8);
   cyl(house, 0.22, 0.18, 0.4, 0xe0e0e0, -3.4, 0.4, 3.4);
@@ -117,9 +117,19 @@ export function createHouse(scene) {
   lamp.shadow.mapSize.set(512, 512);
   house.add(lamp);
 
-  // ---- DHT22, PIR ----
-  box(house, 0.04, 0.22, 0.16, 0xffffff, 5.88, 1.6, -1);                  // DHT22
-  sphere(house, 0.09, 0xffffff, ...LAYOUT.roomPir);
+  // ---- DHT11 temperature / humidity sensor ----
+  box(house, 0.04, 0.22, 0.16, 0xffffff, 5.88, 1.6, -1);
+
+  // ---- LDR light sensor on the ceiling (under the beam, facing down) ----
+  const [lx, ly, lz] = LAYOUT.ldr;
+  cyl(house, 0.1, 0.1, 0.05, 0xf5f5f5, lx, ly - 0.02, lz);                // housing
+  const ldrCell = cyl(house, 0.04, 0.04, 0.012, 0xc62828, lx, ly - 0.05, lz); // photoresistor window
+  ldrCell.material.emissive = new THREE.Color(0x3a0000);
+
+  // ---- living-room PIR, wall-mounted beside the front door ----
+  const [px, py, pz] = LAYOUT.roomPir;
+  box(house, 0.03, 0.16, 0.16, 0xeceff1, px - 0.03, py, pz);              // mounting plate
+  sphere(house, 0.07, 0xffffff, px + 0.02, py - 0.02, pz);                 // Fresnel dome
   const roomCone = pirCone(scene, LAYOUT.roomPir, LAYOUT.roomPirTarget, 3.4);
 
   // ---- Wi-Fi access point + ESP32 board ----

@@ -1,24 +1,24 @@
 // ============================================================================
 // Garden (x -17..-4.5): soil bed whose colour follows moisture, plants that
 // droop when dry, tree, fence, pipe, sprinkler, solenoid valve, soil probe.
-// The lawn, tree and flowers change with the season (snow in winter).
+// Soil colour and plant droop follow the LAST soil reading received over MQTT;
+// with no reading yet the soil keeps a neutral colour. Clicking the soil bed or
+// the probe opens the soil-moisture control (the soil itself is simulated).
 // ============================================================================
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, clickable } from './builders.js';
 import { LAYOUT } from './layout.js';
-import { state } from '../core/state.js';
+import { state, hasValue } from '../core/state.js';
 import { actions } from '../actions.js';
-import { SEASONS } from '../config.js';
 
-const DRY = new THREE.Color(0xb48c64), WET = new THREE.Color(0x3e2a1c), FROST = new THREE.Color(0xe6edf2);
+const DRY = new THREE.Color(0xb48c64), WET = new THREE.Color(0x3e2a1c), NO_DATA = new THREE.Color(0x8d6e63);
 const FLOWERS = [0xec407a, 0xffca28, 0xab47bc, 0xff7043, 0xffffff, 0x42a5f5];
 
 export function createGarden(scene) {
   const garden = new THREE.Group();
   scene.add(garden);
 
-  const groundMat = mat(SEASONS[state.season].look.ground);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 90), groundMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 90), mat(0x5fa84a));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -26,7 +26,7 @@ export function createGarden(scene) {
 
   // soil bed + border
   const soil = mat(0x8d6e63);
-  box(garden, 8, 0.25, 6, soil, -10.5, 0.12, 0.5);
+  clickable(box(garden, 8, 0.25, 6, soil, -10.5, 0.12, 0.5), 'Garden soil — set moisture', actions.openSoilControl);
   box(garden, 8.3, 0.3, 0.15, 0x9e9e9e, -10.5, 0.15, 3.55);
   box(garden, 8.3, 0.3, 0.15, 0x9e9e9e, -10.5, 0.15, -2.55);
   box(garden, 0.15, 0.3, 6.2, 0x9e9e9e, -14.6, 0.15, 0.5);
@@ -41,17 +41,16 @@ export function createGarden(scene) {
     garden.add(p);
     cyl(p, 0.03, 0.04, 0.7, 0x2e7d32, 0, 0.35, 0, 6);
     sphere(p, 0.22, 0x43a047, 0, 0.3, 0).scale.set(1.3, 0.5, 1.3);
-    p.userData.flower = sphere(p, 0.14, FLOWERS[(i + j) % FLOWERS.length], 0, 0.75, 0);
+    sphere(p, 0.14, FLOWERS[(i + j) % FLOWERS.length], 0, 0.75, 0);
     p.userData.phase = Math.random() * 6;
     plants.push(p);
   }
 
   // tree
   cyl(garden, 0.25, 0.35, 3, 0x6d4c41, -15, 1.5, -4.5);
-  const foliage = mat(SEASONS[state.season].look.foliage);
-  sphere(garden, 1.6, foliage, -15, 3.8, -4.5);
-  sphere(garden, 1.1, foliage, -14, 3.2, -3.8);
-  sphere(garden, 1.1, foliage, -16, 3.3, -3.8);
+  sphere(garden, 1.6, 0x388e3c, -15, 3.8, -4.5);
+  sphere(garden, 1.1, 0x43a047, -14, 3.2, -3.8);
+  sphere(garden, 1.1, 0x2e7d32, -16, 3.3, -3.8);
 
   // fence
   const wood = mat(0xd7b98e);
@@ -79,25 +78,18 @@ export function createGarden(scene) {
   sphere(valve, 0.06, valveLed, 0, 0.1, 0.22);
 
   // soil moisture probe
-  box(garden, 0.08, 0.6, 0.03, 0xffb300, -8.2, 0.35, 2.6);
-  box(garden, 0.3, 0.18, 0.1, 0x263238, -8.2, 0.72, 2.6);
+  clickable(box(garden, 0.08, 0.6, 0.03, 0xffb300, -8.2, 0.35, 2.6), 'Soil moisture probe', actions.openSoilControl);
+  clickable(box(garden, 0.3, 0.18, 0.1, 0x263238, -8.2, 0.72, 2.6), 'Soil moisture probe', actions.openSoilControl);
 
-  let frost = state.season === 'winter' ? 1 : 0;
-
-  function update({ now, realDt }) {
-    const look = SEASONS[state.season].look;
-    const k = Math.min(1, realDt * 1.5);                  // smooth season transition
-    groundMat.color.lerp(new THREE.Color(look.ground), k);
-    foliage.color.lerp(new THREE.Color(look.foliage), k);
-    frost += ((look.snow ? 1 : 0) - frost) * k;
-
-    soil.color.copy(DRY).lerp(WET, state.garden.moisture / 100).lerp(FROST, frost * 0.55);
+  function update({ now }) {
+    const m = state.garden.moisture;
+    const known = hasValue(m);
+    if (known) soil.color.copy(DRY).lerp(WET, m / 100); else soil.color.copy(NO_DATA);
     setLed(valveLed, state.garden.valve ? 0x00e676 : 0xb71c1c);
-    const droop = state.garden.moisture < 25 ? (25 - state.garden.moisture) / 25 : 0;
+    const droop = known && m < 25 ? (25 - m) / 25 : 0;
     plants.forEach((p, i) => {
       p.rotation.z = droop * 0.9 * (i % 2 ? 1 : -1) + Math.sin(now / 900 + p.userData.phase) * 0.04;
-      p.scale.setScalar((1 - droop * 0.25) * (1 - frost * 0.35));
-      p.userData.flower.visible = look.flowers;
+      p.scale.setScalar(1 - droop * 0.25);
     });
   }
 
