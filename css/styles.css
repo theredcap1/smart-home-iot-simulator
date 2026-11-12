@@ -18,10 +18,18 @@ header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify
 header h1 { font-size: 18px; margin: 0; }
 header h1 small { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 8px; }
 .hgroup { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; padding: 14px 16px; }
+/* The 3D view dominates: it fills the window height and the side panels are a
+   narrow, compact column that scrolls next to it. */
+:root { --view-h: clamp(460px, calc(100vh - 92px), 1000px); --side-w: 320px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); gap: 12px; padding: 12px 16px; }
+@media (min-width: 1700px) { :root { --side-w: 350px; } }
 .bottom { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; padding: 0 16px 14px; }
 .lower { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; padding: 0 16px 20px; }
-@media (max-width: 1100px) { main, .bottom, .lower { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) {
+  main, .bottom, .lower { grid-template-columns: 1fr; }
+  :root { --view-h: clamp(380px, 65vh, 700px); }
+  .side { max-height: none; overflow: visible; padding-right: 0; }
+}
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 
 /* 3. controls */
@@ -41,7 +49,7 @@ input[type=range] { width: 150px; accent-color: var(--accent); }
 input, select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
 
 /* 4. 3D view */
-#view { position: relative; padding: 0; overflow: hidden; height: min(72vh, 720px); min-height: 420px; }
+#view { position: relative; padding: 0; overflow: hidden; height: var(--view-h); }
 #view canvas { display: block; }
 #labels { position: absolute; inset: 0; pointer-events: none; }
 .lbl3d { background: #0d1117d9; color: #e6edf3; font: 600 11px/1.2 system-ui, sans-serif; padding: 3px 7px; border-radius: 6px; border: 1px solid #2a3340; white-space: nowrap; }
@@ -60,7 +68,13 @@ input, select { font: inherit; color: var(--text); background: var(--panel2); bo
 #loadErr { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 20px; color: var(--muted); background: var(--panel); z-index: 6; }
 
 /* 5. panels */
-.side { display: flex; flex-direction: column; gap: 12px; }
+.side { display: flex; flex-direction: column; gap: 10px; max-height: var(--view-h); overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
+.side .card { padding: 10px; }
+.side .card h2 { font-size: 13px; margin-bottom: 6px; }
+.side button { padding: 5px 8px; font-size: 12.5px; }
+.side .row { margin: 4px 0; }
+.side .stat .v { font-size: 15px; }
+.side input[type=range] { width: 120px; }
 .card h2 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
 .card h2 .tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); }
 .card h2 .bar { width: 4px; height: 16px; border-radius: 2px; }
