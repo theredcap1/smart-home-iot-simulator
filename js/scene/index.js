@@ -13,21 +13,24 @@ import { createLabels } from './labels.js';
 import { createCameraRig, CAMERA_PRESETS } from './cameras.js';
 import { setupInteraction } from './interaction.js';
 import { createKeyboardNav } from './keyboardNav.js';
+import { createTvDashboard } from './tvDashboard.js';
 import { state } from '../core/state.js';
 
 export function initScene({ viewEl, labelsEl, tipEl }) {
   const stage = createStage(viewEl, labelsEl);
   const house = createHouse(stage.scene);
   const garage = createGarage(stage.scene);
+  const tv = createTvDashboard(stage.scene);
+  const labels = createLabels(stage.scene, labelsEl);
   const parts = [
     house,
     garage,
     createGarden(stage.scene),
     createPeople(stage.scene),
     createEffects(stage),
-    createLabels(stage.scene, labelsEl),
+    tv,
+    labels,
   ];
-  const labels = parts[parts.length - 1];
   const rig = createCameraRig(stage);
   const interaction = setupInteraction(stage, viewEl, tipEl);
   const keyboard = createKeyboardNav(stage, { onStart: () => rig.cancel() });
@@ -60,6 +63,7 @@ export function initScene({ viewEl, labelsEl, tipEl }) {
     setLabels: on => labels.setVisible(on),
     setAutoRotate(on) { stage.controls.autoRotate = on; },
     pick: interaction.pick,
+    tvCanvas: tv.canvas,      // the TV's dashboard canvas (debug: app.scene.tvCanvas.toDataURL())
     stats: () => ({ frames, objects: stage.scene.children.length, drawCalls: stage.renderer.info.render.calls }),
   };
   return api;

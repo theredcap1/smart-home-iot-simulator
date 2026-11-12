@@ -97,7 +97,7 @@ export function createHouse(scene) {
   box(house, 1.4, 0.08, 0.7, 0x8d6e63, 0.5, 0.6, 0.6);                     // coffee table
   for (const [x, z] of [[-0.1, 0.35], [1.1, 0.35], [-0.1, 0.85], [1.1, 0.85]]) box(house, 0.06, 0.4, 0.06, 0x5d4037, x, 0.4, z);
   box(house, 2.4, 0.5, 0.45, 0x5d4037, -1.6, 0.45, -3.6);                 // TV cabinet
-  box(house, 1.9, 1.05, 0.06, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 }), -1.6, 1.5, -3.85);
+  box(house, 1.9, 1.05, 0.06, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 }), -1.6, 1.5, -3.85); // TV bezel (screen: tvDashboard.js)
   box(house, 0.7, 1.9, 0.5, 0x8d6e63, 5.4, 1.15, 2.8);                    // shelf
   for (let i = 0; i < 3; i++) box(house, 0.6, 0.05, 0.45, 0x6d4c41, 5.4, 0.6 + i * 0.6, 2.8);
   cyl(house, 0.22, 0.18, 0.4, 0xe0e0e0, -3.4, 0.4, 3.4);
