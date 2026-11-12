@@ -38,6 +38,10 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); gap: 
 button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; transition: .15s; }
 button:hover { border-color: var(--accent); }
 button:disabled { opacity: .5; cursor: not-allowed; }
+a.btn { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; text-decoration: none; transition: .15s; }
+a.btn:hover { border-color: var(--accent); }
+a.btn.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
+a.btn.primary:hover { background: #388bfd; }
 button.on { background: #1f6feb33; border-color: var(--accent); color: #cfe6ff; }
 button.danger { border-color: #f8514966; }
 button.danger:hover { background: #f8514922; }

@@ -7,21 +7,7 @@ import { fmtTime } from '../core/format.js';
 import { $, setText, setPill, setOn } from './dom.js';
 import { nextGardenRunIn } from '../cloud/scheduler.js';
 import { TOPICS } from '../config.js';
-
-/** "🔥 HEATING · too cold 95 s" / "❄ COOLING · thermostat" / "OFF". */
-export function hvacText(s) {
-  const { mode, override, source } = s.hvac;
-  const name = mode === 'heat' ? '🔥 HEATING' : mode === 'cool' ? '❄ COOLING' : 'OFF';
-  if (override) return `${name} · ${override.reason.replace('_', ' ')} ${Math.max(0, override.until - s.t)} s`;
-  return mode === 'off' ? (s.settings.thermostatAuto ? 'OFF · auto' : 'OFF · manual') : `${name} · ${source.replace('_', ' ')}`;
-}
-
-/** "RAISING… 40 %" / "OPEN" / "CLOSED" / "45 % open". */
-export function blindsText(g) {
-  const p = Math.round(g.blinds * 100);
-  if (Math.abs(g.blinds - g.target) > 0.01) return `${g.target > g.blinds ? 'RAISING' : 'LOWERING'}… ${p} %`;
-  return p >= 100 ? 'OPEN' : p <= 0 ? 'CLOSED' : `${p} % open`;
-}
+import { hvacText, blindsText } from './describe.js';
 
 /** "12 s ago" from a sim time, or "—" if never received. */
 const age = t => (t === null ? '—' : `${Math.max(0, state.t - t)} s ago`);

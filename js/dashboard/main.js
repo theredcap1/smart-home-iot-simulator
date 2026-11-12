@@ -1,0 +1,70 @@
+// ============================================================================
+// Dashboard page bootstrap (dashboard.html).
+// The dashboard is a remote client of the simulator, like Grafana + a phone
+// app would be: it mirrors the cloud data over the link (link.js), shows
+// detailed statistics, and sends every command back as a simulator action.
+// ============================================================================
+import { bus } from '../core/bus.js';
+import { state } from '../core/state.js';
+import { $, bindSegment } from '../ui/dom.js';
+import { drawCharts } from '../ui/charts.js';
+import { initConsoles, clearConsoles } from '../ui/consoles.js';
+import { initNotifications, clearSecurityLog } from '../ui/notifications.js';
+import { link, connectLink } from './link.js';
+import { renderDashboard } from './view.js';
+import { bindDashboardControls } from './controls.js';
+import { initCctv } from './cctv.js';
+import { firstTime } from './stats.js';
+
+const RANGE_KEY = 'smart-home:dashboard-range';
+let windowS = 300;
+try { const saved = localStorage.getItem(RANGE_KEY); if (saved) windowS = saved === 'all' ? 'all' : +saved || 300; } catch { /* ignore */ }
+
+const rangeLabel = () => (windowS === 'all' ? 'since start' : windowS >= 120 ? `last ${windowS / 60} min` : `last ${windowS} s`);
+
+function render() {
+  const first = firstTime();
+  renderDashboard(windowS, first);
+  // "All" spans from the first stored reading to now
+  drawCharts(windowS === 'all' ? Math.max(60, state.t - first) : windowS);
+  $('rangeTag').textContent = rangeLabel();
+  $('rangeTag2').textContent = rangeLabel();
+}
+
+function showStatus(online) {
+  document.body.classList.toggle('offline', !online);
+  $('offline').hidden = online;
+  $('linkDot').className = 'dot' + (online ? '' : ' off');
+  $('linkText').textContent = online ? 'Simulator connected' : 'Simulator offline';
+}
+
+initConsoles();
+initNotifications();
+bindDashboardControls();
+initCctv();
+
+$('range').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(windowS)));
+bindSegment('range', v => {
+  windowS = v === 'all' ? 'all' : +v;
+  try { localStorage.setItem(RANGE_KEY, String(windowS)); } catch { /* ignore */ }
+  render();
+});
+
+bus.on('link:reset', () => { clearConsoles(); clearSecurityLog(); });
+bus.on('link:status', showStatus);
+$('linkDot').className = 'dot wait';                 // "Connecting…" until the first answer
+setTimeout(() => { if (!link.online) showStatus(false); }, 2500);
+
+// redraw at most ~4×/s (snapshots arrive every 500 ms and on every change)
+let queued = false;
+bus.on('state:changed', () => {
+  if (queued) return;
+  queued = true;
+  setTimeout(() => { queued = false; render(); }, 250);
+});
+window.addEventListener('resize', render);
+connectLink();
+render();
+
+window.dashboard = { link, render };
+console.info('%cSmart Home dashboard — waiting for the simulator tab (index.html)', 'color:#4fa3ff');

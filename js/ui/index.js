@@ -1,7 +1,10 @@
 // UI entry point: everything outside the 3D canvas.
 import { bus } from '../core/bus.js';
 import { renderPanels } from './panels.js';
-import { drawCharts } from './charts.js';
+import { drawCharts as drawAll } from './charts.js';
+import { SIM } from '../config.js';
+
+const drawCharts = () => drawAll(SIM.CHART_WINDOW_S);
 import { initConsoles, clearConsoles } from './consoles.js';
 import { initNotifications, clearSecurityLog } from './notifications.js';
 import { initDebugPanel } from './debugPanel.js';
