@@ -13,9 +13,21 @@ import { RULES } from '../cloud/iotRules.js';
 import { SCHEDULES } from '../cloud/scheduler.js';
 import { registry as lambdas } from '../cloud/lambdas/runtime.js';
 import { timestream, s3 } from '../cloud/storage.js';
+import { TOPICS } from '../config.js';
 import { $ } from './dom.js';
 
 let open = false;
+
+// Sample messages for the "Publish" form. Climate values only change through
+// messages like these (or a real sensor publishing the same topics).
+const PRESETS = [
+  { name: '🌡 Comfortable room (23 °C, 50 %)', topic: TOPICS.ENV, payload: { temperature: 23, humidity: 50 }, from: 'device' },
+  { name: '🥵 Hot & humid (33 °C, 82 %)', topic: TOPICS.ENV, payload: { temperature: 33, humidity: 82 }, from: 'device' },
+  { name: '🥶 Cold room (11 °C, 35 %)', topic: TOPICS.ENV, payload: { temperature: 11, humidity: 35 }, from: 'device' },
+  { name: '🌱 Dry soil (18 %)', topic: TOPICS.SOIL, payload: { moisture: 18 }, from: 'device' },
+  { name: '🌱 Wet soil (72 %)', topic: TOPICS.SOIL, payload: { moisture: 72 }, from: 'device' },
+  { name: '🚰 Command: open valve', topic: TOPICS.VALVE_CMD, payload: { valve: 'open' }, from: 'cloud' },
+];
 
 function render() {
   if (!open) return;
@@ -48,6 +60,16 @@ export function initDebugPanel() {
   $('dbgStep').addEventListener('click', () => {
     if (!state.paused) { state.paused = true; bus.emit('state:changed'); }
     step();
+  });
+
+  const preset = $('dbgPreset');
+  PRESETS.forEach((p, i) => preset.add(new Option(p.name, String(i))));
+  preset.addEventListener('change', () => {
+    const p = PRESETS[+preset.value];
+    if (!p) return;
+    $('dbgTopic').value = p.topic;
+    $('dbgPayload').value = JSON.stringify(p.payload);
+    $('dbgFrom').value = p.from;
   });
 
   $('dbgPublish').addEventListener('click', () => {

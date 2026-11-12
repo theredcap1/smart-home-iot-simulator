@@ -20,7 +20,6 @@
   <div class="hgroup">
     <span class="chip"><span class="dot"></span>MQTT/TLS connected</span>
     <span class="chip" id="clock">Sim time 00:00</span>
-    <div class="seg" id="season"><button data-v="winter">❄ Winter</button><button data-v="summer" class="on">☀ Summer</button></div>
     <div class="seg" id="daynight"><button data-v="day" class="on">☀ Day</button><button data-v="night">☾ Night</button></div>
     <div class="seg" id="speed"><button data-v="1" class="on">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div>
     <button id="pause">⏸ Pause</button>
@@ -66,11 +65,11 @@
     <div class="card">
       <h2><span class="bar" style="background:var(--env)"></span>Environmental Monitoring <span class="tag">GROUP 3</span></h2>
       <div class="stats">
-        <div class="stat"><div class="lbl">Indoor temp</div><div class="v" id="tV">27.0 °C</div></div>
-        <div class="stat"><div class="lbl">Humidity</div><div class="v" id="hV">60 %</div></div>
-        <div class="stat"><div class="lbl">Outside</div><div class="v" id="outV">38 °C</div></div>
+        <div class="stat"><div class="lbl">Indoor temp</div><div class="v" id="tV">—</div></div>
+        <div class="stat"><div class="lbl">Humidity</div><div class="v" id="hV">—</div></div>
+        <div class="stat"><div class="lbl">Last reading</div><div class="v small" id="envAge">—</div></div>
       </div>
-      <div class="row"><span class="lbl">Season</span><span class="state" id="seasonState">☀ Summer</span></div>
+      <div class="sub">Values come from DHT22 telemetry on <code>home/env/telemetry</code> (🐞 Debug → Publish).</div>
       <div class="row"><span class="lbl">Too hot above <b id="thrHiV">30</b> °C</span><input id="thrHi" type="range" min="22" max="40" value="30"></div>
       <div class="row"><span class="lbl">Too cold below <b id="thrLoV">15</b> °C</span><input id="thrLo" type="range" min="5" max="21" value="15"></div>
       <div class="row"><span class="lbl">Too humid above <b id="thrHumV">70</b> %</span><input id="thrHum" type="range" min="40" max="95" value="70"></div>
@@ -79,12 +78,13 @@
 
     <div class="card">
       <h2><span class="bar" style="background:var(--water)"></span>Smart Garden <span class="tag">GROUP 4</span></h2>
-      <div class="row"><span class="lbl">Soil moisture</span><span class="big" id="mV">55 %</span></div>
-      <div class="row"><div class="meter"><div id="mBar" style="width:55%"></div></div></div>
+      <div class="row"><span class="lbl">Soil moisture</span><span class="big" id="mV">—</span></div>
+      <div class="row"><div class="meter"><div id="mBar" style="width:0%"></div></div></div>
+      <div class="sub" id="soilAge">no data yet</div>
       <div class="row"><span class="lbl">Solenoid valve</span><span class="state" id="valveState">CLOSED</span></div>
       <div class="row"><span class="lbl">Mode</span><div class="seg" id="gardenMode"><button data-v="auto" class="on">Auto (Lambda)</button><button data-v="manual">Manual</button></div></div>
       <div class="row"><span class="lbl">Open below <b id="thrMV">30</b> %, close at <b id="stopMV">60</b> %</span><input id="thrM" type="range" min="10" max="50" value="30"></div>
-      <div class="row"><span class="lbl">Manual / weather</span><span class="btns"><button id="valveBtn">🚰 Open valve</button><button id="rainBtn">🌧 Rain</button></span></div>
+      <div class="row"><span class="lbl">Manual / visual rain</span><span class="btns"><button id="valveBtn">🚰 Open valve</button><button id="rainBtn" title="Visual effect only: does not change sensor values">🌧 Rain</button></span></div>
       <div class="row"><span class="lbl" id="lambdaNext">Lambda check every 10 s (≈ 1 h)</span></div>
     </div>
 
@@ -157,11 +157,14 @@
   </div>
   <details open><summary>State (device shadow)</summary><pre id="dbgState"></pre></details>
   <details open><summary>Lambda memory</summary><pre id="dbgLambdas"></pre></details>
-  <details><summary>Publish an MQTT message</summary>
+  <details open><summary>Publish an MQTT message</summary>
     <div class="dbg-form">
-      <input id="dbgTopic" value="home/room/light/cmd">
-      <input id="dbgPayload" value='{"light":"on"}'>
-      <select id="dbgFrom"><option value="cloud">↓ as cloud command</option><option value="device">↑ as device</option></select>
+      <select id="dbgPreset" title="Fill the form with a sample message">
+        <option value="">— sample messages —</option>
+      </select>
+      <input id="dbgTopic" value="home/env/telemetry">
+      <input id="dbgPayload" value='{"temperature":24.5,"humidity":55}'>
+      <select id="dbgFrom"><option value="device">↑ as device (telemetry)</option><option value="cloud">↓ as cloud command</option></select>
       <button id="dbgPublish">Publish</button>
       <div id="dbgPubErr" class="err"></div>
     </div>

@@ -1,4 +1,5 @@
-// Group 3 — comfort alerts (SNS) on each DHT22 reading:
+// Group 3 — comfort alerts (SNS) on each DHT22 reading received over MQTT
+// (a message may carry only temperature or only humidity):
 //   too hot      temperature > tempHighC        (summer)
 //   too cold     temperature < tempLowC         (winter)
 //   too humid    humidity    > humidityHighPct  (summer)
@@ -6,7 +7,7 @@
 // (with a small margin so a value hovering around the limit does not spam).
 import { defineLambda } from './runtime.js';
 import { sns } from '../storage.js';
-import { state } from '../../core/state.js';
+import { state, hasValue } from '../../core/state.js';
 import { TOPICS } from '../../config.js';
 
 const ALERTS = [
@@ -24,6 +25,7 @@ export const environmentLambda = defineLambda('EnvironmentAlerts', {
 
     for (const a of ALERTS) {
       const value = a.value(event), limit = a.limit(state.settings);
+      if (!hasValue(value)) continue;                 // field missing from this message
       if (a.breached(value, limit) && !alerted[a.key]) {
         alerted[a.key] = true;
         const text = `${value} ${a.unit} (limit ${limit} ${a.unit})`;

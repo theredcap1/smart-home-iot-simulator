@@ -32,7 +32,6 @@ export function bindControls(scene) {
   for (const [id, fn] of Object.entries(SLIDERS)) $(id).addEventListener('input', e => fn(+e.target.value));
 
   bindSegment('daynight', v => actions.setNight(v === 'night'));
-  bindSegment('season', v => actions.setSeason(v));
   bindSegment('speed', v => actions.setSpeed(+v));
   bindSegment('gardenMode', v => actions.setGardenAuto(v === 'auto'));
 

@@ -2,12 +2,14 @@
 // Renders the side panels (one per project group) from the state.
 // Read-only: buttons are wired in controls.js.
 // ============================================================================
-import { state } from '../core/state.js';
+import { state, hasValue } from '../core/state.js';
 import { fmtTime } from '../core/format.js';
 import { $, setText, setPill, setOn } from './dom.js';
 import { nextGardenRunIn } from '../cloud/scheduler.js';
-import { outsideTemp } from '../devices/environmentNode.js';
-import { SEASONS } from '../config.js';
+import { TOPICS } from '../config.js';
+
+/** "12 s ago" from a sim time, or "—" if never received. */
+const age = t => (t === null ? '—' : `${Math.max(0, state.t - t)} s ago`);
 
 export function renderPanels() {
   const { security: sec, room, env, garden, garage, settings: cfg } = state;
@@ -30,25 +32,29 @@ export function renderPanels() {
   setText('lightBtn', '💡 Light ' + (room.light ? 'ON' : 'OFF'));
   setOn('lightBtn', room.light);
 
-  // ---- Group 3 ----
-  const hot = env.temp > cfg.tempHighC, cold = env.temp < cfg.tempLowC, humid = env.hum > cfg.humidityHighPct;
-  setText('tV', env.temp.toFixed(1) + ' °C');
+  // ---- Group 3 (values = last DHT22 telemetry, null until the first message) ----
+  const hasT = hasValue(env.temp), hasH = hasValue(env.hum);
+  const hot = hasT && env.temp > cfg.tempHighC, cold = hasT && env.temp < cfg.tempLowC;
+  const humid = hasH && env.hum > cfg.humidityHighPct;
+  setText('tV', hasT ? env.temp.toFixed(1) + ' °C' : '—');
   $('tV').style.color = hot ? 'var(--bad)' : cold ? 'var(--water)' : '';
-  setText('hV', Math.round(env.hum) + ' %');
+  setText('hV', hasH ? Math.round(env.hum) + ' %' : '—');
   $('hV').style.color = humid ? 'var(--warn)' : '';
-  setText('outV', outsideTemp() + ' °C');
+  setText('envAge', age(env.updatedAt));
   setText('thrHiV', String(cfg.tempHighC));
   setText('thrLoV', String(cfg.tempLowC));
   setText('thrHumV', String(cfg.humidityHighPct));
   const issues = [hot && 'Too hot', cold && 'Too cold', humid && 'Too humid'].filter(Boolean);
-  if (issues.length) setPill('envState', issues.join(' · '), hot ? 'r' : cold ? 'b' : 'y');
+  if (!hasT && !hasH) setPill('envState', 'No data yet', '');
+  else if (issues.length) setPill('envState', issues.join(' · '), hot ? 'r' : cold ? 'b' : 'y');
   else setPill('envState', 'Comfortable', 'g');
-  setText('seasonState', SEASONS[state.season].label);
 
-  // ---- Group 4 ----
-  setText('mV', Math.round(garden.moisture) + ' %');
-  $('mV').style.color = garden.moisture < cfg.moistureThreshold ? 'var(--warn)' : '';
-  $('mBar').style.width = garden.moisture + '%';
+  // ---- Group 4 (moisture = last soil telemetry) ----
+  const hasM = hasValue(garden.moisture);
+  setText('mV', hasM ? Math.round(garden.moisture) + ' %' : '—');
+  $('mV').style.color = hasM && garden.moisture < cfg.moistureThreshold ? 'var(--warn)' : '';
+  $('mBar').style.width = (hasM ? garden.moisture : 0) + '%';
+  setText('soilAge', hasM ? `last reading ${age(garden.updatedAt)}` : `no data yet — waiting for ${TOPICS.SOIL}`);
   setPill('valveState', garden.valve ? 'OPEN — watering' : 'CLOSED', garden.valve ? 'b' : '');
   setText('valveBtn', garden.valve ? '🚰 Close valve' : '🚰 Open valve');
   $('valveBtn').disabled = cfg.gardenAuto;
@@ -57,7 +63,7 @@ export function renderPanels() {
   setText('lambdaNext', cfg.gardenAuto
     ? `Lambda check in ${nextGardenRunIn(state.t)} s (1 h scaled to 10 s)`
     : 'Manual mode — Lambda skips its runs');
-  setOn('rainBtn', garden.rain > 0);
+  setOn('rainBtn', state.weather.rain > 0);
 
   // ---- Garage ----
   const moving = Math.abs(garage.shutter - garage.target) > 0.01;

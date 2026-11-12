@@ -17,8 +17,8 @@ import { state } from './core/state.js';
 import { bus } from './core/bus.js';
 import { startClock, step } from './core/clock.js';
 import { setDebug } from './core/logger.js';
-import { SIM } from './config.js';
 import { tickPeople, updatePeople, resident, visitor } from './world/people.js';
+import { tickWeather } from './world/weather.js';
 import { devices, initDevices, tickDevices, updateActuators } from './devices/index.js';
 import * as iot from './cloud/iotCore.js';
 import { installRules, RULES } from './cloud/iotRules.js';
@@ -39,7 +39,8 @@ initDevices();
 // 3. What happens every simulated second, in this order
 bus.on('tick', t => {
   tickPeople();          // visitor waiting / leaving
-  tickDevices(t);        // sensors read the world, publish telemetry → rules → Lambdas
+  tickWeather();         // visual rain countdown
+  tickDevices(t);        // world-watching sensors (PIRs…) publish → rules → Lambdas
   runSchedules(t);       // EventBridge-scheduled Lambdas
 });
 // ...and every ~30 ms
@@ -61,8 +62,8 @@ try {
 }
 bindControls(scene);
 
-// 6. Warm-up so the charts have data, then start the clock
-for (let i = 0; i < SIM.WARMUP_TICKS; i++) step();
+// 6. First render, then start the clock. No warm-up: sensor values only appear
+//    when telemetry arrives over MQTT (🐞 Debug → "Publish an MQTT message").
 resetLogs();
 iot.publish('$aws/things/esp32-home/shadow/update', { state: { reported: { online: true } } });
 startClock();

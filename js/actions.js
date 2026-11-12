@@ -8,8 +8,7 @@ import { bus } from './core/bus.js';
 import { setSpeed, setPaused } from './core/clock.js';
 import { devices } from './devices/index.js';
 import { environmentLambda } from './cloud/lambdas/environmentLambda.js';
-import { outsideTemp } from './devices/environmentNode.js';
-import { SEASONS } from './config.js';
+import { startRain } from './world/weather.js';
 import {
   residentInside, residentBusy, visitorBusy, sendResidentIn, sendResidentOut, sendVisitor,
 } from './world/people.js';
@@ -42,13 +41,7 @@ export const actions = {
   // ---- living-room light ----
   toggleLight: () => lightNode.setLight(!state.room.light),
 
-  // ---- Group 3: environment ----
-  setSeason(season) {
-    if (!SEASONS[season] || state.season === season) return;
-    state.season = season;
-    bus.emit('toast', { title: `Season: ${SEASONS[season].label}`, sub: `Outside ${outsideTemp()} °C — the room will follow slowly`, kind: 'info' });
-    changed();
-  },
+  // ---- Group 3: environment (alert limits; the values themselves come over MQTT) ----
   setTempHigh(c) { state.settings.tempHighC = c; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
   setTempLow(c) { state.settings.tempLowC = c; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
   setHumidityHigh(pct) { state.settings.humidityHighPct = pct; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
@@ -63,7 +56,7 @@ export const actions = {
   },
   setGardenAuto(auto) { state.settings.gardenAuto = auto; changed(); },
   setMoistureThreshold(pct) { state.settings.moistureThreshold = pct; changed(); },
-  rain: () => gardenNode.startRain(15),
+  rain: () => startRain(15),   // visual only
 
   // ---- Garage ----
   toggleShutter: () => garageNode.setShutter(state.garage.target === 0),
