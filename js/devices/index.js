@@ -1,14 +1,15 @@
 // Device layer entry point: one object per simulated ESP32 node (Wokwi).
-// The climate sensors (DHT11, soil probe) are NOT simulated here: their
-// telemetry arrives over MQTT from the real devices (or the 🐞 debug console).
+// The DHT11 is NOT simulated: its telemetry arrives over MQTT from the real
+// device (or the 🐞 debug console). The soil probe reads the simulated soil.
 import { securityNode } from './securityNode.js';
 import { lightNode } from './lightNode.js';
 import { ldrNode } from './ldrNode.js';
 import { gardenNode } from './gardenNode.js';
 import { garageNode } from './garageNode.js';
 import { hvacNode } from './hvacNode.js';
+import { soilNode } from './soilNode.js';
 
-export const devices = { securityNode, lightNode, ldrNode, gardenNode, garageNode, hvacNode };
+export const devices = { securityNode, lightNode, ldrNode, gardenNode, garageNode, hvacNode, soilNode };
 
 /** Subscribe the actuators to their command topics. */
 export function initDevices() {
@@ -21,6 +22,7 @@ export function initDevices() {
 export function tickDevices(t) {
   securityNode.tick(t);
   ldrNode.tick(t);
+  soilNode.tick(t);
 }
 
 /** Every physics step: move actuators. */

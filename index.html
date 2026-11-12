@@ -43,8 +43,15 @@
       <button id="lblBtn" class="on">Labels</button>
       <button id="rotBtn">Auto-rotate</button>
     </div>
-    <div id="hint">⌨ Arrows / WASD to move (Shift = faster) · 🖱 drag to orbit · scroll to zoom · right-drag to pan · click lamp, door, window, curtain, valve</div>
+    <div id="hint">⌨ Arrows / WASD to move (Shift = faster) · 🖱 drag to orbit · scroll to zoom · right-drag to pan · click lamp, door, window, radiators, AC, curtain, valve, soil</div>
     <div id="tip"></div>
+    <div id="soilPop" hidden>
+      <div class="pop-head"><b>🌱 Garden soil</b><button id="soilPopClose" title="Close">✕</button></div>
+      <div class="row"><span class="lbl">Water content</span><b id="soilPopV">—</b></div>
+      <input id="soilSlider" type="range" min="0" max="100" value="45" aria-label="Soil moisture">
+      <div class="btns"><button id="soilDry">☀ Dry out −15</button><button id="soilWet">💧 Soak +15</button></div>
+      <div class="sub" id="soilPopSub">The probe reports it on <code>home/garden/soil</code>.</div>
+    </div>
     <div id="loadErr">The 3D view could not start (Three.js is loaded from cdn.jsdelivr.net).<br>
       Check your internet connection, make sure the page is opened through start.bat (http://localhost), then reload.</div>
   </section>
@@ -83,7 +90,7 @@
       <h2><span class="bar" style="background:var(--water)"></span>Smart Garden <span class="tag">GROUP 4</span></h2>
       <div class="row"><span class="lbl">Soil moisture</span><span class="big" id="mV">—</span></div>
       <div class="row"><div class="meter"><div id="mBar" style="width:0%"></div></div></div>
-      <div class="sub" id="soilAge">no data yet</div>
+      <div class="sub"><span id="soilAge">no data yet</span> · click the soil in 3D to change it</div>
       <div class="row"><span class="lbl">Solenoid valve</span><span class="state" id="valveState">CLOSED</span></div>
       <div class="row"><span class="lbl">Mode</span><div class="seg" id="gardenMode"><button data-v="auto" class="on">Auto (Lambda)</button><button data-v="manual">Manual</button></div></div>
       <div class="row"><span class="lbl">Open below <b id="thrMV">30</b> %, close at <b id="stopMV">60</b> %</span><input id="thrM" type="range" min="10" max="50" value="30"></div>

@@ -5,10 +5,12 @@
 // Lambdas and the UI read it. Inspect it live with `app.state` in the console
 // or in the 🐞 Debug panel.
 //
-// Climate values (temperature, humidity, soil moisture) are NOT simulated:
-// they are `null` until a telemetry message arrives, and only change when one does.
+// Temperature, humidity and light are NOT simulated: they are `null` until a
+// telemetry message arrives, and only change when one does. The garden soil IS
+// simulated (garden.actual, world/soil.js) and read by the soil probe, which
+// reports it over MQTT like any sensor (garden.moisture = last report).
 // ============================================================================
-import { DEFAULTS } from '../config.js';
+import { DEFAULTS, SOIL_MODEL } from '../config.js';
 import { bus } from './bus.js';
 
 export const state = {
@@ -47,7 +49,8 @@ export const state = {
     override: null,   // { mode, until, reason } while a user request overrides the thermostat
   },
   garden: {           // Group 4
-    moisture: null,   // last soil reading (home/garden/soil)
+    actual: SOIL_MODEL.start, // physical soil water % (world/soil.js) — what the probe measures
+    moisture: null,   // last soil reading received (home/garden/soil)
     updatedAt: null,
     valve: false,     // devices/gardenNode.js
   },

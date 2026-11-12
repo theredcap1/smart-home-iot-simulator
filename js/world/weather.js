@@ -1,7 +1,7 @@
 // ============================================================================
-// Visual weather (rain). Purely cosmetic: it drives the rain particles, the
-// sky and the LDR daylight level, but never changes temperature, humidity or
-// soil moisture — those only come from sensor telemetry over MQTT.
+// Weather (rain). It drives the rain particles, the sky, the LDR daylight level
+// and wets the simulated garden soil (world/soil.js). It never changes
+// temperature or humidity — those only come from DHT11 telemetry over MQTT.
 // ============================================================================
 import { state, changed } from '../core/state.js';
 

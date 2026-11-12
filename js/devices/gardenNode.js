@@ -1,8 +1,7 @@
 // ============================================================================
 // ESP32 node — Group 4 (Smart Garden), actuator side.
 // Actuator: solenoid valve (listens to home/garden/valve/cmd, reports
-// home/garden/valve/state). The soil-moisture probe is a real sensor that
-// publishes home/garden/soil itself: nothing here simulates moisture.
+// home/garden/valve/state). The soil-moisture probe is devices/soilNode.js.
 // ============================================================================
 import { state, changed } from '../core/state.js';
 import { publish, subscribe } from '../cloud/iotCore.js';

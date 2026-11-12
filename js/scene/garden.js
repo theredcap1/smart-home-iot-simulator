@@ -2,7 +2,8 @@
 // Garden (x -17..-4.5): soil bed whose colour follows moisture, plants that
 // droop when dry, tree, fence, pipe, sprinkler, solenoid valve, soil probe.
 // Soil colour and plant droop follow the LAST soil reading received over MQTT;
-// with no reading yet the soil keeps a neutral colour.
+// with no reading yet the soil keeps a neutral colour. Clicking the soil bed or
+// the probe opens the soil-moisture control (the soil itself is simulated).
 // ============================================================================
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, clickable } from './builders.js';
@@ -25,7 +26,7 @@ export function createGarden(scene) {
 
   // soil bed + border
   const soil = mat(0x8d6e63);
-  box(garden, 8, 0.25, 6, soil, -10.5, 0.12, 0.5);
+  clickable(box(garden, 8, 0.25, 6, soil, -10.5, 0.12, 0.5), 'Garden soil — set moisture', actions.openSoilControl);
   box(garden, 8.3, 0.3, 0.15, 0x9e9e9e, -10.5, 0.15, 3.55);
   box(garden, 8.3, 0.3, 0.15, 0x9e9e9e, -10.5, 0.15, -2.55);
   box(garden, 0.15, 0.3, 6.2, 0x9e9e9e, -14.6, 0.15, 0.5);
@@ -77,8 +78,8 @@ export function createGarden(scene) {
   sphere(valve, 0.06, valveLed, 0, 0.1, 0.22);
 
   // soil moisture probe
-  box(garden, 0.08, 0.6, 0.03, 0xffb300, -8.2, 0.35, 2.6);
-  box(garden, 0.3, 0.18, 0.1, 0x263238, -8.2, 0.72, 2.6);
+  clickable(box(garden, 0.08, 0.6, 0.03, 0xffb300, -8.2, 0.35, 2.6), 'Soil moisture probe', actions.openSoilControl);
+  clickable(box(garden, 0.3, 0.18, 0.1, 0x263238, -8.2, 0.72, 2.6), 'Soil moisture probe', actions.openSoilControl);
 
   function update({ now }) {
     const m = state.garden.moisture;

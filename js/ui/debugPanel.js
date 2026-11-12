@@ -18,14 +18,15 @@ import { $ } from './dom.js';
 
 let open = false;
 
-// Sample messages for the "Publish" form. Climate values only change through
-// messages like these (or a real sensor publishing the same topics).
+// Sample messages for the "Publish" form. Temperature and humidity only change
+// through messages like these (or a real DHT11 publishing the same topic).
+// Soil moisture is simulated: change it by clicking the soil bed in 3D.
 const PRESETS = [
   { name: '🌡 Comfortable room (23 °C, 50 %)', topic: TOPICS.ENV, payload: { temperature: 23, humidity: 50 }, from: 'device' },
   { name: '🥵 Hot & humid (33 °C, 82 %)', topic: TOPICS.ENV, payload: { temperature: 33, humidity: 82 }, from: 'device' },
   { name: '🥶 Cold room (11 °C, 35 %)', topic: TOPICS.ENV, payload: { temperature: 11, humidity: 35 }, from: 'device' },
-  { name: '🌱 Dry soil (18 %)', topic: TOPICS.SOIL, payload: { moisture: 18 }, from: 'device' },
-  { name: '🌱 Wet soil (72 %)', topic: TOPICS.SOIL, payload: { moisture: 72 }, from: 'device' },
+  { name: '🌡 Chilly room (16 °C) → radiators', topic: TOPICS.ENV, payload: { temperature: 16, humidity: 45 }, from: 'device' },
+  { name: '🌡 Warm room (29 °C) → AC', topic: TOPICS.ENV, payload: { temperature: 29, humidity: 60 }, from: 'device' },
   { name: '☀ LDR reading (500 lx)', topic: TOPICS.LUX, payload: { lux: 500, raw: 3150 }, from: 'device' },
   { name: '🚰 Command: open valve', topic: TOPICS.VALVE_CMD, payload: { valve: 'open' }, from: 'cloud' },
 ];

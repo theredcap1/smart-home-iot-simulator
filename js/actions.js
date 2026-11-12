@@ -12,11 +12,12 @@ import { thermostatLambda } from './cloud/lambdas/thermostatLambda.js';
 import { publish } from './cloud/iotCore.js';
 import { TOPICS } from './config.js';
 import { startRain } from './world/weather.js';
+import { setSoil } from './world/soil.js';
 import {
   residentInside, residentBusy, visitorBusy, sendResidentIn, sendResidentOut, sendVisitor,
 } from './world/people.js';
 
-const { securityNode, lightNode, gardenNode, garageNode } = devices;
+const { securityNode, lightNode, gardenNode, garageNode, soilNode } = devices;
 
 // Thermostat limits, coldest first; each stays at least 1 °C above the previous one
 const THERMO_ORDER = ['heatOnBelowC', 'heatOffAtC', 'acOffAtC', 'acOnAboveC'];
@@ -92,7 +93,15 @@ export const actions = {
   },
   setGardenAuto(auto) { state.settings.gardenAuto = auto; changed(); },
   setMoistureThreshold(pct) { state.settings.moistureThreshold = pct; changed(); },
-  rain: () => startRain(15),   // visual only
+  rain: () => startRain(15),   // also wets the simulated soil
+  /** 3D garden control: set the simulated soil; `report` = the probe publishes at once. */
+  setSoilMoisture(pct, report = true) {
+    setSoil(pct);
+    if (report) soilNode.tick(state.t, true);
+  },
+  adjustSoil: delta => actions.setSoilMoisture(state.garden.actual + delta),
+  /** Click on the soil bed / probe in 3D: the UI opens the soil control. */
+  openSoilControl: () => bus.emit('ui:soil'),
 
   // ---- Garage ----
   toggleCurtain: () => garageNode.setCurtain(state.garage.target === 0),

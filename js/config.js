@@ -11,6 +11,17 @@ export const SIM = {
   LDR_PERIOD_S: 5,           // LDR publishes at least every N s…
   LDR_CHANGE_PCT: 20,        // …and immediately when the level changes by more than this
   HVAC_OVERRIDE_S: 120,      // a "too hot" / "too cold" request overrides the thermostat this long
+  SOIL_PERIOD_S: 3,          // soil probe publishes at least every N s…
+  SOIL_CHANGE_PTS: 2,        // …and immediately when moisture moved by this many points
+};
+
+// Simulated garden soil (world/soil.js), in moisture points per simulated second
+export const SOIL_MODEL = {
+  start: 45,                 // % at start-up
+  dryDay: 0.3,               // evaporation by day
+  dryNight: 0.1,             // …and at night
+  valve: 3,                  // sprinkler running
+  rain: 1.2,                 // rain shower
 };
 
 // ESP32 pin map (DevKit V1). Documented in README → "Hardware & MQTT reference".
@@ -57,7 +68,7 @@ export const TOPICS = {
   HVAC_STATE:     'home/room/hvac/state',
   HVAC_CMD:       'home/room/hvac/cmd',
   COMFORT:        'home/room/comfort',
-  // Group 4 - garden (soil telemetry comes from the real sensor)
+  // Group 4 - garden (soil probe on the simulated soil, world/soil.js)
   SOIL:           'home/garden/soil',
   VALVE_STATE:    'home/garden/valve/state',
   VALVE_CMD:      'home/garden/valve/cmd',

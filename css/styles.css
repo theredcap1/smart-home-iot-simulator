@@ -65,6 +65,12 @@ input, select { font: inherit; color: var(--text); background: var(--panel2); bo
 #tip { position: absolute; pointer-events: none; background: #0d1117ee; border: 1px solid var(--accent); border-radius: 6px; padding: 4px 8px; font-size: 12px; display: none; white-space: nowrap; z-index: 5; }
 .alarm-banner { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); background: var(--bad); color: #fff; font-weight: 700; padding: 6px 14px; border-radius: 999px; display: none; animation: blink .6s infinite alternate; font-size: 13px; white-space: nowrap; z-index: 4; }
 @keyframes blink { from { opacity: 1; } to { opacity: .45; } }
+#soilPop { position: absolute; left: 10px; bottom: 46px; width: 250px; background: #0d1117f0; border: 1px solid var(--water); border-radius: 10px; padding: 10px; z-index: 5; box-shadow: 0 8px 24px #0008; }
+#soilPop[hidden] { display: none; }
+#soilPop .pop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+#soilPop .pop-head button { padding: 2px 8px; }
+#soilPop input[type=range] { width: 100%; margin: 4px 0 8px; accent-color: var(--water); }
+#soilPop .sub code { font: 10px ui-monospace, Consolas, monospace; }
 #loadErr { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 20px; color: var(--muted); background: var(--panel); z-index: 6; }
 
 /* 5. panels */
