@@ -6,7 +6,7 @@ export const SIM = {
   HISTORY_POINTS: 200,       // rows kept per measure in Timestream
   CHART_WINDOW_S: 180,       // time span shown by the Grafana-like charts
   GARDEN_SCHEDULE_S: 10,     // EventBridge rule for the garden Lambda ("every hour", scaled)
-  GARAGE_AUTOCLOSE_S: 10,    // shutter closes N s after the last garage motion
+  GARAGE_AUTOCLOSE_S: 10,    // garage curtain closes N s after the last garage motion
   MOTION_REPUBLISH_S: 3,     // a PIR re-publishes motion at most every N s
 };
 
@@ -39,7 +39,7 @@ export const TOPICS = {
   SOIL:           'home/garden/soil',
   VALVE_STATE:    'home/garden/valve/state',
   VALVE_CMD:      'home/garden/valve/cmd',
-  // Garage
-  SHUTTER_STATE:  'home/garage/shutter/state',
-  SHUTTER_CMD:    'home/garage/shutter/cmd',
+  // Garage curtain (replaces the former roller shutter topics home/garage/shutter/*)
+  CURTAIN_STATE:  'home/garage/curtain/state',
+  CURTAIN_CMD:    'home/garage/curtain/cmd',
 };

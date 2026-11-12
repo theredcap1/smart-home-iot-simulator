@@ -66,12 +66,12 @@ export function renderPanels() {
   setOn('rainBtn', state.weather.rain > 0);
 
   // ---- Garage ----
-  const moving = Math.abs(garage.shutter - garage.target) > 0.01;
-  setPill('shutState',
-    moving ? (garage.target ? 'OPENING…' : 'CLOSING…') : (garage.shutter > 0.5 ? 'OPEN' : 'CLOSED'),
-    moving ? 'y' : garage.shutter > 0.5 ? 'b' : '');
-  setText('autoShutBtn', cfg.autoShutter ? 'ON' : 'OFF');
-  setOn('autoShutBtn', cfg.autoShutter);
+  const moving = Math.abs(garage.curtain - garage.target) > 0.01;
+  setPill('curtainState',
+    moving ? (garage.target ? 'OPENING…' : 'CLOSING…') : (garage.curtain > 0.5 ? 'OPEN' : 'CLOSED'),
+    moving ? 'y' : garage.curtain > 0.5 ? 'b' : '');
+  setText('autoCurtainBtn', cfg.autoCurtain ? 'ON' : 'OFF');
+  setOn('autoCurtainBtn', cfg.autoCurtain);
   const garageMotion = state.t - sec.lastGarageMotion < 2;
   setPill('garMotion', garageMotion ? 'MOTION' : 'idle', garageMotion ? 'r' : '');
 

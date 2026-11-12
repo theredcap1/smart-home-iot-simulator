@@ -59,8 +59,8 @@ export const actions = {
   rain: () => startRain(15),   // visual only
 
   // ---- Garage ----
-  toggleShutter: () => garageNode.setShutter(state.garage.target === 0),
-  toggleAutoShutter() { state.settings.autoShutter = !state.settings.autoShutter; changed(); },
+  toggleCurtain: () => garageNode.setCurtain(state.garage.target === 0),
+  toggleAutoCurtain() { state.settings.autoCurtain = !state.settings.autoCurtain; changed(); },
   visitorArrives() { if (!visitorBusy()) sendVisitor(6); },
 
   // ---- simulation ----

@@ -44,14 +44,14 @@ export const state = {
     valve: false,     // devices/gardenNode.js
   },
   garage: {           // devices/garageNode.js
-    shutter: 0,       // 0 = closed, 1 = open (animated)
+    curtain: 0,       // 0 = closed, 1 = open (animated)
     target: 0,
   },
 
   settings: {         // user settings / Lambda environment variables
     ...DEFAULTS,
     gardenAuto: true,
-    autoShutter: true,
+    autoCurtain: true,
   },
 };
 

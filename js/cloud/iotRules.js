@@ -89,8 +89,8 @@ export const RULES = [
   // ---- Garage ----
   { name: 'GarageMotion', topic: T.GARAGE_MOTION, sql: `SELECT * FROM '${T.GARAGE_MOTION}'`,
     action: p => garageLambda.onMotion(p) },
-  { name: 'ShutterState', topic: T.SHUTTER_STATE, sql: `SELECT * FROM '${T.SHUTTER_STATE}'`,
-    action: p => garageLambda.onShutterState(p, { quiet: true }) },
+  { name: 'CurtainState', topic: T.CURTAIN_STATE, sql: `SELECT * FROM '${T.CURTAIN_STATE}'`,
+    action: p => garageLambda.onCurtainState(p, { quiet: true }) },
 ];
 
 export function installRules() {

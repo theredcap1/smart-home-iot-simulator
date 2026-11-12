@@ -14,8 +14,8 @@ const CLICK = {
   lightBtn: actions.toggleLight,
   valveBtn: actions.toggleValve,
   rainBtn: actions.rain,
-  autoShutBtn: actions.toggleAutoShutter,
-  shutBtn: actions.toggleShutter,
+  autoCurtainBtn: actions.toggleAutoCurtain,
+  curtainBtn: actions.toggleCurtain,
   visitBtn: actions.visitorArrives,
   pause: actions.togglePause,
 };

@@ -1,23 +1,23 @@
-// Garage — the PIR in front of the garage opens the roller shutter.
+// Garage — the PIR in front of the garage opens the curtain.
 //   onMotion         motion → open (unless the alarm is armed)
-//   onShutterState   a manual open/close cancels the automatic close
+//   onCurtainState   a manual open/close cancels the automatic close
 //   checkAutoClose   every second: close N s after the last motion, only if motion opened it
 import { defineLambda } from './runtime.js';
 import { state } from '../../core/state.js';
 import { TOPICS, SIM } from '../../config.js';
 
-export const garageLambda = defineLambda('GarageShutter', {
+export const garageLambda = defineLambda('GarageCurtain', {
   onMotion(event, ctx) {
     ctx.mem.lastMotion = state.t;
-    if (state.security.armed) { ctx.log('system armed → shutter stays closed'); return; }
-    if (state.settings.autoShutter && state.garage.target === 0) {
+    if (state.security.armed) { ctx.log('system armed → curtain stays closed'); return; }
+    if (state.settings.autoCurtain && state.garage.target === 0) {
       ctx.mem.openedByMotion = true;
-      ctx.log('motion → {"shutter":"open"}');
-      ctx.command(TOPICS.SHUTTER_CMD, { shutter: 'open' });
+      ctx.log('motion → {"curtain":"open"}');
+      ctx.command(TOPICS.CURTAIN_CMD, { curtain: 'open' });
     }
   },
 
-  onShutterState(event, ctx) {
+  onCurtainState(event, ctx) {
     if (event.source === 'manual') ctx.mem.openedByMotion = false;
   },
 
@@ -25,8 +25,8 @@ export const garageLambda = defineLambda('GarageShutter', {
     const idle = state.t - (ctx.mem.lastMotion ?? -999);
     if (ctx.mem.openedByMotion && state.garage.target === 1 && idle >= SIM.GARAGE_AUTOCLOSE_S) {
       ctx.mem.openedByMotion = false;
-      ctx.log(`no motion for ${SIM.GARAGE_AUTOCLOSE_S}s → {"shutter":"close"}`);
-      ctx.command(TOPICS.SHUTTER_CMD, { shutter: 'close' });
+      ctx.log(`no motion for ${SIM.GARAGE_AUTOCLOSE_S}s → {"curtain":"close"}`);
+      ctx.command(TOPICS.CURTAIN_CMD, { curtain: 'close' });
     }
   },
 });
