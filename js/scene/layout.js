@@ -10,6 +10,9 @@ export const LAYOUT = {
   roomPir:        [-3.84, 2.5, 1.75],
   roomPirTarget:  [1.6, 0.2, 0.3],
   roomPirLabel:   [-3.3, 3.0, 2.3],
+  // LDR light sensor under the ceiling beam (beam bottom at y ≈ 2.91), facing down
+  ldr:            [2.6, 2.88, 0],
+  ldrLabel:       [2.6, 3.3, 0.4],
   garagePir:      [11.95, 2.55, 4.2],
   garagePirTarget:[9.3, 0, 8.2],
 };

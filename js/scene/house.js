@@ -120,6 +120,12 @@ export function createHouse(scene) {
   // ---- DHT22 ----
   box(house, 0.04, 0.22, 0.16, 0xffffff, 5.88, 1.6, -1);
 
+  // ---- LDR light sensor on the ceiling (under the beam, facing down) ----
+  const [lx, ly, lz] = LAYOUT.ldr;
+  cyl(house, 0.1, 0.1, 0.05, 0xf5f5f5, lx, ly - 0.02, lz);                // housing
+  const ldrCell = cyl(house, 0.04, 0.04, 0.012, 0xc62828, lx, ly - 0.05, lz); // photoresistor window
+  ldrCell.material.emissive = new THREE.Color(0x3a0000);
+
   // ---- living-room PIR, wall-mounted beside the front door ----
   const [px, py, pz] = LAYOUT.roomPir;
   box(house, 0.03, 0.16, 0.16, 0xeceff1, px - 0.03, py, pz);              // mounting plate

@@ -26,6 +26,7 @@ const PRESETS = [
   { name: '🥶 Cold room (11 °C, 35 %)', topic: TOPICS.ENV, payload: { temperature: 11, humidity: 35 }, from: 'device' },
   { name: '🌱 Dry soil (18 %)', topic: TOPICS.SOIL, payload: { moisture: 18 }, from: 'device' },
   { name: '🌱 Wet soil (72 %)', topic: TOPICS.SOIL, payload: { moisture: 72 }, from: 'device' },
+  { name: '☀ LDR reading (500 lx)', topic: TOPICS.LUX, payload: { lux: 500, raw: 3150 }, from: 'device' },
   { name: '🚰 Command: open valve', topic: TOPICS.VALVE_CMD, payload: { valve: 'open' }, from: 'cloud' },
 ];
 

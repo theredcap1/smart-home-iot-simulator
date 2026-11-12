@@ -8,6 +8,17 @@ export const SIM = {
   GARDEN_SCHEDULE_S: 10,     // EventBridge rule for the garden Lambda ("every hour", scaled)
   GARAGE_AUTOCLOSE_S: 10,    // garage curtain closes N s after the last garage motion
   MOTION_REPUBLISH_S: 3,     // a PIR re-publishes motion at most every N s
+  LDR_PERIOD_S: 5,           // LDR publishes at least every N s…
+  LDR_CHANGE_PCT: 20,        // …and immediately when the level changes by more than this
+};
+
+// ESP32 pin map (DevKit V1). Documented in README → "Hardware & MQTT reference".
+// ADC readings use ADC1 pins only (ADC2 is unavailable while Wi-Fi is on).
+export const PINS = {
+  PIR_ROOM: 27, PIR_GARAGE: 26, DOOR_REED: 25, WINDOW_REED: 33,
+  DHT22: 4, SOIL_ADC: 35, LDR_ADC: 34,
+  LIGHT_RELAY: 23, VALVE_RELAY: 18, CURTAIN_MOTOR_IN1: 16, CURTAIN_MOTOR_IN2: 17,
+  ALARM_BUZZER: 19, STATUS_LED: 2,
 };
 
 // Initial values of the user-adjustable settings (also the Lambda "environment variables")
@@ -30,8 +41,9 @@ export const TOPICS = {
   WINDOW:         'home/security/window',
   SECURITY_MODE:  'home/security/mode',
   INTRUSION:      'home/security/intrusion',
-  // Living-room light (manual switch)
+  // Living-room light (manual switch) + ceiling LDR light sensor
   LIGHT_STATE:    'home/room/light/state',
+  LUX:            'home/room/light/lux',
   // Group 3 - environment (DHT22 telemetry comes from the real sensor)
   ENV:            'home/env/telemetry',
   ENV_ALERT:      'home/env/alert',

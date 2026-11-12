@@ -49,6 +49,16 @@ export function renderPanels() {
   else if (issues.length) setPill('envState', issues.join(' · '), hot ? 'r' : cold ? 'b' : 'y');
   else setPill('envState', 'Comfortable', 'g');
 
+  // ---- ceiling LDR (last home/room/light/lux reading) ----
+  if (hasValue(room.lux)) {
+    setText('luxV', `${room.lux} lx`);
+    const [txt, kind] = room.lux < 10 ? ['dark', ''] : room.lux < 150 ? ['dim', 'y'] : ['bright', 'b'];
+    setPill('luxState', `${txt} · ${age(room.luxUpdatedAt)}`, kind);
+  } else {
+    setText('luxV', '—');
+    setPill('luxState', 'no data yet');
+  }
+
   // ---- Group 4 (moisture = last soil telemetry) ----
   const hasM = hasValue(garden.moisture);
   setText('mV', hasM ? Math.round(garden.moisture) + ' %' : '—');

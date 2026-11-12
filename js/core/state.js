@@ -30,8 +30,10 @@ export const state = {
     lastRoomMotion: -999,
     lastGarageMotion: -999,
   },
-  room: {             // living-room light (devices/lightNode.js)
-    light: false,
+  room: {
+    light: false,     // living-room lamp (devices/lightNode.js)
+    lux: null,        // last LDR reading received on home/room/light/lux
+    luxUpdatedAt: null,
   },
   env: {              // Group 3 — last DHT22 reading (home/env/telemetry)
     temp: null,

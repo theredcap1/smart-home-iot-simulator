@@ -30,6 +30,9 @@ const LABELS = [
     } },
   { at: [11.95, 3.0, 4.3], read: s => recent(s.security.lastGarageMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
   { at: [-1.9, 1.25, -3.4], read: () => ['📶 Wi-Fi AP + ESP32', ''] },
+  { at: LAYOUT.ldrLabel, read: s => (hasValue(s.room.lux)
+      ? [`☀ LDR ${s.room.lux} lx`, s.room.lux < 10 ? '' : s.room.lux < 150 ? 'y' : 'b']
+      : ['☀ LDR — no data yet', '']) },
 ];
 
 export function createLabels(scene, container) {

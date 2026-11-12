@@ -58,7 +58,18 @@ export const RULES = [
       changed();
     } },
 
+  { name: 'ShadowLight', topic: T.LUX, sql: `SELECT lux FROM '${T.LUX}'`,
+    validate: hasAny(['lux']),
+    action: p => {
+      state.room.lux = Math.max(0, p.lux);
+      state.room.luxUpdatedAt = state.t;
+      changed();
+    } },
+
   // ---- storage (Timestream + S3) ----
+  { name: 'StoreLight', topic: T.LUX, sql: `SELECT lux FROM '${T.LUX}'`,
+    validate: hasAny(['lux']),
+    action: storeTelemetry([['lux', 'lux']]) },
   { name: 'StoreEnvironment', topic: T.ENV, sql: `SELECT * FROM '${T.ENV}'`,
     validate: hasAny(['temperature', 'humidity']),
     action: storeTelemetry([['temperature', 'temperature'], ['humidity', 'humidity']]) },
