@@ -16,8 +16,8 @@ const CLICK = {
   tooColdBtn: actions.tooCold,
   valveBtn: actions.toggleValve,
   rainBtn: actions.rain,
-  autoCurtainBtn: actions.toggleAutoCurtain,
-  curtainBtn: actions.toggleCurtain,
+  autoBlindsBtn: actions.toggleAutoBlinds,
+  blindsBtn: actions.toggleBlinds,
   visitBtn: actions.visitorArrives,
   pause: actions.togglePause,
 };

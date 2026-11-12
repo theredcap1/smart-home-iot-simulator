@@ -28,9 +28,9 @@ const LABELS = [
       : ['🌱 Soil — no data yet', '']) },
   { at: [-5.0, 1.1, -2.0], read: s => s.garden.valve ? ['🚰 Valve OPEN', 'b'] : ['🚰 Valve closed', ''] },
   { at: [9.3, 3.15, 4.3], read: s => {
-      const g = s.garage, moving = Math.abs(g.curtain - g.target) > 0.01;
-      if (moving) return [g.target ? '↔ Curtain opening…' : '→← Curtain closing…', 'y'];
-      return g.curtain > 0.5 ? ['🎭 Curtain OPEN', 'b'] : ['🎭 Curtain closed', ''];
+      const g = s.garage, p = Math.round(g.blinds * 100);
+      if (Math.abs(g.blinds - g.target) > 0.01) return [`${g.target > g.blinds ? '⬆ Blinds raising' : '⬇ Blinds lowering'} ${p}%`, 'y'];
+      return p >= 100 ? ['🪟 Blinds OPEN', 'b'] : p <= 0 ? ['🪟 Blinds closed', ''] : [`🪟 Blinds ${p}% open`, 'b'];
     } },
   { at: [11.95, 3.0, 4.3], read: s => recent(s.security.lastGarageMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
   { at: [-1.9, 1.25, -3.4], read: () => ['📶 Wi-Fi AP + ESP32', ''] },

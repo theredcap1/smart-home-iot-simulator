@@ -104,8 +104,10 @@ export const actions = {
   openSoilControl: () => bus.emit('ui:soil'),
 
   // ---- Garage ----
-  toggleCurtain: () => garageNode.setCurtain(state.garage.target === 0),
-  toggleAutoCurtain() { state.settings.autoCurtain = !state.settings.autoCurtain; changed(); },
+  toggleBlinds: () => garageNode.setBlinds(state.garage.target > 0 ? 0 : 1),
+  setBlindsPosition: pct => garageNode.setBlinds(pct / 100),
+  toggleAutoBlinds() { state.settings.autoBlinds = !state.settings.autoBlinds; changed(); },
+  setBlindsAutoClose(s) { state.settings.blindsAutoCloseS = s; changed(); },
   visitorArrives() { if (!visitorBusy()) sendVisitor(6); },
 
   // ---- simulation ----

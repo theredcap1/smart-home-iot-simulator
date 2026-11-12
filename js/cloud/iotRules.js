@@ -111,8 +111,11 @@ export const RULES = [
   // ---- Garage ----
   { name: 'GarageMotion', topic: T.GARAGE_MOTION, sql: `SELECT * FROM '${T.GARAGE_MOTION}'`,
     action: p => garageLambda.onMotion(p) },
-  { name: 'CurtainState', topic: T.CURTAIN_STATE, sql: `SELECT * FROM '${T.CURTAIN_STATE}'`,
-    action: p => garageLambda.onCurtainState(p, { quiet: true }) },
+  { name: 'BlindsState', topic: T.BLINDS_STATE, sql: `SELECT * FROM '${T.BLINDS_STATE}'`,
+    action: p => garageLambda.onBlindsState(p, { quiet: true }) },
+  { name: 'StoreBlinds', topic: T.BLINDS_STATE, sql: `SELECT position FROM '${T.BLINDS_STATE}' WHERE blinds IN ('open','closed','partial')`,
+    where: p => ['open', 'closed', 'partial'].includes(p?.blinds) && hasValue(p.position),
+    action: storeTelemetry([['blinds', 'position']]) },
 ];
 
 export function installRules() {

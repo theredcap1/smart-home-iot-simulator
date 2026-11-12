@@ -1,34 +1,63 @@
 // ============================================================================
-// ESP32 node — Garage curtain motor (listens to home/garage/curtain/cmd,
-// reports home/garage/curtain/state). The motion detector of the garage
-// lives in securityNode (Group 1 PIR).
+// ESP32 node — garage electric blinds (motorised venetian blinds across the
+// garage opening). DC gear motor through a DRV8833 / L298N (GPIO 16 / 17).
+//   listens  home/garage/blinds/cmd    {"blinds": "open" | "close"}  or  {"position": 0–100}
+//   reports  home/garage/blinds/state  {"blinds": "opening" | "closing", "position", "target", "source"}
+//            when the motor starts, and {"blinds": "open" | "closed" | "partial", "position", "source"}
+//            when it stops. position = % open (0 = closed, slats shut).
+// The motion detector of the garage lives in securityNode (Group 1 PIR).
 // ============================================================================
 import { state, changed } from '../core/state.js';
 import { publish, subscribe } from '../cloud/iotCore.js';
+import { createLogger } from '../core/logger.js';
 import { TOPICS } from '../config.js';
 
+const log = createLogger('device:blinds');
 const g = state.garage;
-const MOTOR_SPEED = 0.35; // fraction of full travel per simulated second
+const MOTOR_SPEED = 0.3;   // fraction of full travel per simulated second
+let moving = false, lastSource = 'boot';
+
+const pct = v => Math.round(v * 100);
+const clamp01 = v => Math.max(0, Math.min(1, v));
 
 export const garageNode = {
   init() {
-    subscribe(TOPICS.CURTAIN_CMD, p => garageNode.setCurtain(p.curtain === 'open', 'cmd'), 'device:curtain-motor');
+    subscribe(TOPICS.BLINDS_CMD, p => {
+      if (typeof p.position === 'number' && Number.isFinite(p.position)) garageNode.setBlinds(p.position / 100, 'cmd');
+      else if (p.blinds === 'open' || p.blinds === 'close') garageNode.setBlinds(p.blinds === 'open' ? 1 : 0, 'cmd');
+      else log.warn('ignored blinds command', p);
+    }, 'device:blinds-motor');
   },
 
-  /** source: 'manual' (UI / click) or 'cmd' (Lambda command) */
-  setCurtain(open, source = 'manual') {
-    const target = open ? 1 : 0;
-    if (g.target === target) return;
+  /** target: 0 = closed … 1 = fully open. source: 'manual' (UI / click) or 'cmd' (Lambda / MQTT). */
+  setBlinds(target, source = 'manual') {
+    target = clamp01(target);
+    if (Math.abs(g.target - target) < 0.005) return;
     g.target = target;
-    publish(TOPICS.CURTAIN_STATE, { curtain: open ? 'opening' : 'closing', source });
+    lastSource = source;
+    moving = true;
+    publish(TOPICS.BLINDS_STATE, {
+      blinds: target > g.blinds ? 'opening' : 'closing', position: pct(g.blinds), target: pct(target), source,
+    });
     changed();
   },
 
-  /** Motor movement, called every physics step. */
+  /** Motor movement, called every physics step. Reports once when it stops. */
   update(dt) {
-    const d = g.target - g.curtain;
-    if (Math.abs(d) > 0.001) g.curtain += Math.sign(d) * Math.min(Math.abs(d), MOTOR_SPEED * dt);
+    const d = g.target - g.blinds;
+    if (Math.abs(d) > 0.001) {
+      g.blinds += Math.sign(d) * Math.min(Math.abs(d), MOTOR_SPEED * dt);
+      return;
+    }
+    if (!moving) return;
+    moving = false;
+    g.blinds = g.target;
+    const position = pct(g.blinds);
+    publish(TOPICS.BLINDS_STATE, {
+      blinds: position >= 100 ? 'open' : position <= 0 ? 'closed' : 'partial', position, source: lastSource,
+    });
+    changed();
   },
 
-  isMoving: () => Math.abs(g.curtain - g.target) > 0.01,
+  isMoving: () => Math.abs(g.blinds - g.target) > 0.01,
 };

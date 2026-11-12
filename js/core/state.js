@@ -54,8 +54,8 @@ export const state = {
     updatedAt: null,
     valve: false,     // devices/gardenNode.js
   },
-  garage: {           // devices/garageNode.js
-    curtain: 0,       // 0 = closed, 1 = open (animated)
+  garage: {           // devices/garageNode.js — electric blinds
+    blinds: 0,        // position: 0 = closed (slats shut) … 1 = fully raised (animated)
     target: 0,
   },
 
@@ -63,7 +63,7 @@ export const state = {
     ...DEFAULTS,
     thermostatAuto: true,   // false = radiators / AC only change on user request
     gardenAuto: true,
-    autoCurtain: true,
+    autoBlinds: true,       // garage PIR opens the blinds
   },
 };
 

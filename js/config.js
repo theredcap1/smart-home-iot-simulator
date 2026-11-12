@@ -6,7 +6,6 @@ export const SIM = {
   HISTORY_POINTS: 200,       // rows kept per measure in Timestream
   CHART_WINDOW_S: 180,       // time span shown by the Grafana-like charts
   GARDEN_SCHEDULE_S: 10,     // EventBridge rule for the garden Lambda ("every hour", scaled)
-  GARAGE_AUTOCLOSE_S: 10,    // garage curtain closes N s after the last garage motion
   MOTION_REPUBLISH_S: 3,     // a PIR re-publishes motion at most every N s
   LDR_PERIOD_S: 5,           // LDR publishes at least every N s…
   LDR_CHANGE_PCT: 20,        // …and immediately when the level changes by more than this
@@ -29,7 +28,7 @@ export const SOIL_MODEL = {
 export const PINS = {
   PIR_ROOM: 27, PIR_GARAGE: 26, DOOR_REED: 25, WINDOW_REED: 33,
   DHT11: 4, SOIL_ADC: 35, LDR_ADC: 34,
-  LIGHT_RELAY: 23, HEAT_RELAY: 22, AC_RELAY: 21, VALVE_RELAY: 18, CURTAIN_MOTOR_IN1: 16, CURTAIN_MOTOR_IN2: 17,
+  LIGHT_RELAY: 23, HEAT_RELAY: 22, AC_RELAY: 21, VALVE_RELAY: 18, BLINDS_MOTOR_IN1: 16, BLINDS_MOTOR_IN2: 17,
   ALARM_BUZZER: 19, STATUS_LED: 2,
 };
 
@@ -45,6 +44,7 @@ export const DEFAULTS = {
   acOffAtC: 24,              // …and OFF again once the room is back down to this
   moistureThreshold: 30,     // open the valve below this %
   moistureHysteresis: 30,    // close it at threshold + hysteresis %
+  blindsAutoCloseS: 10,      // garage blinds close N s after the last garage motion
 };
 
 // Every MQTT topic used by the system. Devices publish "state"/telemetry topics,
@@ -72,7 +72,7 @@ export const TOPICS = {
   SOIL:           'home/garden/soil',
   VALVE_STATE:    'home/garden/valve/state',
   VALVE_CMD:      'home/garden/valve/cmd',
-  // Garage curtain (replaces the former roller shutter topics home/garage/shutter/*)
-  CURTAIN_STATE:  'home/garage/curtain/state',
-  CURTAIN_CMD:    'home/garage/curtain/cmd',
+  // Garage electric blinds (replace the former roller shutter topics home/garage/shutter/*)
+  BLINDS_STATE:   'home/garage/blinds/state',
+  BLINDS_CMD:     'home/garage/blinds/cmd',
 };

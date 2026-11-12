@@ -78,15 +78,15 @@ function draw(ctx) {
   ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(20, 66); ctx.lineTo(W - 20, 66); ctx.stroke();
 
   // status pills (2 rows × 4)
-  const curtainMoving = Math.abs(s.garage.curtain - s.garage.target) > 0.01;
+  const blindsMoving = Math.abs(s.garage.blinds - s.garage.target) > 0.01, blindsPct = Math.round(s.garage.blinds * 100);
   const pills = [
     ['Alarm', sec.alarm ? 'INTRUSION' : sec.armed ? 'Armed' : 'Disarmed', sec.alarm ? C.bad : sec.armed ? C.warn : C.ok],
     ['Door', sec.door ? 'Open' : 'Closed', sec.door ? C.bad : C.ok],
     ['Window', sec.window ? 'Open' : 'Closed', sec.window ? C.bad : C.ok],
     ['Light', s.room.light ? 'On' : 'Off', s.room.light ? C.warn : C.muted],
     ['Valve', s.garden.valve ? 'Watering' : 'Closed', s.garden.valve ? C.info : C.muted],
-    ['Curtain', curtainMoving ? (s.garage.target ? 'Opening' : 'Closing') : (s.garage.curtain > 0.5 ? 'Open' : 'Closed'),
-      curtainMoving ? C.warn : s.garage.curtain > 0.5 ? C.info : C.muted],
+    ['Blinds', blindsMoving ? `${s.garage.target > s.garage.blinds ? 'Raising' : 'Lowering'}` : blindsPct >= 100 ? 'Open' : blindsPct <= 0 ? 'Closed' : `${blindsPct}%`,
+      blindsMoving ? C.warn : blindsPct > 0 ? C.info : C.muted],
     ['Climate', s.hvac.mode === 'heat' ? 'Heating' : s.hvac.mode === 'cool' ? 'Cooling' : 'Off',
       s.hvac.mode === 'heat' ? '#ff8a3d' : s.hvac.mode === 'cool' ? C.info : C.muted],
     ['Thermostat', s.hvac.override ? 'Request' : s.settings.thermostatAuto ? 'Auto' : 'Manual', s.hvac.override ? C.warn : C.ok],

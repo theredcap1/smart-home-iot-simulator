@@ -16,6 +16,13 @@ export function hvacText(s) {
   return mode === 'off' ? (s.settings.thermostatAuto ? 'OFF · auto' : 'OFF · manual') : `${name} · ${source.replace('_', ' ')}`;
 }
 
+/** "RAISING… 40 %" / "OPEN" / "CLOSED" / "45 % open". */
+export function blindsText(g) {
+  const p = Math.round(g.blinds * 100);
+  if (Math.abs(g.blinds - g.target) > 0.01) return `${g.target > g.blinds ? 'RAISING' : 'LOWERING'}… ${p} %`;
+  return p >= 100 ? 'OPEN' : p <= 0 ? 'CLOSED' : `${p} % open`;
+}
+
 /** "12 s ago" from a sim time, or "—" if never received. */
 const age = t => (t === null ? '—' : `${Math.max(0, state.t - t)} s ago`);
 
@@ -87,12 +94,9 @@ export function renderPanels() {
   setOn('rainBtn', state.weather.rain > 0);
 
   // ---- Garage ----
-  const moving = Math.abs(garage.curtain - garage.target) > 0.01;
-  setPill('curtainState',
-    moving ? (garage.target ? 'OPENING…' : 'CLOSING…') : (garage.curtain > 0.5 ? 'OPEN' : 'CLOSED'),
-    moving ? 'y' : garage.curtain > 0.5 ? 'b' : '');
-  setText('autoCurtainBtn', cfg.autoCurtain ? 'ON' : 'OFF');
-  setOn('autoCurtainBtn', cfg.autoCurtain);
+  setPill('blindsState', blindsText(garage), Math.abs(garage.blinds - garage.target) > 0.01 ? 'y' : garage.blinds > 0.02 ? 'b' : '');
+  setText('autoBlindsBtn', cfg.autoBlinds ? 'ON' : 'OFF');
+  setOn('autoBlindsBtn', cfg.autoBlinds);
   const garageMotion = state.t - sec.lastGarageMotion < 2;
   setPill('garMotion', garageMotion ? 'MOTION' : 'idle', garageMotion ? 'r' : '');
 
