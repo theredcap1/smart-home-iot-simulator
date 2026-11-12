@@ -16,7 +16,7 @@
 </head>
 <body>
 <header>
-  <h1>Smart Home 3D — Cloud &amp; IoT Simulator<small>Wokwi · Packet Tracer · AWS IoT Core · Lambda · Timestream · Grafana</small></h1>
+  <h1>Smart Home 3D — Cloud &amp; IoT Simulator<small>ESP32 · MQTT · AWS IoT · Lambda · Timestream</small></h1>
   <div class="hgroup">
     <span class="chip"><span class="dot"></span>MQTT/TLS connected</span>
     <span class="chip" id="clock">Sim time 00:00</span>
@@ -57,107 +57,44 @@
       Check your internet connection, make sure the page is opened through start.bat (http://localhost), then reload.</div>
   </section>
 
-  <!-- ===================== CONTROL PANELS ===================== -->
+  <!-- ===================== QUICK CONTROLS (details: dashboard.html) ===================== -->
   <aside class="side">
     <div class="card">
-      <h2><span class="bar" style="background:var(--sec)"></span>Security &amp; Surveillance <span class="tag">GROUP 1</span></h2>
-      <div class="row"><span class="lbl">Alarm system</span><span><button id="armBtn">🔓 Disarmed</button> <span class="state g" id="secState">OK</span></span></div>
-      <div class="row"><span class="lbl">Door / Window</span><span class="btns"><button id="doorBtn">🚪 Door: closed</button><button id="winBtn">🪟 Window: closed</button></span></div>
-      <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="enterBtn">🚶 Person enters room</button><button id="leaveBtn">Leaves</button></span></div>
-      <div class="row"><span class="lbl">Room motion</span><span class="state" id="roomMotion">idle</span></div>
-      <div class="row"><span class="lbl">Room light</span><button id="lightBtn">💡 Light OFF</button></div>
-      <div class="sub">Event log (DynamoDB · SecurityEvents)</div>
-      <div class="events" id="secLog"><div>— no events —</div></div>
+      <h2><span class="bar" style="background:var(--sec)"></span>Security <span class="state g" id="secState">OK</span></h2>
+      <div class="btns"><button id="armBtn">🔓 Disarmed</button><button id="doorBtn">🚪 Door</button><button id="winBtn">🪟 Window</button><button id="lightBtn">💡 Light</button></div>
+      <div class="row"><span class="lbl">Resident</span><span class="btns"><button id="enterBtn">🚶 Comes in</button><button id="leaveBtn">Goes out</button></span></div>
     </div>
 
     <div class="card">
-      <h2><span class="bar" style="background:var(--env)"></span>Environmental Monitoring <span class="tag">GROUP 3</span></h2>
+      <h2><span class="bar" style="background:#ff8a3d"></span>Climate</h2>
       <div class="stats">
-        <div class="stat"><div class="lbl">Indoor temp</div><div class="v" id="tV">—</div></div>
+        <div class="stat"><div class="lbl">DHT11</div><div class="v" id="tV">—</div></div>
         <div class="stat"><div class="lbl">Humidity</div><div class="v" id="hV">—</div></div>
-        <div class="stat"><div class="lbl">Last reading</div><div class="v small" id="envAge">—</div></div>
+        <div class="stat"><div class="lbl">Light</div><div class="v" id="luxV">—</div></div>
       </div>
-      <div class="sub">Values come from DHT11 telemetry on <code>home/env/telemetry</code> (🐞 Debug → Publish).</div>
-      <div class="row"><span class="lbl">☀ Light level (ceiling LDR)</span><span><b id="luxV">—</b> <span class="state" id="luxState">no data yet</span></span></div>
-      <div class="row"><span class="lbl">Too hot above <b id="thrHiV">30</b> °C</span><input id="thrHi" type="range" min="22" max="40" value="30"></div>
-      <div class="row"><span class="lbl">Too cold below <b id="thrLoV">15</b> °C</span><input id="thrLo" type="range" min="5" max="21" value="15"></div>
-      <div class="row"><span class="lbl">Too humid above <b id="thrHumV">70</b> %</span><input id="thrHum" type="range" min="40" max="95" value="70"></div>
-      <div class="row"><span class="lbl">Status</span><span class="state g" id="envState">Comfortable</span></div>
       <div class="row"><span class="lbl">Radiators / AC</span><span class="state" id="hvacState">OFF</span></div>
-      <div class="row"><span class="lbl">How does it feel?</span><span class="btns"><button id="tooHotBtn" title="Turns the air conditioning on">🥵 Too hot</button><button id="tooColdBtn" title="Turns the radiators on">🥶 Too cold</button></span></div>
+      <div class="btns"><button id="tooHotBtn" title="Turns the air conditioning on">🥵 Too hot</button><button id="tooColdBtn" title="Turns the radiators on">🥶 Too cold</button></div>
+      <div class="sub" id="envAge">No DHT11 reading yet — 🐞 Debug → Publish</div>
     </div>
 
     <div class="card">
-      <h2><span class="bar" style="background:var(--water)"></span>Smart Garden <span class="tag">GROUP 4</span></h2>
-      <div class="row"><span class="lbl">Soil moisture</span><span class="big" id="mV">—</span></div>
+      <h2><span class="bar" style="background:var(--water)"></span>Garden <span class="state" id="valveState">valve closed</span></h2>
+      <div class="row"><span class="lbl">Soil moisture</span><span class="big small" id="mV">—</span></div>
       <div class="row"><div class="meter"><div id="mBar" style="width:0%"></div></div></div>
-      <div class="sub"><span id="soilAge">no data yet</span> · click the soil in 3D to change it</div>
-      <div class="row"><span class="lbl">Solenoid valve</span><span class="state" id="valveState">CLOSED</span></div>
-      <div class="row"><span class="lbl">Mode</span><div class="seg" id="gardenMode"><button data-v="auto" class="on">Auto (Lambda)</button><button data-v="manual">Manual</button></div></div>
-      <div class="row"><span class="lbl">Open below <b id="thrMV">30</b> %, close at <b id="stopMV">60</b> %</span><input id="thrM" type="range" min="10" max="50" value="30"></div>
-      <div class="row"><span class="lbl">Manual / visual rain</span><span class="btns"><button id="valveBtn">🚰 Open valve</button><button id="rainBtn" title="Visual effect only: does not change sensor values">🌧 Rain</button></span></div>
-      <div class="row"><span class="lbl" id="lambdaNext">Lambda check every 10 s (≈ 1 h)</span></div>
+      <div class="row"><span class="sub">Click the soil in 3D to change it</span><button id="rainBtn">🌧 Rain</button></div>
     </div>
 
     <div class="card">
-      <h2><span class="bar" style="background:var(--accent)"></span>Garage &amp; Electric blinds <span class="tag">PIR</span></h2>
-      <div class="row"><span class="lbl">Blinds</span><span class="state" id="blindsState">CLOSED</span></div>
-      <div class="row"><span class="lbl">Open blinds on motion</span><button id="autoBlindsBtn" class="on">ON</button></div>
-      <div class="row"><span class="lbl">Simulate</span><span class="btns"><button id="visitBtn">🚶 Someone at garage</button><button id="blindsBtn">Raise / Lower</button></span></div>
-      <div class="row"><span class="lbl">Garage motion</span><span class="state" id="garMotion">idle</span></div>
+      <h2><span class="bar" style="background:var(--accent)"></span>Garage blinds <span class="state" id="blindsState">CLOSED</span></h2>
+      <div class="btns"><button id="blindsBtn">⬆⬇ Raise / Lower</button><button id="visitBtn">🚶 Someone at the garage</button></div>
     </div>
+
+    <a class="card more" href="dashboard.html" target="smart-home-dashboard">
+      <b>📊 Open the dashboard</b>
+      <span>Statistics &amp; charts · thermostat thresholds · alerts · irrigation · blinds automation · CCTV camera · MQTT &amp; Lambda logs</span>
+    </a>
   </aside>
 </main>
-
-<!-- ===================== GRAFANA CHARTS ===================== -->
-<section class="bottom">
-  <div class="card">
-    <div class="chart-head"><b>🌡 Indoor temperature (°C)</b><span class="k"><span style="--c:#ff8a65">temp</span><span style="--c:#f85149">too hot</span><span style="--c:#4fc3f7">too cold</span></span></div>
-    <canvas class="chart" id="cTemp"></canvas>
-  </div>
-  <div class="card">
-    <div class="chart-head"><b>💧 Humidity (%RH)</b><span class="k"><span style="--c:var(--env)">humidity</span><span style="--c:#e3b341">too humid</span></span></div>
-    <canvas class="chart" id="cHum"></canvas>
-  </div>
-  <div class="card">
-    <div class="chart-head"><b>🌱 Soil moisture &amp; valve</b><span class="k"><span style="--c:var(--water)">moisture</span><span style="--c:#4fc3f744">valve open</span></span></div>
-    <canvas class="chart" id="cSoil"></canvas>
-  </div>
-</section>
-
-<!-- ===================== LOGS + DATA PATH ===================== -->
-<section class="lower">
-  <div class="card">
-    <div class="log-head" id="logTabs">
-      <button data-log="mqtt" id="tab-mqtt" class="on">📡 MQTT (IoT Core)</button>
-      <button data-log="cloudwatch" id="tab-cloudwatch">📜 CloudWatch (Lambda)</button>
-      <input id="logFilter" type="search" placeholder="Filter: topic, function, text…">
-      <button id="logPause" title="Stop auto-scroll">⏸</button>
-      <button id="logClear" title="Clear this log">🗑</button>
-    </div>
-    <div id="logBox"></div>
-  </div>
-  <div class="card">
-    <h2>☁ Data path</h2>
-    <div class="layer">Hardware &amp; network (simulation)</div>
-    <div class="pipe">
-      <div class="node" id="n-dev"><b>ESP32</b><span>Wokwi sensors</span></div>
-      <div class="node" id="n-wifi"><b>Wi-Fi</b><span>Packet Tracer</span></div>
-      <div class="node" id="n-iot"><b>IoT Core</b><span>MQTT broker</span></div>
-      <div class="node" id="n-rule"><b>IoT Rules</b><span>SQL routing</span></div>
-    </div>
-    <div class="layer">Processing, storage &amp; visualisation (AWS)</div>
-    <div class="pipe">
-      <div class="node" id="n-lambda"><b>Lambda</b><span>logic / commands</span></div>
-      <div class="node" id="n-ts"><b>Timestream</b><span>time series</span></div>
-      <div class="node" id="n-s3"><b>S3</b><span>archive</span></div>
-      <div class="node" id="n-sns"><b>SNS</b><span>alerts</span></div>
-    </div>
-    <div class="pipe one">
-      <div class="node" id="n-graf"><b>Amazon Managed Grafana</b><span>the dashboards above</span></div>
-    </div>
-  </div>
-</section>
 
 <!-- ===================== DEBUG PANEL ===================== -->
 <aside id="debugPanel" hidden>

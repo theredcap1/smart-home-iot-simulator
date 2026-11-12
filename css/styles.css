@@ -17,6 +17,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 syst
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
 header h1 { font-size: 18px; margin: 0; }
 header h1 small { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 8px; }
+@media (max-width: 1500px) { header h1 small { display: none; } }
 .hgroup { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 /* The 3D view dominates: it fills the window height and the side panels are a
    narrow, compact column that scrolls next to it. */
@@ -78,6 +79,12 @@ input, select { font: inherit; color: var(--text); background: var(--panel2); bo
 #loadErr { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 20px; color: var(--muted); background: var(--panel); z-index: 6; }
 
 /* 5. panels */
+.side .card h2 .state { margin-left: auto; font-size: 11px; }
+.side .btns + .row, .side .stats + .row { margin-top: 8px; }
+.side .stats + .row + .btns { margin-top: 4px; }
+a.card.more { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--text); border-color: #1f6feb88; background: #1f6feb14; }
+a.card.more:hover { border-color: var(--accent); background: #1f6feb26; }
+a.card.more span { font-size: 12px; color: var(--muted); }
 .side { display: flex; flex-direction: column; gap: 10px; max-height: var(--view-h); overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
 .side .card { padding: 10px; }
 .side .card h2 { font-size: 13px; margin-bottom: 6px; }

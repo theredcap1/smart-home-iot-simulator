@@ -14,28 +14,17 @@ const CLICK = {
   lightBtn: actions.toggleLight,
   tooHotBtn: actions.tooHot,
   tooColdBtn: actions.tooCold,
-  valveBtn: actions.toggleValve,
   rainBtn: actions.rain,
-  autoBlindsBtn: actions.toggleAutoBlinds,
   blindsBtn: actions.toggleBlinds,
   visitBtn: actions.visitorArrives,
   pause: actions.togglePause,
 };
 
-const SLIDERS = {
-  thrHi: actions.setTempHigh,
-  thrLo: actions.setTempLow,
-  thrHum: actions.setHumidityHigh,
-  thrM: actions.setMoistureThreshold,
-};
-
 export function bindControls(scene) {
   for (const [id, fn] of Object.entries(CLICK)) $(id).addEventListener('click', () => fn());
-  for (const [id, fn] of Object.entries(SLIDERS)) $(id).addEventListener('input', e => fn(+e.target.value));
 
   bindSegment('daynight', v => actions.setNight(v === 'night'));
   bindSegment('speed', v => actions.setSpeed(+v));
-  bindSegment('gardenMode', v => actions.setGardenAuto(v === 'auto'));
 
   if (!scene) return;   // 3D failed to load: panels still work
 
