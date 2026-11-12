@@ -8,12 +8,29 @@ import { bus } from './core/bus.js';
 import { setSpeed, setPaused } from './core/clock.js';
 import { devices } from './devices/index.js';
 import { environmentLambda } from './cloud/lambdas/environmentLambda.js';
+import { thermostatLambda } from './cloud/lambdas/thermostatLambda.js';
+import { publish } from './cloud/iotCore.js';
+import { TOPICS } from './config.js';
 import { startRain } from './world/weather.js';
 import {
   residentInside, residentBusy, visitorBusy, sendResidentIn, sendResidentOut, sendVisitor,
 } from './world/people.js';
 
 const { securityNode, lightNode, gardenNode, garageNode } = devices;
+
+// Thermostat limits, coldest first; each stays at least 1 °C above the previous one
+const THERMO_ORDER = ['heatOnBelowC', 'heatOffAtC', 'acOffAtC', 'acOnAboveC'];
+function setThermostatLimit(key, value) {
+  const s = state.settings, i = THERMO_ORDER.indexOf(key);
+  s[key] = value;
+  for (let j = i + 1; j < THERMO_ORDER.length; j++) s[THERMO_ORDER[j]] = Math.max(s[THERMO_ORDER[j]], s[THERMO_ORDER[j - 1]] + 1);
+  for (let j = i - 1; j >= 0; j--) s[THERMO_ORDER[j]] = Math.min(s[THERMO_ORDER[j]], s[THERMO_ORDER[j + 1]] - 1);
+  changed();
+  thermostatLambda.reevaluate({}, { quiet: true });
+}
+
+/** The user's comfort request goes over MQTT like it would from the phone app. */
+const comfort = payload => publish(TOPICS.COMFORT, { ...payload, from: 'app' });
 
 /** Open the door for someone walking through, close it again unless the alarm is armed. */
 function passThroughDoor() {
@@ -45,6 +62,25 @@ export const actions = {
   setTempHigh(c) { state.settings.tempHighC = c; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
   setTempLow(c) { state.settings.tempLowC = c; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
   setHumidityHigh(pct) { state.settings.humidityHighPct = pct; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
+
+  // ---- climate control: radiators + air conditioning ----
+  tooHot: () => comfort({ request: 'too_hot' }),        // → AC on
+  tooCold: () => comfort({ request: 'too_cold' }),      // → radiators on
+  setHvacMode: mode => comfort({ request: 'mode', mode }),
+  resumeThermostat: () => comfort({ request: 'auto' }),
+  /** 3D click on a radiator / the AC unit: switch that appliance on, or off if it is running. */
+  toggleHeating: () => comfort({ request: 'mode', mode: state.hvac.mode === 'heat' ? 'off' : 'heat' }),
+  toggleCooling: () => comfort({ request: 'mode', mode: state.hvac.mode === 'cool' ? 'off' : 'cool' }),
+  setThermostatAuto(auto) {
+    state.settings.thermostatAuto = auto;
+    state.hvac.override = null;
+    changed();
+    thermostatLambda.reevaluate({}, { quiet: true });
+  },
+  setHeatOnBelow: c => setThermostatLimit('heatOnBelowC', c),
+  setHeatOffAt: c => setThermostatLimit('heatOffAtC', c),
+  setAcOnAbove: c => setThermostatLimit('acOnAboveC', c),
+  setAcOffAt: c => setThermostatLimit('acOffAtC', c),
 
   // ---- Group 4: garden ----
   toggleValve() {

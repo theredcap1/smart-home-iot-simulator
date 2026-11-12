@@ -77,7 +77,7 @@ function draw(ctx) {
   ctx.textAlign = 'left';
   ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(20, 66); ctx.lineTo(W - 20, 66); ctx.stroke();
 
-  // status pills (2 rows × 3)
+  // status pills (2 rows × 4)
   const curtainMoving = Math.abs(s.garage.curtain - s.garage.target) > 0.01;
   const pills = [
     ['Alarm', sec.alarm ? 'INTRUSION' : sec.armed ? 'Armed' : 'Disarmed', sec.alarm ? C.bad : sec.armed ? C.warn : C.ok],
@@ -87,9 +87,12 @@ function draw(ctx) {
     ['Valve', s.garden.valve ? 'Watering' : 'Closed', s.garden.valve ? C.info : C.muted],
     ['Curtain', curtainMoving ? (s.garage.target ? 'Opening' : 'Closing') : (s.garage.curtain > 0.5 ? 'Open' : 'Closed'),
       curtainMoving ? C.warn : s.garage.curtain > 0.5 ? C.info : C.muted],
+    ['Climate', s.hvac.mode === 'heat' ? 'Heating' : s.hvac.mode === 'cool' ? 'Cooling' : 'Off',
+      s.hvac.mode === 'heat' ? '#ff8a3d' : s.hvac.mode === 'cool' ? C.info : C.muted],
+    ['Thermostat', s.hvac.override ? 'Request' : s.settings.thermostatAuto ? 'Auto' : 'Manual', s.hvac.override ? C.warn : C.ok],
   ];
-  const pw = (W - 40 - 2 * 10) / 3;
-  pills.forEach(([label, value, color], i) => pill(ctx, 20 + (i % 3) * (pw + 10), 78 + Math.floor(i / 3) * 54, pw, label, value, color));
+  const pw = (W - 40 - 3 * 10) / 4;
+  pills.forEach(([label, value, color], i) => pill(ctx, 20 + (i % 4) * (pw + 10), 78 + Math.floor(i / 4) * 54, pw, label, value, color));
 
   // readings
   const fmt = (v, d, u) => (hasValue(v) ? `${d ? v.toFixed(d) : Math.round(v)} ${u}` : '—');

@@ -35,10 +35,16 @@ export const state = {
     lux: null,        // last LDR reading received on home/room/light/lux
     luxUpdatedAt: null,
   },
-  env: {              // Group 3 — last DHT22 reading (home/env/telemetry)
+  env: {              // Group 3 — last DHT11 reading (home/env/telemetry)
     temp: null,
     hum: null,
     updatedAt: null,  // sim time of the last reading
+  },
+  hvac: {             // devices/hvacNode.js (relays) + cloud/lambdas/thermostatLambda.js
+    mode: 'off',      // 'off' | 'heat' (radiators) | 'cool' (air conditioning)
+    source: 'boot',   // who set the current mode: thermostat, too_hot, too_cold, manual…
+    since: 0,         // sim time of the last mode change
+    override: null,   // { mode, until, reason } while a user request overrides the thermostat
   },
   garden: {           // Group 4
     moisture: null,   // last soil reading (home/garden/soil)
@@ -52,6 +58,7 @@ export const state = {
 
   settings: {         // user settings / Lambda environment variables
     ...DEFAULTS,
+    thermostatAuto: true,   // false = radiators / AC only change on user request
     gardenAuto: true,
     autoCurtain: true,
   },

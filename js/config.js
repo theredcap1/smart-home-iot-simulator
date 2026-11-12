@@ -10,14 +10,15 @@ export const SIM = {
   MOTION_REPUBLISH_S: 3,     // a PIR re-publishes motion at most every N s
   LDR_PERIOD_S: 5,           // LDR publishes at least every N s…
   LDR_CHANGE_PCT: 20,        // …and immediately when the level changes by more than this
+  HVAC_OVERRIDE_S: 120,      // a "too hot" / "too cold" request overrides the thermostat this long
 };
 
 // ESP32 pin map (DevKit V1). Documented in README → "Hardware & MQTT reference".
 // ADC readings use ADC1 pins only (ADC2 is unavailable while Wi-Fi is on).
 export const PINS = {
   PIR_ROOM: 27, PIR_GARAGE: 26, DOOR_REED: 25, WINDOW_REED: 33,
-  DHT22: 4, SOIL_ADC: 35, LDR_ADC: 34,
-  LIGHT_RELAY: 23, VALVE_RELAY: 18, CURTAIN_MOTOR_IN1: 16, CURTAIN_MOTOR_IN2: 17,
+  DHT11: 4, SOIL_ADC: 35, LDR_ADC: 34,
+  LIGHT_RELAY: 23, HEAT_RELAY: 22, AC_RELAY: 21, VALVE_RELAY: 18, CURTAIN_MOTOR_IN1: 16, CURTAIN_MOTOR_IN2: 17,
   ALARM_BUZZER: 19, STATUS_LED: 2,
 };
 
@@ -26,6 +27,11 @@ export const DEFAULTS = {
   tempHighC: 30,             // "too hot" alert above
   tempLowC: 15,              // "too cold" alert below
   humidityHighPct: 70,       // "too humid" alert above
+  // thermostat (central heating radiators + air conditioning), on the DHT11 reading
+  heatOnBelowC: 18,          // radiators ON below…
+  heatOffAtC: 21,            // …and OFF again once the room reaches this
+  acOnAboveC: 27,            // air conditioning ON above…
+  acOffAtC: 24,              // …and OFF again once the room is back down to this
   moistureThreshold: 30,     // open the valve below this %
   moistureHysteresis: 30,    // close it at threshold + hysteresis %
 };
@@ -44,9 +50,13 @@ export const TOPICS = {
   // Living-room light (manual switch) + ceiling LDR light sensor
   LIGHT_STATE:    'home/room/light/state',
   LUX:            'home/room/light/lux',
-  // Group 3 - environment (DHT22 telemetry comes from the real sensor)
+  // Group 3 - environment (DHT11 telemetry comes from the real sensor)
   ENV:            'home/env/telemetry',
   ENV_ALERT:      'home/env/alert',
+  // Climate control: radiators + air conditioning (thermostat Lambda), user comfort requests
+  HVAC_STATE:     'home/room/hvac/state',
+  HVAC_CMD:       'home/room/hvac/cmd',
+  COMFORT:        'home/room/comfort',
   // Group 4 - garden (soil telemetry comes from the real sensor)
   SOIL:           'home/garden/soil',
   VALVE_STATE:    'home/garden/valve/state',

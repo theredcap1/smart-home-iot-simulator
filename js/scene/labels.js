@@ -5,16 +5,20 @@ import { LAYOUT } from './layout.js';
 import { state, hasValue } from '../core/state.js';
 
 const recent = t => state.t - t < 2;
+/** " · too cold 95 s" while a user request overrides the thermostat. */
+const overrideTxt = s => (s.hvac.override ? ` · ${s.hvac.override.reason.replace('_', ' ')} ${Math.max(0, s.hvac.override.until - s.t)}s` : '');
 
 const LABELS = [
   { at: [5.6, 2.05, -1], read: s => {
       const { temp, hum } = s.env, cfg = s.settings;
-      if (!hasValue(temp) && !hasValue(hum)) return ['🌡 DHT22 — no data yet', ''];
+      if (!hasValue(temp) && !hasValue(hum)) return ['🌡 DHT11 — no data yet', ''];
       const tTxt = hasValue(temp) ? `${temp.toFixed(1)}°C` : '—°C';
       const hTxt = hasValue(hum) ? `${Math.round(hum)}%` : '—%';
       const cls = temp > cfg.tempHighC ? 'r' : temp < cfg.tempLowC ? 'b' : hum > cfg.humidityHighPct ? 'y' : '';
-      return [`🌡 DHT22 ${tTxt} · ${hTxt}`, cls];
+      return [`🌡 DHT11 ${tTxt} · ${hTxt}`, cls];
     } },
+  { at: [2.8, 1.2, -3.55], read: s => (s.hvac.mode === 'heat' ? [`🔥 Radiators ON${overrideTxt(s)}`, 'r'] : ['🔥 Radiators off', '']) },
+  { at: [5.55, 3.0, 0.6], read: s => (s.hvac.mode === 'cool' ? [`❄ AC ON${overrideTxt(s)}`, 'b'] : ['❄ AC off', '']) },
   { at: LAYOUT.roomPirLabel, read: s => recent(s.security.lastRoomMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
   { at: [0.5, 2.7, 0.4], read: s => s.room.light ? ['💡 Light ON', 'y'] : ['💡 Light OFF', ''] },
   { at: [-4.3, 2.6, 0.9], read: s => s.security.door ? ['🚪 Door OPEN', 'r'] : ['🚪 Door closed', 'g'] },

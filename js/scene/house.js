@@ -1,7 +1,7 @@
 // ============================================================================
 // The house and the living room (x -4..6, z -4..4): walls, glass front,
 // roof, door + sensor, window + sensor, furniture, ceiling light,
-// DHT22, PIR, Wi-Fi AP + ESP32.
+// DHT11, PIR, Wi-Fi AP + ESP32. Radiators + AC: climate.js.
 // ============================================================================
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, pirCone, clickable } from './builders.js';
@@ -117,7 +117,7 @@ export function createHouse(scene) {
   lamp.shadow.mapSize.set(512, 512);
   house.add(lamp);
 
-  // ---- DHT22 ----
+  // ---- DHT11 temperature / humidity sensor ----
   box(house, 0.04, 0.22, 0.16, 0xffffff, 5.88, 1.6, -1);
 
   // ---- LDR light sensor on the ceiling (under the beam, facing down) ----

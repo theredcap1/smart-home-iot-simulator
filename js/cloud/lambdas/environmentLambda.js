@@ -1,4 +1,4 @@
-// Group 3 — comfort alerts (SNS) on each DHT22 reading received over MQTT
+// Group 3 — comfort alerts (SNS) on each DHT11 reading received over MQTT
 // (a message may carry only temperature or only humidity):
 //   too hot      temperature > tempHighC        (summer)
 //   too cold     temperature < tempLowC         (winter)

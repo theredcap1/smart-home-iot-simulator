@@ -14,6 +14,7 @@ import { createCameraRig, CAMERA_PRESETS } from './cameras.js';
 import { setupInteraction } from './interaction.js';
 import { createKeyboardNav } from './keyboardNav.js';
 import { createTvDashboard } from './tvDashboard.js';
+import { createClimate } from './climate.js';
 import { state } from '../core/state.js';
 
 export function initScene({ viewEl, labelsEl, tipEl }) {
@@ -26,6 +27,7 @@ export function initScene({ viewEl, labelsEl, tipEl }) {
     house,
     garage,
     createGarden(stage.scene),
+    createClimate(stage.scene),
     createPeople(stage.scene),
     createEffects(stage),
     tv,

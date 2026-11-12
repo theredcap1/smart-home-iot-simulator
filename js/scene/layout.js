@@ -13,6 +13,12 @@ export const LAYOUT = {
   // LDR light sensor under the ceiling beam (beam bottom at y ≈ 2.91), facing down
   ldr:            [2.6, 2.88, 0],
   ldrLabel:       [2.6, 3.3, 0.4],
+  // climate control: radiators (under the window, on the left wall) + AC unit (right wall)
+  radiators: [
+    { x: 2.8, z: -3.8, rotY: 0 },
+    { x: -3.8, z: -2.4, rotY: Math.PI / 2 },
+  ],
+  ac:             [5.8, 2.55, 0.6],
   garagePir:      [11.95, 2.55, 4.2],
   garagePirTarget:[9.3, 0, 8.2],
 };

@@ -8,6 +8,14 @@ import { $, setText, setPill, setOn } from './dom.js';
 import { nextGardenRunIn } from '../cloud/scheduler.js';
 import { TOPICS } from '../config.js';
 
+/** "🔥 HEATING · too cold 95 s" / "❄ COOLING · thermostat" / "OFF". */
+export function hvacText(s) {
+  const { mode, override, source } = s.hvac;
+  const name = mode === 'heat' ? '🔥 HEATING' : mode === 'cool' ? '❄ COOLING' : 'OFF';
+  if (override) return `${name} · ${override.reason.replace('_', ' ')} ${Math.max(0, override.until - s.t)} s`;
+  return mode === 'off' ? (s.settings.thermostatAuto ? 'OFF · auto' : 'OFF · manual') : `${name} · ${source.replace('_', ' ')}`;
+}
+
 /** "12 s ago" from a sim time, or "—" if never received. */
 const age = t => (t === null ? '—' : `${Math.max(0, state.t - t)} s ago`);
 
@@ -32,7 +40,7 @@ export function renderPanels() {
   setText('lightBtn', '💡 Light ' + (room.light ? 'ON' : 'OFF'));
   setOn('lightBtn', room.light);
 
-  // ---- Group 3 (values = last DHT22 telemetry, null until the first message) ----
+  // ---- Group 3 (values = last DHT11 telemetry, null until the first message) ----
   const hasT = hasValue(env.temp), hasH = hasValue(env.hum);
   const hot = hasT && env.temp > cfg.tempHighC, cold = hasT && env.temp < cfg.tempLowC;
   const humid = hasH && env.hum > cfg.humidityHighPct;
@@ -48,6 +56,9 @@ export function renderPanels() {
   if (!hasT && !hasH) setPill('envState', 'No data yet', '');
   else if (issues.length) setPill('envState', issues.join(' · '), hot ? 'r' : cold ? 'b' : 'y');
   else setPill('envState', 'Comfortable', 'g');
+
+  // ---- radiators / air conditioning ----
+  setPill('hvacState', hvacText(state), state.hvac.mode === 'heat' ? 'r' : state.hvac.mode === 'cool' ? 'b' : '');
 
   // ---- ceiling LDR (last home/room/light/lux reading) ----
   if (hasValue(room.lux)) {

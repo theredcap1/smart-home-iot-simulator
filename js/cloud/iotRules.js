@@ -18,6 +18,7 @@ import { securityLambda } from './lambdas/securityLambda.js';
 import { environmentLambda } from './lambdas/environmentLambda.js';
 import { gardenLambda } from './lambdas/gardenLambda.js';
 import { garageLambda } from './lambdas/garageLambda.js';
+import { thermostatLambda } from './lambdas/thermostatLambda.js';
 
 const log = createLogger('rule');
 
@@ -76,6 +77,8 @@ export const RULES = [
   { name: 'StoreSoil', topic: T.SOIL, sql: `SELECT * FROM '${T.SOIL}'`,
     validate: hasAny(['moisture']),
     action: storeTelemetry([['moisture', 'moisture']]) },
+  { name: 'StoreHvac', topic: T.HVAC_STATE, sql: `SELECT heating, cooling FROM '${T.HVAC_STATE}'`,
+    action: storeTelemetry([['heating', p => (p.heating ? 1 : 0)], ['cooling', p => (p.cooling ? 1 : 0)]]) },
   { name: 'StoreValve', topic: T.VALVE_STATE, sql: `SELECT valve FROM '${T.VALVE_STATE}'`,
     action: storeTelemetry([['valve', p => (p.valve === 'open' ? 1 : 0)]]) },
 
@@ -91,6 +94,14 @@ export const RULES = [
   { name: 'EnvironmentAlerts', topic: T.ENV, sql: `SELECT * FROM '${T.ENV}'`,
     validate: hasAny(['temperature', 'humidity']),
     action: p => environmentLambda.onTelemetry(numericFields(p, ['temperature', 'humidity']), { quiet: true }) },
+
+  // ---- climate control (radiators + AC) ----
+  { name: 'Thermostat', topic: T.ENV, sql: `SELECT temperature FROM '${T.ENV}' WHERE isNumber(temperature)`,
+    where: p => hasValue(p?.temperature),
+    action: p => thermostatLambda.onTelemetry(p, { quiet: true }) },
+  { name: 'ComfortRequest', topic: T.COMFORT, sql: `SELECT * FROM '${T.COMFORT}'`,
+    where: p => typeof p?.request === 'string',
+    action: p => thermostatLambda.onComfort(p) },
 
   // ---- Group 4: garden ----
   { name: 'SoilTrigger', topic: T.SOIL, sql: `SELECT * FROM '${T.SOIL}'`,
