@@ -3,6 +3,35 @@
 All notable changes to this project. Versions are tagged in git (`git tag`),
 so `git checkout v0.2.0` brings back any earlier version.
 
+## [3.0.0] — IoT-managed climate & UX (unreleased, branch `feat/iot-climate-ux`)
+### Breaking
+- **Climate is no longer simulated.** Temperature, humidity and soil moisture are `null`
+  ("no data yet") until telemetry arrives on `home/env/telemetry` / `home/garden/soil`,
+  and change only when a message arrives. New IoT rules write them into the device shadow;
+  telemetry with no valid numeric field is ignored with a console warning.
+- **Garage shutter → curtain.** Topics `home/garage/shutter/{state,cmd}` are now
+  `home/garage/curtain/{state,cmd}`, payload key `"shutter"` → `"curtain"`; Lambda
+  `GarageShutter` → `GarageCurtain`.
+- Seasons removed (Winter / Summer switch, `SEASONS` / `CLIMATE` config, snow / frost /
+  flowers / season sky). Day/night and rain remain, as visual effects only.
+
+### Added
+- **Arrow-key / WASD camera navigation** (Shift = faster); ignored while typing, never
+  scrolls the page, takes over from camera-preset flights.
+- **LDR light sensor** on the living-room ceiling (GPIO 34): lux derived from daylight, night,
+  rain, window and lamp, published on `home/room/light/lux`, stored in Timestream, shown in
+  the panel and as a 3D label.
+- **Live TV dashboard** in the living room (status pills, clocks, readings, sparklines),
+  drawn from app data at 2.5 Hz on a glowing screen.
+- Garage **curtain** with fabric folds that slide and gather when opening.
+- Time-based charts with a "No data yet" state; panels show the age of the last reading.
+- Debug panel sample telemetry presets.
+- README **Hardware & MQTT reference** (ESP32 pin map, every topic) and `PINS` in config.
+
+### Changed
+- The 3D view fills the window height; side panels are narrower, denser and scroll on their own.
+- The living-room PIR moved from the far corner to the wall beside the front door.
+
 ## [2.0.0] — Seasons
 ### Removed
 - **Energy management (Group 2)**: power meters, kWh, air conditioner, the EnergyManager
