@@ -12,3 +12,8 @@ dist/
 Thumbs.db
 desktop.ini
 *.log
+
+# Firebase local state
+.firebase/
+firebase-debug.log
+firebase-debug.*.log

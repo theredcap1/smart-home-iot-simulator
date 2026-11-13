@@ -2,7 +2,7 @@
 // Link between the 3D simulator page (the "house + cloud", host) and the
 // dashboard page (a remote client, like Grafana / a phone app).
 // Both pages are served from the same site, so they talk over a
-// BroadcastChannel: no server needed, works on localhost and GitHub Pages.
+// BroadcastChannel: no server needed, works on localhost and on Firebase Hosting.
 //
 // host → dashboard
 //   snapshot  {state, counts, s3, lambdas}           every SNAPSHOT_MS and on changes

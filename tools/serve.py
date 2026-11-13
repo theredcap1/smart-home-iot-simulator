@@ -5,7 +5,7 @@ Like `python -m http.server`, plus:
     default backlog of 5 makes some of them fail with "connection refused";
   * no caching, so an edited file is picked up on reload.
 
-Usage: python simulation/tools/serve.py [port]      (serves the simulation folder)
+Usage: python tools/serve.py [port]      (serves the simulation/ folder)
 """
 import functools
 import http.server
@@ -28,7 +28,7 @@ class Server(http.server.ThreadingHTTPServer):
 
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'simulation')
     httpd = Server(('', port), functools.partial(Handler, directory=root))
     print(f'Smart Home IoT Simulator: http://localhost:{port}/  (dashboard: /dashboard.html, Ctrl+C to stop)')
     try:

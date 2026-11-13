@@ -5,7 +5,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "npx --yes http-server simulation -p 8080 -c-1"
+    "start": "npx --yes http-server simulation -p 8080 -c-1",
+    "serve:firebase": "firebase emulators:start --only hosting",
+    "deploy": "firebase deploy --only hosting",
+    "deploy:preview": "firebase hosting:channel:deploy preview --expires 7d"
   },
-  "keywords": ["iot", "mqtt", "aws", "smart-home", "three.js", "simulation"]
+  "keywords": ["iot", "mqtt", "aws", "smart-home", "three.js", "simulation", "firebase"]
 }
