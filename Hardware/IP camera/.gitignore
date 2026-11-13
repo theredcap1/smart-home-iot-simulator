@@ -1,0 +1,21 @@
+# Local runtime data - never commit
+.venv/
+.models/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Enrolled biometric data and logs
+data/gallery.json
+data/gallery.json.tmp
+data/events.jsonl
+data/probe.jpg
+
+# Test images downloaded for validation
+data/*.jpg
+data/*.jpeg
+data/*.png
+
+# Local overrides / scratch
+config.local.json
+*.log

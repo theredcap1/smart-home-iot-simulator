@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "author": "Magra Houssem Eddine",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht1", "top": -130, "left": -120, "attrs": {} },
+    {
+      "type": "wokwi-pir-motion-sensor",
+      "id": "pir1",
+      "top": 272.8,
+      "left": -112.98,
+      "attrs": {}
+    },
+    { "type": "wokwi-photoresistor-sensor", "id": "ldr1", "top": 40, "left": -230, "attrs": {} },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": -189.6,
+      "left": 21,
+      "attrs": { "volume": "0.5" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_white",
+      "top": 121.2,
+      "left": 243.8,
+      "attrs": { "color": "white", "label": "LIGHT" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_alert",
+      "top": 44.4,
+      "left": 253.4,
+      "attrs": { "color": "red", "label": "ALARM" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_curt",
+      "top": -42,
+      "left": 243.8,
+      "attrs": { "color": "red", "label": "CURTAINS" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_gar",
+      "top": -120,
+      "left": 200,
+      "attrs": { "color": "green", "label": "GARAGE" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_white",
+      "top": 170,
+      "left": 160,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_alert",
+      "top": 90,
+      "left": 160,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_curt",
+      "top": 10,
+      "left": 160,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_gar",
+      "top": -70,
+      "left": 160,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    [ "dht1:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "dht1:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "dht1:SDA", "esp:23", "blue", [ "v0" ] ],
+    [ "pir1:VCC", "esp:5V", "red", [ "v0" ] ],
+    [ "pir1:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "pir1:OUT", "esp:13", "orange", [ "v0" ] ],
+    [ "ldr1:VCC", "esp:3V3", "red", [ "h0" ] ],
+    [ "ldr1:GND", "esp:GND.1", "black", [ "h0" ] ],
+    [ "ldr1:AO", "esp:32", "purple", [ "h0" ] ],
+    [ "bz1:1", "esp:GND.2", "black", [ "v0" ] ],
+    [ "bz1:2", "esp:22", "yellow", [ "v0" ] ],
+    [ "esp:4", "r_white:1", "white", [ "h0" ] ],
+    [ "r_white:2", "led_white:A", "white", [ "h0" ] ],
+    [ "led_white:C", "esp:GND.3", "black", [ "v0" ] ],
+    [ "esp:18", "r_alert:1", "red", [ "h0" ] ],
+    [ "r_alert:2", "led_alert:A", "red", [ "h0" ] ],
+    [ "led_alert:C", "esp:GND.3", "black", [ "v0" ] ],
+    [ "esp:19", "r_curt:1", "red", [ "h0" ] ],
+    [ "r_curt:2", "led_curt:A", "red", [ "h0" ] ],
+    [ "led_curt:C", "esp:GND.3", "black", [ "v0" ] ],
+    [ "esp:21", "r_gar:1", "green", [ "h0" ] ],
+    [ "r_gar:2", "led_gar:A", "green", [ "h0" ] ],
+    [ "led_gar:C", "esp:GND.3", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}

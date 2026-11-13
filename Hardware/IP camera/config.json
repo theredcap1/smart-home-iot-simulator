@@ -1,0 +1,52 @@
+{
+  "camera": {
+    "url": "http://192.168.100.67:8080/video",
+    "mode": "auto",
+    "max_width": 960,
+    "reconnect_delay_s": 2.0,
+    "read_timeout_s": 10.0,
+    "snapshot_interval_s": 0.2,
+    "username": "",
+    "password": ""
+  },
+  "recognition": {
+    "model": "buffalo_s",
+    "model_root": ".models",
+    "det_size": 640,
+    "det_thresh": 0.5,
+    "threshold": 0.45,
+    "min_face_px": 60,
+    "max_faces": 5,
+    "process_every": 2,
+    "ctx_id": -1
+  },
+  "garage": {
+    "enabled": false,
+    "broker": "broker.hivemq.com",
+    "port": 1883,
+    "tls": false,
+    "username": "",
+    "password": "",
+    "prefix": "houssem/smarthome",
+    "command_topic": "garage/set",
+    "event_topic": "face/event",
+    "open_payload": "ON",
+    "cooldown_s": 30.0,
+    "confirm_frames": 3,
+    "client_id": "facecam-garage",
+    "retain_command": false,
+    "retry_s": 5.0
+  },
+  "web": {
+    "host": "0.0.0.0",
+    "port": 8090,
+    "jpeg_quality": 80,
+    "stream_fps": 12.0,
+    "title": "Garage Face Camera"
+  },
+  "storage": {
+    "gallery": "data/gallery.json",
+    "events": "data/events.jsonl",
+    "events_keep": 200
+  }
+}

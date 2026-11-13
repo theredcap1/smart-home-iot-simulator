@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Garage Face Camera</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>Garage Face Camera</h1>
+    </div>
+    <div id="connection" class="pill offline">connecting…</div>
+  </header>
+
+  <main>
+    <section class="video-card">
+      <div class="video-wrap">
+        <img id="stream" src="/stream.mjpg" alt="Live annotated camera">
+        <div id="video-error" class="video-error hidden">
+          <strong>Waiting for the camera…</strong>
+          <span>Check the phone app and the URL in config.json.</span>
+        </div>
+      </div>
+      <div class="video-meta">
+        <span id="camera-meta">camera —</span>
+        <span id="model-meta">model —</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <h2>Status</h2>
+        <div class="grid">
+          <div class="stat"><span>Camera</span><strong id="stat-camera">—</strong></div>
+          <div class="stat"><span>Faces</span><strong id="stat-faces">—</strong></div>
+          <div class="stat"><span>Inference</span><strong id="stat-inference">—</strong></div>
+          <div class="stat"><span>Garage</span><strong id="stat-garage">—</strong></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Live faces</h2>
+        <ul id="live-faces" class="faces"><li class="muted">No face</li></ul>
+      </section>
+
+      <section class="card">
+        <h2>Enrolled faces</h2>
+        <ul id="gallery" class="gallery"><li class="muted">Loading…</li></ul>
+      </section>
+    </aside>
+
+    <section class="card events-card">
+      <h2>Recent events</h2>
+      <ul id="events" class="events"><li class="muted">No events yet</li></ul>
+    </section>
+  </main>
+
+  <footer>
+    Local prototype · frames never leave this PC · <span id="uptime">—</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
