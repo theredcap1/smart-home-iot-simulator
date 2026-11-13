@@ -77,6 +77,8 @@ export function initScene({ viewEl, labelsEl, tipEl }) {
     /** One CCTV frame (JPEG data URL). Works in a background tab, where no animation frames run. */
     captureCctv() {
       if (performance.now() - previous > 150) advance();    // the render loop is paused while the tab is hidden
+      // a tab that was never shown has not run its ResizeObserver yet: size the renderer now
+      if (!stage.renderer.domElement.width && viewEl.clientWidth) stage.resize();
       return cctv.capture(stage.camera);
     },
     stats: () => ({ frames, objects: stage.scene.children.length, drawCalls: stage.renderer.info.render.calls }),

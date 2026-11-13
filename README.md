@@ -99,10 +99,12 @@ both pages come from the same site, as they must (they talk through a
 `BroadcastChannel`). HTML, JS and CSS are sent with `Cache-Control: no-cache`,
 so visitors get a new version right after a deploy.
 
-**One-time setup**
-1. Install the CLI and sign in: `npm install -g firebase-tools`, then `firebase login`.
-2. Pick the Firebase project (creates `.firebaserc`): `firebase use --add`
-   (or create one first in the [Firebase console](https://console.firebase.google.com/)).
+**Live site:** https://smart-home-iot-simulator.web.app (dashboard: `/dashboard.html`) ·
+Firebase project `smart-home-iot-simulator` (set in `.firebaserc`).
+
+**One-time setup on a new machine**: install the CLI and sign in with an
+account that has access to the project: `npm install -g firebase-tools`, then
+`firebase login`.
 
 **Deploy**
 
