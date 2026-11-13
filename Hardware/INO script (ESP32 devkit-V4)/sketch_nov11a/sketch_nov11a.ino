@@ -11,8 +11,8 @@
 #include <DHT.h>
 
 // --- WI-FI & HIVEMQ CREDENTIALS ---
-const char* ssid = "IdoomFibre_ATaNA45TU";
-const char* password = "fE4xmvEc";
+const char* ssid = "WIFI";
+const char* password = "PASSWORD";
 const char* mqtt_server = "broker.hivemq.com";
 const int mqtt_port = 1883;
 const char* MQTT_PREFIX = "houssem/smarthome";
