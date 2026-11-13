@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Home 3D</title>
+<link rel="stylesheet" href="css/styles.css">
+<!-- Three.js is loaded from a CDN (internet needed the first time) -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "mqtt": "https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.esm.js"
+} }
+</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header>
+  <h1>Smart Home 3D — Cloud &amp; IoT Simulator<small>ESP32 · MQTT · AWS IoT · Lambda · Timestream</small></h1>
+  <div class="hgroup">
+    <span class="chip"><span class="dot"></span>MQTT/TLS connected</span>
+    <span class="chip" id="clock">Sim time 00:00</span>
+    <div class="seg" id="daynight"><button data-v="day" class="on">☀ Day</button><button data-v="night">☾ Night</button></div>
+    <div class="seg" id="speed"><button data-v="1" class="on">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div>
+    <button id="pause">⏸ Pause</button>
+    <button id="remoteBtn" title="Mirror the real house on HiveMQ (MQTT over WebSocket)">🌐 Real house: off</button>
+    <button id="debugBtn" title="Debug panel (` key)">🐞 Debug</button>
+    <a class="btn primary" href="dashboard.html" target="smart-home-dashboard" title="Detailed statistics, automations, CCTV — opens in a new tab">📊 Dashboard</a>
+  </div>
+</header>
+
+<main>
+  <!-- ===================== 3D VIEW ===================== -->
+  <section class="card" id="view">
+    <div id="labels"></div>
+    <div class="alarm-banner" id="alarmBanner">🚨 INTRUSION DETECTED — SNS notification sent</div>
+    <div class="overlay seg" id="camBar">
+      <button data-v="overview" class="on">🏠 Overview</button>
+      <button data-v="garden">🌱 Garden</button>
+      <button data-v="room">🛋 Room</button>
+      <button data-v="garage">🚗 Garage</button>
+    </div>
+    <div class="overlay" id="viewBar">
+      <button id="roofBtn" class="on">Roof</button>
+      <button id="lblBtn" class="on">Labels</button>
+      <button id="rotBtn">Auto-rotate</button>
+    </div>
+    <div id="hint">⌨ Arrows / WASD to move (Shift = faster) · 🖱 drag to orbit · scroll to zoom · right-drag to pan · click lamp, door, window, curtains, radiators, AC, blinds, valve, soil</div>
+    <div id="tip"></div>
+    <div id="soilPop" hidden>
+      <div class="pop-head"><b>🌱 Garden soil</b><button id="soilPopClose" title="Close">✕</button></div>
+      <div class="row"><span class="lbl">Water content</span><b id="soilPopV">—</b></div>
+      <input id="soilSlider" type="range" min="0" max="100" value="45" aria-label="Soil moisture">
+      <div class="btns"><button id="soilDry">☀ Dry out −15</button><button id="soilWet">💧 Soak +15</button></div>
+      <div class="sub" id="soilPopSub">The probe reports it on <code>home/garden/soil</code>.</div>
+    </div>
+    <div id="loadErr">The 3D view could not start (Three.js is loaded from cdn.jsdelivr.net).<br>
+      Check your internet connection, make sure the page is opened through start.bat (http://localhost), then reload.</div>
+  </section>
+
+  <!-- ===================== QUICK CONTROLS (details: dashboard.html) ===================== -->
+  <aside class="side">
+    <div class="card">
+      <h2><span class="bar" style="background:var(--sec)"></span>Security <span class="state g" id="secState">OK</span></h2>
+      <div class="btns"><button id="armBtn">🔓 Disarmed</button><button id="doorBtn">🚪 Door</button><button id="winBtn">🪟 Window</button><button id="lightBtn">💡 Light</button><button id="curtainsBtn">Curtains</button></div>
+      <div class="row"><span class="lbl">Resident</span><span class="btns"><button id="enterBtn">🚶 Comes in</button><button id="leaveBtn">Goes out</button></span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:#ff8a3d"></span>Climate</h2>
+      <div class="stats">
+        <div class="stat"><div class="lbl">DHT11</div><div class="v" id="tV">—</div></div>
+        <div class="stat"><div class="lbl">Humidity</div><div class="v" id="hV">—</div></div>
+        <div class="stat"><div class="lbl">Light</div><div class="v" id="luxV">—</div></div>
+      </div>
+      <div class="row"><span class="lbl">Radiators / AC</span><span class="state" id="hvacState">OFF</span></div>
+      <div class="btns"><button id="tooHotBtn" title="Turns the air conditioning on">🥵 Too hot</button><button id="tooColdBtn" title="Turns the radiators on">🥶 Too cold</button></div>
+      <div class="sub" id="envAge">No DHT11 reading yet — 🐞 Debug → Publish</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--water)"></span>Garden <span class="state" id="valveState">valve closed</span></h2>
+      <div class="row"><span class="lbl">Soil moisture</span><span class="big small" id="mV">—</span></div>
+      <div class="row"><div class="meter"><div id="mBar" style="width:0%"></div></div></div>
+      <div class="row"><span class="sub">Click the soil in 3D to change it</span><button id="rainBtn">🌧 Rain</button></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="bar" style="background:var(--accent)"></span>Garage blinds <span class="state" id="blindsState">CLOSED</span></h2>
+      <div class="btns"><button id="blindsBtn">⬆⬇ Raise / Lower</button><button id="visitBtn">🚶 Someone at the garage</button></div>
+    </div>
+
+    <a class="card more" href="dashboard.html" target="smart-home-dashboard">
+      <b>📊 Open the dashboard</b>
+      <span>Statistics &amp; charts · thermostat thresholds · alerts · irrigation · blinds automation · CCTV camera · MQTT &amp; Lambda logs</span>
+    </a>
+  </aside>
+</main>
+
+<!-- ===================== DEBUG PANEL ===================== -->
+<aside id="debugPanel" hidden>
+  <div class="dbg-head">
+    <b>🐞 Debug</b>
+    <button id="dbgStep" title="Pause and advance exactly one simulated second">⏭ Step 1 s</button>
+    <button id="dbgClose">✕</button>
+  </div>
+  <details open><summary>State (device shadow)</summary><pre id="dbgState"></pre></details>
+  <details open><summary>Lambda memory</summary><pre id="dbgLambdas"></pre></details>
+  <details open><summary>Publish an MQTT message</summary>
+    <div class="dbg-form">
+      <select id="dbgPreset" title="Fill the form with a sample message">
+        <option value="">— sample messages —</option>
+      </select>
+      <input id="dbgTopic" value="home/env/telemetry">
+      <input id="dbgPayload" value='{"temperature":24.5,"humidity":55}'>
+      <select id="dbgFrom"><option value="device">↑ as device (telemetry)</option><option value="cloud">↓ as cloud command</option></select>
+      <button id="dbgPublish">Publish</button>
+      <div id="dbgPubErr" class="err"></div>
+    </div>
+  </details>
+  <details><summary>Console log namespaces</summary>
+    <div class="dbg-form">
+      <input id="dbgNs" placeholder="e.g. mqtt,lambda,device,rule or *">
+      <div class="hint">Logs appear in the browser console (F12). Also settable with ?debug=… in the URL.</div>
+    </div>
+  </details>
+  <details><summary>MQTT subscriptions</summary><pre id="dbgSubs"></pre></details>
+  <details><summary>IoT rules &amp; schedules</summary><pre id="dbgRules"></pre></details>
+  <details><summary>Storage</summary><pre id="dbgStorage"></pre></details>
+</aside>
+
+<div id="toasts"></div>
+
+<script>
+  // If the modules never start (opened as file://, offline, or a JS error), say so.
+  setTimeout(() => {
+    if (window.app) return;
+    const el = document.getElementById('loadErr');
+    if (location.protocol === 'file:') el.innerHTML = 'This page must be served over http.<br>Double-click <b>start.bat</b> in the project folder instead of opening index.html directly.';
+    el.style.display = 'flex';
+  }, 5000);
+</script>
+</body>
+</html>
