@@ -49,7 +49,7 @@ export function createStage(container, labelsEl) {
   resize();
 
   return {
-    renderer, labelRenderer, scene, camera, controls, hemi, sun,
+    renderer, labelRenderer, scene, camera, controls, hemi, sun, resize,
     render() { renderer.render(scene, camera); labelRenderer.render(scene, camera); },
   };
 }

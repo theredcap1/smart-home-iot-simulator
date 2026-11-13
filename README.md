@@ -77,7 +77,7 @@ be changed on the dashboard. HiveMQ traffic appears in the MQTT log as
 
 Then open `http://localhost:8080/` and click **📊 Dashboard** for the second page.
 They serve the `simulation/` folder. Python 3 or Node.js is needed
-(`simulation/tools/serve.py` is a small no-cache server).
+(`tools/serve.py` is a small no-cache server).
 
 Opening `simulation/index.html` directly does **not** work: browsers block ES modules on
 `file://`. An internet connection is needed to load Three.js from the CDN.
@@ -88,26 +88,34 @@ Opening `simulation/index.html` directly does **not** work: browsers block ES mo
 2. Run the app **locally** (`start.bat`) on a computer on the same Wi-Fi.
 3. Dashboard → *CCTV camera*: enter the IP, port `81`, path `/stream` → **📹 Check camera**.
 
-From the GitHub Pages (https) version the browser blocks an http camera stream
+From the deployed (https) version on Firebase the browser blocks an http camera stream
 (mixed content); the dashboard explains this instead of showing a broken image.
 
-## Deploy on the web
+## Deploy on Firebase Hosting
 
-The app is a static site (HTML + CSS + ES modules, no build step), so any
-static host works. Both pages must come from the same site (they talk through
-a `BroadcastChannel`).
+The app is a static site (HTML + CSS + ES modules, no build step) deployed on
+**Firebase Hosting**. `firebase.json` publishes the `simulation/` folder as-is;
+both pages come from the same site, as they must (they talk through a
+`BroadcastChannel`). HTML, JS and CSS are sent with `Cache-Control: no-cache`,
+so visitors get a new version right after a deploy.
 
-**GitHub Pages (already configured)**
-1. On GitHub: **Settings → Pages → Source: GitHub Actions**
-   (on a free plan the repository must be public for Pages to work).
-2. **Actions → Deploy to GitHub Pages → Run workflow** publishes the site at
-   `https://<you>.github.io/smart-home-iot-simulator/`. To deploy on every push
-   instead, add a `push` trigger in `.github/workflows/deploy-pages.yml`.
+**Live site:** https://smart-home-iot-simulator.web.app (dashboard: `/dashboard.html`) ·
+Firebase project `smart-home-iot-simulator` (set in `.firebaserc`).
 
-**Netlify / Vercel / Cloudflare Pages**: import the repository, leave the build
-command empty and set the publish directory to `simulation`.
+**One-time setup on a new machine**: install the CLI and sign in with an
+account that has access to the project: `npm install -g firebase-tools`, then
+`firebase login`.
 
-All paths in the app are relative, so it works under a sub-path too.
+**Deploy**
+
+| Command | What it does |
+|---|---|
+| `npm run deploy` | Publishes to production: `https://<project-id>.web.app` |
+| `npm run deploy:preview` | Publishes to a temporary preview URL (expires after 7 days), to check before going live |
+| `npm run serve:firebase` | Runs the Firebase Hosting emulator on `http://127.0.0.1:5000` with the same config |
+
+To roll back, open **Firebase console → Hosting → Release history** and
+restore an earlier release. All paths in the app are relative.
 
 ## Hardware & MQTT reference
 
@@ -213,11 +221,12 @@ The clock beats from a Web Worker (`core/timers.js`) so a background tab is not 
 
 ```
 README.md               this file
-start.bat / start.sh    local web server (Windows / macOS-Linux) → simulation/tools/serve.py
+start.bat / start.sh    local web server (Windows / macOS-Linux) → tools/serve.py
 package.json            npm start
 CHANGELOG.md            version history
-.github/workflows/      GitHub Pages deployment
-simulation/             the web app (served as the site root)
+firebase.json           Firebase Hosting config (publishes simulation/)
+tools/serve.py          local web server (big listen backlog, no cache)
+simulation/             the web app = the published site
   index.html            3D simulator page (layout only)
   dashboard.html        dashboard page (layout only)
   css/styles.css        shared styles; css/dashboard.css: dashboard layout
@@ -294,7 +303,6 @@ simulation/             the web app (served as the site root)
       view.js           KPI tiles, tables, control values
       controls.js       dashboard controls → simulator actions
       cctv.js           camera IP settings + "Check camera" viewer
-  tools/serve.py        local web server (big listen backlog, no cache)
   legacy/               the earlier single-file versions (2D and 3D)
 ```
 
