@@ -10,8 +10,8 @@ The app has **two pages** served from the same site:
 
 | Page | What it is |
 |---|---|
-| **`index.html` — 3D simulator** | The house and its cloud. Walk around the 3D scene, click devices, quick controls. It must stay open: it *is* the house. |
-| **`dashboard.html` — dashboard** | A remote client of the simulator (like Grafana + a phone app): detailed statistics, charts, every automation setting, logs, and the CCTV viewer. Open it from the simulator's **📊 Dashboard** button; it connects by itself. |
+| **`simulation/index.html` — 3D simulator** | The house and its cloud. Walk around the 3D scene, click devices, quick controls. It must stay open: it *is* the house. |
+| **`simulation/dashboard.html` — dashboard** | A remote client of the simulator (like Grafana + a phone app): detailed statistics, charts, every automation setting, logs, and the CCTV viewer. Open it from the simulator's **📊 Dashboard** button; it connects by itself. |
 
 **What is simulated and what is not.** Temperature and humidity come only from
 the **DHT11** over MQTT (`home/env/telemetry`): they show "no data yet" until a
@@ -76,9 +76,10 @@ be changed on the dashboard. HiveMQ traffic appears in the MQTT log as
 | Any (Node.js) | `npm start` |
 
 Then open `http://localhost:8080/` and click **📊 Dashboard** for the second page.
-Python 3 or Node.js is needed (`tools/serve.py` is a small no-cache server).
+They serve the `simulation/` folder. Python 3 or Node.js is needed
+(`simulation/tools/serve.py` is a small no-cache server).
 
-Opening `index.html` directly does **not** work: browsers block ES modules on
+Opening `simulation/index.html` directly does **not** work: browsers block ES modules on
 `file://`. An internet connection is needed to load Three.js from the CDN.
 
 ### Watching a real ESP32-CAM
@@ -104,7 +105,7 @@ a `BroadcastChannel`).
    instead, add a `push` trigger in `.github/workflows/deploy-pages.yml`.
 
 **Netlify / Vercel / Cloudflare Pages**: import the repository, leave the build
-command empty and set the publish directory to the repository root.
+command empty and set the publish directory to `simulation`.
 
 All paths in the app are relative, so it works under a sub-path too.
 
@@ -113,7 +114,7 @@ All paths in the app are relative, so it works under a sub-path too.
 ### ESP32 pin map (ESP32 DevKit V1)
 
 Analog sensors use **ADC1** pins only (ADC2 cannot be read while Wi-Fi is on).
-The same map is in `PINS` in `js/config.js`.
+The same map is in `PINS` in `simulation/js/config.js`.
 
 | Device | Part | GPIO | Wiring notes |
 |---|---|---|---|
@@ -204,95 +205,97 @@ through MQTT messages and the event bus, never by calling each other's UI.
    cloud/lambdas/*  ──► SNS toasts, MQTT commands (…/cmd) ──► devices/* actuators
 ```
 
-Every simulated second (`js/main.js`):
+Every simulated second (`simulation/js/main.js`):
 `tickPeople()` → `tickWeather()` → `tickSoil()` → `tickDevices()` (PIRs, contacts, LDR, soil probe publish) → `runSchedules()` (EventBridge Lambdas) → UI renders.
 The clock beats from a Web Worker (`core/timers.js`) so a background tab is not slowed down.
 
 ## File structure
 
 ```
-index.html              3D simulator page (layout only)
-dashboard.html          dashboard page (layout only)
-start.bat / start.sh    local web server (Windows / macOS-Linux) → tools/serve.py
+README.md               this file
+start.bat / start.sh    local web server (Windows / macOS-Linux) → simulation/tools/serve.py
 package.json            npm start
 CHANGELOG.md            version history
 .github/workflows/      GitHub Pages deployment
-css/styles.css          shared styles; css/dashboard.css: dashboard layout
-js/
-  main.js               simulator bootstrap + wiring order (read this first)
-  config.js             timings, thresholds, soil model, CCTV, ESP32 PINS, ALL MQTT topics
-  actions.js            every user action (buttons, 3D clicks and the dashboard call these)
-  core/
-    state.js            single state object (= device shadow)
-    bus.js              in-app event bus (tick, mqtt:message, sns, flow…)
-    clock.js            simulation clock: tick (1 s), physics (30 ms), step()
-    timers.js           background-safe intervals (Web Worker)
-    logger.js           namespaced console logging (?debug=…)
-    format.js           small formatting helpers
-  world/
-    people.js           resident & visitor positions/paths (read by the PIRs)
-    weather.js          rain
-    soil.js             simulated garden soil (evaporation, sprinkler, rain)
-  devices/              one file per ESP32 node
-    securityNode.js     G1: room PIR, garage PIR, door & window contacts, intrusion
-    lightNode.js        living-room lamp relay (manual)
-    ldrNode.js          ceiling LDR light sensor (lux from the scene)
-    hvacNode.js         radiators + AC relays (interlocked)
-    curtainNode.js      living-room window curtains motor
-    soilNode.js         G4: soil-moisture probe
-    gardenNode.js       G4: solenoid valve actuator
-    garageNode.js       garage electric blinds motor
-  cloud/                simulated AWS
-    iotCore.js          MQTT broker (publish / subscribe with + and #, per-topic counts)
-    iotRules.js         IoT rules: topic → shadow / storage / Lambda   ← start here when a message "does nothing"
-    scheduler.js        EventBridge schedules
-    storage.js          Timestream, S3, DynamoDB, SNS
-    lambdas/
-      runtime.js        defineLambda(): memory, CloudWatch logs, commands
-      securityLambda.js G1 intrusion → SNS + DynamoDB
-      environmentLambda.js too hot / too cold / too humid alerts
-      thermostatLambda.js  radiators / AC thresholds + too hot / too cold requests
-      gardenLambda.js   G4 open below threshold, close when wet enough
-      garageLambda.js   garage PIR → raise the blinds, auto-lower
-  net/
-    protocol.js         simulator ↔ dashboard message types
-    host.js             simulator side: forwards events, runs actions, streams the CCTV
-    hivemq.js           real house on HiveMQ (MQTT over WebSocket): mirror + …/set commands
-  scene/                Three.js (only READS the state)
-    index.js            builds the parts, render loop, scene API (captureCctv…)
-    setup.js            renderer, camera, controls, lights
-    builders.js         mesh helpers + clickable registry
-    layout.js           shared 3D positions (sensors, radiators, AC, CCTV…)
-    house.js garage.js garden.js people.js
-    climate.js          radiators, AC unit, warm / cold air
-    cctv.js             CCTV camera on its pole + frame capture
-    curtains.js         window curtains (fabric panels on a rod)
-    tvDashboard.js      live dashboard canvas on the living-room TV
-    effects.js          day/night sky, water, rain, Wi-Fi rings, alarm beacon
-    labels.js           floating sensor read-outs
-    interaction.js      hover / click picking
-    keyboardNav.js      arrow-key / WASD camera navigation
-    cameras.js          camera presets
-  ui/                   simulator page UI (+ modules shared with the dashboard)
-    index.js            UI entry point
-    panels.js           quick-control panels (render only)
-    controls.js         button → action wiring
-    soilControl.js      soil-moisture control opened from the 3D garden
-    describe.js         status texts shared by both pages
-    charts.js           time-window Grafana-like charts from Timestream (dashboard)
-    consoles.js         MQTT + CloudWatch log tabs with filter (dashboard)
-    notifications.js    toasts, event log, data-path flashes
-    debugPanel.js       🐞 debug drawer (sample telemetry presets)
-    dom.js              DOM helpers
-  dashboard/
-    main.js             dashboard bootstrap
-    link.js             connection to the simulator; local mirrors of shadow / Timestream / DynamoDB
-    stats.js            min / avg / max, duty cycles, counts over a time window
-    view.js             KPI tiles, tables, control values
-    controls.js         dashboard controls → simulator actions
-    cctv.js             camera IP settings + "Check camera" viewer
-tools/serve.py          local web server (big listen backlog, no cache)
-legacy/                 the earlier single-file versions (2D and 3D)
+simulation/             the web app (served as the site root)
+  index.html            3D simulator page (layout only)
+  dashboard.html        dashboard page (layout only)
+  css/styles.css        shared styles; css/dashboard.css: dashboard layout
+  js/
+    main.js             simulator bootstrap + wiring order (read this first)
+    config.js           timings, thresholds, soil model, CCTV, ESP32 PINS, ALL MQTT topics
+    actions.js          every user action (buttons, 3D clicks and the dashboard call these)
+    core/
+      state.js          single state object (= device shadow)
+      bus.js            in-app event bus (tick, mqtt:message, sns, flow…)
+      clock.js          simulation clock: tick (1 s), physics (30 ms), step()
+      timers.js         background-safe intervals (Web Worker)
+      logger.js         namespaced console logging (?debug=…)
+      format.js         small formatting helpers
+    world/
+      people.js         resident & visitor positions/paths (read by the PIRs)
+      weather.js        rain
+      soil.js           simulated garden soil (evaporation, sprinkler, rain)
+    devices/            one file per ESP32 node
+      securityNode.js   G1: room PIR, garage PIR, door & window contacts, intrusion
+      lightNode.js      living-room lamp relay (manual)
+      ldrNode.js        ceiling LDR light sensor (lux from the scene)
+      hvacNode.js       radiators + AC relays (interlocked)
+      curtainNode.js    living-room window curtains motor
+      soilNode.js       G4: soil-moisture probe
+      gardenNode.js     G4: solenoid valve actuator
+      garageNode.js     garage electric blinds motor
+    cloud/              simulated AWS
+      iotCore.js        MQTT broker (publish / subscribe with + and #, per-topic counts)
+      iotRules.js       IoT rules: topic → shadow / storage / Lambda   ← start here when a message "does nothing"
+      scheduler.js      EventBridge schedules
+      storage.js        Timestream, S3, DynamoDB, SNS
+      lambdas/
+        runtime.js      defineLambda(): memory, CloudWatch logs, commands
+        securityLambda.js G1 intrusion → SNS + DynamoDB
+        environmentLambda.js too hot / too cold / too humid alerts
+        thermostatLambda.js  radiators / AC thresholds + too hot / too cold requests
+        gardenLambda.js G4 open below threshold, close when wet enough
+        garageLambda.js garage PIR → raise the blinds, auto-lower
+    net/
+      protocol.js       simulator ↔ dashboard message types
+      host.js           simulator side: forwards events, runs actions, streams the CCTV
+      hivemq.js         real house on HiveMQ (MQTT over WebSocket): mirror + …/set commands
+    scene/              Three.js (only READS the state)
+      index.js          builds the parts, render loop, scene API (captureCctv…)
+      setup.js          renderer, camera, controls, lights
+      builders.js       mesh helpers + clickable registry
+      layout.js         shared 3D positions (sensors, radiators, AC, CCTV…)
+      house.js garage.js garden.js people.js
+      climate.js        radiators, AC unit, warm / cold air
+      cctv.js           CCTV camera on its pole + frame capture
+      curtains.js       window curtains (fabric panels on a rod)
+      tvDashboard.js    live dashboard canvas on the living-room TV
+      effects.js        day/night sky, water, rain, Wi-Fi rings, alarm beacon
+      labels.js         floating sensor read-outs
+      interaction.js    hover / click picking
+      keyboardNav.js    arrow-key / WASD camera navigation
+      cameras.js        camera presets
+    ui/                 simulator page UI (+ modules shared with the dashboard)
+      index.js          UI entry point
+      panels.js         quick-control panels (render only)
+      controls.js       button → action wiring
+      soilControl.js    soil-moisture control opened from the 3D garden
+      describe.js       status texts shared by both pages
+      charts.js         time-window Grafana-like charts from Timestream (dashboard)
+      consoles.js       MQTT + CloudWatch log tabs with filter (dashboard)
+      notifications.js  toasts, event log, data-path flashes
+      debugPanel.js     🐞 debug drawer (sample telemetry presets)
+      dom.js            DOM helpers
+    dashboard/
+      main.js           dashboard bootstrap
+      link.js           connection to the simulator; local mirrors of shadow / Timestream / DynamoDB
+      stats.js          min / avg / max, duty cycles, counts over a time window
+      view.js           KPI tiles, tables, control values
+      controls.js       dashboard controls → simulator actions
+      cctv.js           camera IP settings + "Check camera" viewer
+  tools/serve.py        local web server (big listen backlog, no cache)
+  legacy/               the earlier single-file versions (2D and 3D)
 ```
 
 ## Debugging

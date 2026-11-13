@@ -47,6 +47,8 @@ so `git checkout v0.2.0` brings back any earlier version.
 - README **Hardware & MQTT reference** (ESP32 pin map, every topic) and `PINS` in config.
 
 ### Changed
+- The web app moved into `simulation/` (pages, css, js, legacy, tools); start scripts,
+  `npm start` and the Pages workflow serve that folder.
 - The 3D view fills the window height next to a narrow quick-control column.
 - The living-room PIR moved to the wall beside the front door.
 

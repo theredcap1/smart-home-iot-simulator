@@ -5,7 +5,7 @@ Like `python -m http.server`, plus:
     default backlog of 5 makes some of them fail with "connection refused";
   * no caching, so an edited file is picked up on reload.
 
-Usage: python tools/serve.py [port]      (serves the project folder)
+Usage: python simulation/tools/serve.py [port]      (serves the simulation folder)
 """
 import functools
 import http.server
