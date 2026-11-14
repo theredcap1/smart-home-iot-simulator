@@ -17,7 +17,6 @@ import { state } from './core/state.js';
 import { bus } from './core/bus.js';
 import { startClock, step } from './core/clock.js';
 import { setDebug } from './core/logger.js';
-import { tickPeople, updatePeople, resident, visitor } from './world/people.js';
 import { tickWeather } from './world/weather.js';
 import { tickSoil } from './world/soil.js';
 import { devices, initDevices, tickDevices, updateActuators } from './devices/index.js';
@@ -41,7 +40,6 @@ initDevices();
 
 // 3. What happens every simulated second, in this order
 bus.on('tick', t => {
-  tickPeople();          // visitor waiting / leaving
   tickWeather();         // rain countdown
   tickSoil();            // garden soil dries / gets watered
   tickDevices(t);        // world-watching sensors (PIRs…) publish → rules → Lambdas
@@ -49,7 +47,6 @@ bus.on('tick', t => {
 });
 // ...and every ~30 ms
 bus.on('physics', dt => {
-  updatePeople(dt);
   updateActuators(dt);
 });
 
@@ -80,7 +77,6 @@ initHiveMq();
 // 9. Debug handle — type `app` in the browser console
 window.app = {
   state, bus, actions, devices, scene, setDebug,
-  people: { resident, visitor },
   iot: { publish: iot.publish, subscriptions: iot.subscriptions },
   rules: RULES,
   lambdas: Object.fromEntries(lambdaRegistry.map(l => [l.name, l])),

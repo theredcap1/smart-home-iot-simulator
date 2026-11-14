@@ -34,7 +34,7 @@
   <!-- ===================== 3D VIEW ===================== -->
   <section class="card" id="view">
     <div id="labels"></div>
-    <div class="alarm-banner" id="alarmBanner">🚨 INTRUSION DETECTED — SNS notification sent</div>
+    <div class="alarm-banner" id="alarmBanner">🚨 Intrusion detected — alert sent</div>
     <div class="overlay seg" id="camBar">
       <button data-v="overview" class="on">🏠 Overview</button>
       <button data-v="garden">🌱 Garden</button>
@@ -46,7 +46,7 @@
       <button id="lblBtn" class="on">Labels</button>
       <button id="rotBtn">Auto-rotate</button>
     </div>
-    <div id="hint">⌨ Arrows / WASD to move (Shift = faster) · 🖱 drag to orbit · scroll to zoom · right-drag to pan · click lamp, door, window, curtains, radiators, AC, blinds, valve, soil</div>
+    <div id="hint"><button id="hintClose" title="Hide">✕</button>🖱 Drag to turn · scroll to zoom · ⌨ arrows / WASD to move · <b>click things in the house to use them</b></div>
     <div id="tip"></div>
     <div id="soilPop" hidden>
       <div class="pop-head"><b>🌱 Garden soil</b><button id="soilPopClose" title="Close">✕</button></div>
@@ -62,38 +62,39 @@
   <!-- ===================== QUICK CONTROLS (details: dashboard.html) ===================== -->
   <aside class="side">
     <div class="card">
-      <h2><span class="bar" style="background:var(--sec)"></span>Security <span class="state g" id="secState">OK</span></h2>
-      <div class="btns"><button id="armBtn">🔓 Disarmed</button><button id="doorBtn">🚪 Door</button><button id="winBtn">🪟 Window</button><button id="lightBtn">💡 Light</button><button id="curtainsBtn">Curtains</button></div>
-      <div class="row"><span class="lbl">Resident</span><span class="btns"><button id="enterBtn">🚶 Comes in</button><button id="leaveBtn">Goes out</button></span></div>
+      <h2><span class="bar" style="background:var(--sec)"></span>Home <span class="state g" id="secState">OK</span></h2>
+      <div class="tiles">
+        <button class="tile" id="armBtn"><span class="ic">🔒</span><span class="nm">Alarm</span><span class="st" id="armSt">off</span></button>
+        <button class="tile" id="doorBtn"><span class="ic">🚪</span><span class="nm">Front door</span><span class="st" id="doorSt">closed</span></button>
+        <button class="tile" id="winBtn"><span class="ic">🪟</span><span class="nm">Window</span><span class="st" id="winSt">closed</span></button>
+        <button class="tile" id="lightBtn"><span class="ic">💡</span><span class="nm">Lamp</span><span class="st" id="lightSt">off</span></button>
+        <button class="tile" id="curtainsBtn"><span class="ic">🎭</span><span class="nm">Curtains</span><span class="st" id="curtainsSt">closed</span></button>
+        <button class="tile" id="blindsBtn"><span class="ic">🚗</span><span class="nm">Garage blinds</span><span class="st" id="blindsState">closed</span></button>
+      </div>
     </div>
 
     <div class="card">
       <h2><span class="bar" style="background:#ff8a3d"></span>Climate</h2>
       <div class="stats">
-        <div class="stat"><div class="lbl">DHT11</div><div class="v" id="tV">—</div></div>
+        <div class="stat"><div class="lbl">Temperature</div><div class="v" id="tV">—</div></div>
         <div class="stat"><div class="lbl">Humidity</div><div class="v" id="hV">—</div></div>
         <div class="stat"><div class="lbl">Light</div><div class="v" id="luxV">—</div></div>
       </div>
-      <div class="row"><span class="lbl">Radiators / AC</span><span class="state" id="hvacState">OFF</span></div>
-      <div class="btns"><button id="tooHotBtn" title="Turns the air conditioning on">🥵 Too hot</button><button id="tooColdBtn" title="Turns the radiators on">🥶 Too cold</button></div>
-      <div class="sub" id="envAge">No DHT11 reading yet — 🐞 Debug → Publish</div>
+      <div class="row"><span class="lbl">Heating &amp; cooling</span><span class="state" id="hvacState">OFF</span></div>
+      <div class="big-btns"><button id="tooHotBtn" title="Turns the air conditioning on">🥵 I'm too hot</button><button id="tooColdBtn" title="Turns the radiators on">🥶 I'm too cold</button></div>
+      <div class="sub" id="envAge">No temperature reading yet</div>
     </div>
 
     <div class="card">
       <h2><span class="bar" style="background:var(--water)"></span>Garden <span class="state" id="valveState">valve closed</span></h2>
       <div class="row"><span class="lbl">Soil moisture</span><span class="big small" id="mV">—</span></div>
       <div class="row"><div class="meter"><div id="mBar" style="width:0%"></div></div></div>
-      <div class="row"><span class="sub">Click the soil in 3D to change it</span><button id="rainBtn">🌧 Rain</button></div>
-    </div>
-
-    <div class="card">
-      <h2><span class="bar" style="background:var(--accent)"></span>Garage blinds <span class="state" id="blindsState">CLOSED</span></h2>
-      <div class="btns"><button id="blindsBtn">⬆⬇ Raise / Lower</button><button id="visitBtn">🚶 Someone at the garage</button></div>
+      <div class="row"><span class="sub">Tip: click the soil in the 3D view to change it</span><button id="rainBtn">🌧 Rain</button></div>
     </div>
 
     <a class="card more" href="dashboard.html" target="smart-home-dashboard">
-      <b>📊 Open the dashboard</b>
-      <span>Statistics &amp; charts · thermostat thresholds · alerts · irrigation · blinds automation · CCTV camera · MQTT &amp; Lambda logs</span>
+      <b>📊 Open the dashboard →</b>
+      <span>Charts and history, all settings, the security camera</span>
     </a>
   </aside>
 </main>

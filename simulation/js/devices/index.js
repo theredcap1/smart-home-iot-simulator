@@ -22,7 +22,6 @@ export function initDevices() {
 
 /** Once per simulated second: sample the sensors that watch the 3D world. */
 export function tickDevices(t) {
-  securityNode.tick(t);
   ldrNode.tick(t);
   soilNode.tick(t);
 }

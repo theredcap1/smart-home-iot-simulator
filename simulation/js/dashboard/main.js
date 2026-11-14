@@ -28,7 +28,6 @@ function render() {
   // "All" spans from the first stored reading to now
   drawCharts(windowS === 'all' ? Math.max(60, state.t - first) : windowS);
   $('rangeTag').textContent = rangeLabel();
-  $('rangeTag2').textContent = rangeLabel();
 }
 
 function showStatus(online) {

@@ -53,9 +53,9 @@ function fillForm() {
   $('camPath').value = cfg.path;
   const https = location.protocol === 'https:';
   $('camInfo').innerHTML = isSimulated(cfg)
-    ? `Using the <b>simulated</b> ESP32-CAM (${CCTV.simulatedIp}, front yard). Enter another address to watch a real camera.`
-    : `Real camera: <code>${escapeHtml(streamUrl(cfg))}</code> (MJPEG). It must be on the same network as this computer.`
-      + (https ? ' <b>This page is served over https</b>: browsers block http camera streams here — open the dashboard from <code>http://localhost</code> to watch it.' : '');
+    ? `Showing the <b>simulated camera</b> in the front yard (${CCTV.simulatedIp}). To watch a real ESP32-CAM, type its IP address and save.`
+    : `Real camera at <code>${escapeHtml(streamUrl(cfg))}</code>. It must be on the same Wi-Fi as this computer.`
+      + (https ? ' <b>Note:</b> from this secure (https) site the browser blocks camera streams that use http — run the app on your computer (start.bat) to watch it.' : '');
 }
 
 function readForm() {

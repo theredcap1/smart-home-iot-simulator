@@ -46,7 +46,16 @@ so `git checkout v0.2.0` brings back any earlier version.
 - `tools/serve.py`: local server with a larger backlog and no caching (used by start.bat / start.sh).
 - README **Hardware & MQTT reference** (ESP32 pin map, every topic) and `PINS` in config.
 
+### Removed
+- The simulated people: the resident walking in / out and the visitor at the garage, with their
+  buttons. Motion now comes only from the PIRs' MQTT messages (real sensors or 🐞 Debug samples).
+- The dashboard's *Actuators & activity* table.
+
 ### Changed
+- **Friendlier UI.** Dashboard: section bar (Overview · Controls · Camera · Technical details),
+  plain-language labels, on/off switches, labelled full-width sliders with thresholds under
+  *Adjust…*, recent events as sentences, technical logs collapsed. Simulator: tiles for the house
+  devices, *I'm too hot / too cold* buttons, a dismissible hint.
 - The web app moved into `simulation/` (pages, css, js, legacy); start scripts and
   `npm start` serve that folder.
 - **Deployment moved to Firebase Hosting** (`firebase.json`, `npm run deploy`,

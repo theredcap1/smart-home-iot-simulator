@@ -9,8 +9,6 @@ const CLICK = {
   armBtn: actions.toggleArmed,
   doorBtn: actions.toggleDoor,
   winBtn: actions.toggleWindow,
-  enterBtn: actions.personEnter,
-  leaveBtn: actions.personLeave,
   lightBtn: actions.toggleLight,
   curtainsBtn: actions.toggleCurtains,
   remoteBtn: actions.toggleRemote,
@@ -18,7 +16,6 @@ const CLICK = {
   tooColdBtn: actions.tooCold,
   rainBtn: actions.rain,
   blindsBtn: actions.toggleBlinds,
-  visitBtn: actions.visitorArrives,
   pause: actions.togglePause,
 };
 
@@ -27,6 +24,8 @@ export function bindControls(scene) {
 
   bindSegment('daynight', v => actions.setNight(v === 'night'));
   bindSegment('speed', v => actions.setSpeed(+v));
+
+  $('hintClose').addEventListener('click', () => { $('hint').hidden = true; });
 
   if (!scene) return;   // 3D failed to load: panels still work
 

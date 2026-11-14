@@ -67,6 +67,14 @@ export const RULES = [
       changed();
     } },
 
+  { name: 'ShadowMotion', topic: 'home/+/motion', sql: `SELECT motion FROM 'home/+/motion' WHERE motion = true`,
+    where: p => p?.motion === true,
+    action: (p, topic) => {
+      if (topic === T.ROOM_MOTION) state.security.lastRoomMotion = state.t;
+      if (topic === T.GARAGE_MOTION) state.security.lastGarageMotion = state.t;
+      changed();
+    } },
+
   // ---- storage (Timestream + S3) ----
   { name: 'StoreLight', topic: T.LUX, sql: `SELECT lux FROM '${T.LUX}'`,
     validate: hasAny(['lux']),

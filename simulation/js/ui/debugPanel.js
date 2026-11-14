@@ -27,6 +27,8 @@ const PRESETS = [
   { name: '🥶 Cold room (11 °C, 35 %)', topic: TOPICS.ENV, payload: { temperature: 11, humidity: 35 }, from: 'device' },
   { name: '🌡 Chilly room (16 °C) → radiators', topic: TOPICS.ENV, payload: { temperature: 16, humidity: 45 }, from: 'device' },
   { name: '🌡 Warm room (29 °C) → AC', topic: TOPICS.ENV, payload: { temperature: 29, humidity: 60 }, from: 'device' },
+  { name: '👁 Motion in the living room', topic: TOPICS.ROOM_MOTION, payload: { motion: true }, from: 'device' },
+  { name: '👁 Motion at the garage (raises the blinds)', topic: TOPICS.GARAGE_MOTION, payload: { motion: true }, from: 'device' },
   { name: '☀ LDR reading (500 lx)', topic: TOPICS.LUX, payload: { lux: 500, raw: 3150 }, from: 'device' },
   { name: '🚰 Command: open valve', topic: TOPICS.VALVE_CMD, payload: { valve: 'open' }, from: 'cloud' },
 ];

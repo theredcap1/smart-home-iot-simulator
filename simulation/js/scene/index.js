@@ -7,7 +7,6 @@ import { createStage } from './setup.js';
 import { createHouse } from './house.js';
 import { createGarage } from './garage.js';
 import { createGarden } from './garden.js';
-import { createPeople } from './people.js';
 import { createEffects } from './effects.js';
 import { createLabels } from './labels.js';
 import { createCameraRig, CAMERA_PRESETS } from './cameras.js';
@@ -32,7 +31,6 @@ export function initScene({ viewEl, labelsEl, tipEl }) {
     createGarden(stage.scene),
     createClimate(stage.scene),
     createCurtains(stage.scene),
-    createPeople(stage.scene),
     createEffects(stage),
     tv,
     cctv,

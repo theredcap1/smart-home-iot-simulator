@@ -10,190 +10,222 @@
 </head>
 <body class="dash">
 <header>
-  <h1>Smart Home — Dashboard<small>statistics · automations · CCTV</small></h1>
+  <h1>🏠 Smart Home<small>dashboard</small></h1>
   <div class="hgroup">
-    <span class="chip" id="linkChip"><span class="dot off" id="linkDot"></span><span id="linkText">Connecting…</span></span>
-    <span class="chip" id="clock">Sim time —</span>
-    <div class="seg" id="range" title="Time window for charts and statistics">
-      <button data-v="60">1 min</button><button data-v="300" class="on">5 min</button><button data-v="900">15 min</button><button data-v="all">All</button>
-    </div>
-    <button id="camOpenTop">📹 Check camera</button>
-    <a class="btn" href="index.html" target="smart-home-sim">🏠 3D simulator</a>
+    <span class="chip" id="linkChip" title="Connection to the 3D simulator tab"><span class="dot off" id="linkDot"></span><span id="linkText">Connecting…</span></span>
+    <span class="chip" id="clock" title="Simulated time">Sim time —</span>
+    <button id="camOpenTop">📹 Camera</button>
+    <a class="btn" href="index.html" target="smart-home-sim">🧊 3D view</a>
   </div>
 </header>
 
+<nav class="dash-nav" aria-label="Sections">
+  <a href="#overview">Overview</a>
+  <a href="#controls">Controls</a>
+  <a href="#camera">Camera</a>
+  <a href="#technical">Technical details</a>
+</nav>
+
 <div id="offline" hidden>
-  <b>The simulator is not running.</b> This dashboard shows the live data of the 3D simulator.
-  <a href="index.html" target="smart-home-sim">Open the 3D simulator</a> in another tab and keep it open: the dashboard connects to it automatically.
+  <b>The 3D simulator isn't open.</b> This dashboard shows what happens in the simulated house.
+  <a href="index.html" target="smart-home-sim">Open the 3D view</a> in another tab and keep it open — the dashboard connects by itself.
 </div>
 
 <main class="dash-main">
-  <!-- ===================== KPIs ===================== -->
-  <section class="kpis">
-    <div class="kpi" id="kTemp"><div class="lbl">🌡 Temperature · DHT11</div><div class="v">—</div><div class="s">no data yet</div></div>
-    <div class="kpi" id="kHum"><div class="lbl">💧 Humidity · DHT11</div><div class="v">—</div><div class="s">no data yet</div></div>
-    <div class="kpi" id="kLux"><div class="lbl">☀ Light · ceiling LDR</div><div class="v">—</div><div class="s">no data yet</div></div>
-    <div class="kpi" id="kSoil"><div class="lbl">🌱 Soil moisture</div><div class="v">—</div><div class="s">no data yet</div></div>
-    <div class="kpi" id="kHvac"><div class="lbl">♨ Radiators / AC</div><div class="v">—</div><div class="s"></div></div>
-    <div class="kpi" id="kSec"><div class="lbl">🛡 Security</div><div class="v">—</div><div class="s"></div></div>
-  </section>
+  <!-- ===================== OVERVIEW ===================== -->
+  <section id="overview" class="anchor">
+    <div class="kpis">
+      <div class="kpi" id="kTemp"><div class="lbl">🌡 Temperature</div><div class="v">—</div><div class="s">Waiting for the sensor…</div></div>
+      <div class="kpi" id="kHum"><div class="lbl">💧 Humidity</div><div class="v">—</div><div class="s">Waiting for the sensor…</div></div>
+      <div class="kpi" id="kLux"><div class="lbl">☀ Light in the room</div><div class="v">—</div><div class="s">Waiting for the sensor…</div></div>
+      <div class="kpi" id="kSoil"><div class="lbl">🌱 Garden soil</div><div class="v">—</div><div class="s">Waiting for the sensor…</div></div>
+      <div class="kpi" id="kHvac"><div class="lbl">♨ Heating &amp; cooling</div><div class="v">—</div><div class="s"></div></div>
+      <div class="kpi" id="kSec"><div class="lbl">🛡 Security</div><div class="v">—</div><div class="s"></div></div>
+    </div>
 
-  <!-- ===================== CHARTS ===================== -->
-  <section class="charts">
-    <div class="card">
-      <div class="chart-head"><b>🌡 Temperature (°C)</b><span class="k"><span style="--c:#ff8a65">temp</span><span style="--c:#ff8a3d">heating · heat on</span><span style="--c:#79c0ff">cooling · AC on</span><span style="--c:#f85149">alert</span></span></div>
-      <canvas class="chart" id="cTemp"></canvas>
-    </div>
-    <div class="card">
-      <div class="chart-head"><b>💧 Humidity (%RH)</b><span class="k"><span style="--c:#c792ea">humidity</span><span style="--c:#e3b341">too humid</span></span></div>
-      <canvas class="chart" id="cHum"></canvas>
-    </div>
-    <div class="card">
-      <div class="chart-head"><b>🌱 Soil moisture &amp; valve</b><span class="k"><span style="--c:var(--water)">moisture</span><span style="--c:#4fc3f766">valve open</span><span style="--c:#e3b341">open below</span><span style="--c:#3fb950">close at</span></span></div>
-      <canvas class="chart" id="cSoil"></canvas>
-    </div>
-    <div class="card">
-      <div class="chart-head"><b>☀ Light level (lux)</b><span class="k"><span style="--c:#ffd54f">ceiling LDR</span></span></div>
-      <canvas class="chart" id="cLux"></canvas>
-    </div>
-  </section>
-
-  <!-- ===================== STATISTICS ===================== -->
-  <section class="stats-grid">
-    <div class="card">
-      <h2>📈 Sensor statistics <span class="tag" id="rangeTag">last 5 min</span></h2>
-      <div class="table-wrap">
-        <table class="tbl" id="sensorTable">
-          <thead><tr><th>Sensor</th><th>Last</th><th>Min</th><th>Avg</th><th>Max</th><th>Readings</th><th>Updated</th></tr></thead>
-          <tbody></tbody>
-        </table>
+    <div class="section-head">
+      <h2 class="section-title">History</h2>
+      <div class="seg" id="range" title="Time window for the charts and statistics">
+        <button data-v="60">1 min</button><button data-v="300" class="on">5 min</button><button data-v="900">15 min</button><button data-v="all">All</button>
       </div>
     </div>
-    <div class="card">
-      <h2>⚙ Actuators &amp; activity <span class="tag" id="rangeTag2">last 5 min</span></h2>
-      <div class="table-wrap">
-        <table class="tbl" id="activityTable">
-          <thead><tr><th>Item</th><th>Value</th><th>Detail</th></tr></thead>
-          <tbody></tbody>
-        </table>
+    <div class="charts">
+      <div class="card">
+        <div class="chart-head"><b>🌡 Temperature (°C)</b><span class="k"><span style="--c:#ff8a65">temperature</span><span style="--c:#ff8a3d">heating</span><span style="--c:#79c0ff">cooling</span></span></div>
+        <canvas class="chart" id="cTemp"></canvas>
+      </div>
+      <div class="card">
+        <div class="chart-head"><b>💧 Humidity (%)</b><span class="k"><span style="--c:#c792ea">humidity</span><span style="--c:#e3b341">too humid</span></span></div>
+        <canvas class="chart" id="cHum"></canvas>
+      </div>
+      <div class="card">
+        <div class="chart-head"><b>🌱 Garden soil (%)</b><span class="k"><span style="--c:var(--water)">moisture</span><span style="--c:#4fc3f766">watering</span></span></div>
+        <canvas class="chart" id="cSoil"></canvas>
+      </div>
+      <div class="card">
+        <div class="chart-head"><b>☀ Light in the room (lux)</b><span class="k"><span style="--c:#ffd54f">light level</span></span></div>
+        <canvas class="chart" id="cLux"></canvas>
       </div>
     </div>
-    <div class="card">
-      <h2>📡 MQTT traffic</h2>
-      <div class="stats mini" id="mqttStats"></div>
-      <div class="table-wrap short">
-        <table class="tbl" id="topicTable">
-          <thead><tr><th>Topic</th><th>Messages</th></tr></thead>
-          <tbody></tbody>
-        </table>
+
+    <div class="stats-grid">
+      <div class="card">
+        <h2>📈 Sensor summary <span class="tag" id="rangeTag">last 5 min</span></h2>
+        <div class="table-wrap">
+          <table class="tbl" id="sensorTable">
+            <thead><tr><th>Sensor</th><th>Now</th><th>Lowest</th><th>Average</th><th>Highest</th><th>Readings</th><th>Updated</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>🔔 Recent events</h2>
+        <div class="events tall" id="secLog"><div>— nothing yet —</div></div>
       </div>
     </div>
   </section>
 
   <!-- ===================== CONTROLS ===================== -->
-  <h2 class="section-title">🎛 Automations &amp; controls</h2>
-  <section class="controls">
-    <div class="card">
-      <h2><span class="bar" style="background:#ff8a3d"></span>Climate control <span class="tag">THERMOSTAT</span></h2>
-      <div class="row"><span class="lbl">Now</span><span class="state" id="dHvacState">—</span></div>
-      <div class="row"><span class="lbl">Thermostat</span><div class="seg" id="dThermoMode"><button data-v="auto">Auto (thresholds)</button><button data-v="manual">Manual</button></div></div>
-      <div class="row"><span class="lbl">🔥 Radiators ON below <b id="dHeatOnV"></b> °C</span><input id="dHeatOn" type="range" min="5" max="26" step="0.5"></div>
-      <div class="row"><span class="lbl">🔥 …OFF again at <b id="dHeatOffV"></b> °C</span><input id="dHeatOff" type="range" min="6" max="27" step="0.5"></div>
-      <div class="row"><span class="lbl">❄ AC ON above <b id="dAcOnV"></b> °C</span><input id="dAcOn" type="range" min="18" max="38" step="0.5"></div>
-      <div class="row"><span class="lbl">❄ …OFF again at <b id="dAcOffV"></b> °C</span><input id="dAcOff" type="range" min="17" max="37" step="0.5"></div>
-      <div class="row"><span class="lbl">How does it feel?</span><span class="btns"><button id="dTooHot">🥵 Too hot → AC</button><button id="dTooCold">🥶 Too cold → heat</button></span></div>
-      <div class="row"><span class="lbl">Force</span><div class="seg" id="dHvacMode"><button data-v="off">Off</button><button data-v="heat">🔥 Heat</button><button data-v="cool">❄ Cool</button></div></div>
-      <div class="row"><span class="lbl" id="dOverride">No request active</span><button id="dResume">↺ Back to thresholds</button></div>
-      <div class="sub">In Auto, a request lasts 2 min (sim time), then the thresholds take over. In Manual it stays until you change it.</div>
-    </div>
+  <section id="controls" class="anchor">
+    <h2 class="section-title">Controls</h2>
+    <div class="controls">
+      <div class="card">
+        <h2><span class="bar" style="background:#ff8a3d"></span>Heating &amp; cooling</h2>
+        <div class="now"><span class="state" id="dHvacState">—</span><span class="muted" id="dOverride">No request active</span></div>
+        <div class="big-btns"><button id="dTooHot">🥵 I'm too hot</button><button id="dTooCold">🥶 I'm too cold</button></div>
+        <div class="row"><span class="lbl">Thermostat</span><div class="seg" id="dThermoMode"><button data-v="auto">Automatic</button><button data-v="manual">Manual</button></div></div>
+        <div class="row"><span class="lbl">Run now</span><div class="seg" id="dHvacMode"><button data-v="off">Off</button><button data-v="heat">🔥 Heat</button><button data-v="cool">❄ Cool</button></div></div>
+        <div class="row"><span class="lbl muted">A request lasts 2 min in Automatic.</span><button id="dResume">↺ Back to automatic</button></div>
+        <details class="more-settings">
+          <summary>Adjust thresholds</summary>
+          <div class="field"><div class="field-head"><span>🔥 Radiators turn ON below</span><b><span id="dHeatOnV"></span> °C</b></div><input id="dHeatOn" type="range" min="5" max="26" step="0.5"></div>
+          <div class="field"><div class="field-head"><span>🔥 …and OFF again at</span><b><span id="dHeatOffV"></span> °C</b></div><input id="dHeatOff" type="range" min="6" max="27" step="0.5"></div>
+          <div class="field"><div class="field-head"><span>❄ Air conditioning ON above</span><b><span id="dAcOnV"></span> °C</b></div><input id="dAcOn" type="range" min="18" max="38" step="0.5"></div>
+          <div class="field"><div class="field-head"><span>❄ …and OFF again at</span><b><span id="dAcOffV"></span> °C</b></div><input id="dAcOff" type="range" min="17" max="37" step="0.5"></div>
+        </details>
+      </div>
 
-    <div class="card">
-      <h2><span class="bar" style="background:var(--env)"></span>Comfort alerts <span class="tag">SNS</span></h2>
-      <div class="row"><span class="lbl">Too hot above <b id="dAlertHotV"></b> °C</span><input id="dAlertHot" type="range" min="22" max="40"></div>
-      <div class="row"><span class="lbl">Too cold below <b id="dAlertColdV"></b> °C</span><input id="dAlertCold" type="range" min="5" max="21"></div>
-      <div class="row"><span class="lbl">Too humid above <b id="dAlertHumV"></b> %</span><input id="dAlertHum" type="range" min="40" max="95"></div>
-      <div class="row"><span class="lbl">Status</span><span class="state" id="dEnvState">—</span></div>
-      <h2 class="mt"><span class="bar" style="background:var(--sec)"></span>Security &amp; lighting <span class="tag">GROUP 1</span></h2>
-      <div class="row"><span class="lbl">Alarm system</span><button id="dArm">🔓 Disarmed</button></div>
-      <div class="row"><span class="lbl">Door / window</span><span class="btns"><button id="dDoor">🚪 Door</button><button id="dWindow">🪟 Window</button></span></div>
-      <div class="row"><span class="lbl">Living-room lamp</span><button id="dLight">💡 Light</button></div>
-      <div class="row"><span class="lbl">Lamp mode</span><div class="seg" id="dLampMode"><button data-v="manual">Manual</button><button data-v="auto">Auto (LDR)</button></div></div>
-      <div class="row"><span class="lbl">Brightness <b id="dBrightnessV"></b> %</span><input id="dBrightness" type="range" min="0" max="100" step="5"></div>
-      <div class="row"><span class="lbl">Window curtains</span><button id="dCurtains">Curtains</button></div>
-    </div>
+      <div class="card">
+        <h2><span class="bar" style="background:#ffd54f"></span>Lights &amp; curtains</h2>
+        <div class="switch-row"><span>💡 Living-room lamp <small id="dLightSt"></small></span><button class="switch" id="dLight" role="switch" aria-checked="false" aria-label="Living-room lamp"></button></div>
+        <div class="row"><span class="lbl">Lamp mode</span><div class="seg" id="dLampMode"><button data-v="manual">Manual</button><button data-v="auto">Automatic</button></div></div>
+        <div class="field"><div class="field-head"><span>Brightness</span><b><span id="dBrightnessV"></span> %</b></div><input id="dBrightness" type="range" min="0" max="100" step="5"></div>
+        <div class="switch-row"><span>🪟 Window curtains <small id="dCurtainsSt"></small></span><button class="switch" id="dCurtains" role="switch" aria-checked="false" aria-label="Window curtains open"></button></div>
+      </div>
 
-    <div class="card">
-      <h2><span class="bar" style="background:var(--water)"></span>Smart garden <span class="tag">GROUP 4</span></h2>
-      <div class="row"><span class="lbl">Irrigation</span><div class="seg" id="dGardenMode"><button data-v="auto">Auto (Lambda)</button><button data-v="manual">Manual</button></div></div>
-      <div class="row"><span class="lbl">Open valve below <b id="dMoistThrV"></b> %</span><input id="dMoistThr" type="range" min="10" max="50"></div>
-      <div class="row"><span class="lbl">Close it <b id="dMoistHystV"></b> points higher (at <b id="dMoistCloseV"></b> %)</span><input id="dMoistHyst" type="range" min="10" max="50"></div>
-      <div class="row"><span class="lbl">Valve <span class="state" id="dValveState">—</span></span><span class="btns"><button id="dValve">🚰 Open / close</button><button id="dRain">🌧 Rain</button></span></div>
-      <div class="sub">Soil moisture is simulated: change it by clicking the soil bed in the 3D simulator.</div>
-    </div>
+      <div class="card">
+        <h2><span class="bar" style="background:var(--sec)"></span>Security</h2>
+        <div class="switch-row"><span>🔒 Alarm <small id="dArmSt"></small></span><button class="switch" id="dArm" role="switch" aria-checked="false" aria-label="Alarm armed"></button></div>
+        <div class="switch-row"><span>🚪 Front door <small id="dDoorSt"></small></span><button class="switch" id="dDoor" role="switch" aria-checked="false" aria-label="Front door open"></button></div>
+        <div class="switch-row"><span>🪟 Window <small id="dWindowSt"></small></span><button class="switch" id="dWindow" role="switch" aria-checked="false" aria-label="Window open"></button></div>
+        <div class="sub">When the alarm is on, opening the door or the window triggers it.</div>
+      </div>
 
-    <div class="card">
-      <h2><span class="bar" style="background:var(--accent)"></span>Garage electric blinds <span class="tag">PIR</span></h2>
-      <div class="row"><span class="lbl">Blinds</span><span class="state" id="dBlindsState">—</span></div>
-      <div class="row"><span class="lbl">Move</span><span class="btns"><button id="dBlindsUp">⬆ Raise</button><button id="dBlindsDown">⬇ Lower</button></span></div>
-      <div class="row"><span class="lbl">Position <b id="dBlindsPosV"></b> % open</span><input id="dBlindsPos" type="range" min="0" max="100" step="5"></div>
-      <div class="row"><span class="lbl">Raise on garage motion</span><button id="dAutoBlinds">ON</button></div>
-      <div class="row"><span class="lbl">Lower again after <b id="dAutoCloseV"></b> s without motion</span><input id="dAutoClose" type="range" min="5" max="60"></div>
-    </div>
+      <div class="card">
+        <h2><span class="bar" style="background:var(--water)"></span>Garden watering</h2>
+        <div class="row"><span class="lbl">Watering</span><div class="seg" id="dGardenMode"><button data-v="auto">Automatic</button><button data-v="manual">Manual</button></div></div>
+        <div class="switch-row"><span>🚰 Sprinkler <small id="dValveState"></small></span><button class="switch" id="dValve" role="switch" aria-checked="false" aria-label="Sprinkler valve open"></button></div>
+        <div class="row"><span class="lbl muted">Change the soil by clicking it in the 3D view.</span><button id="dRain">🌧 Make it rain</button></div>
+        <details class="more-settings">
+          <summary>Adjust watering levels</summary>
+          <div class="field"><div class="field-head"><span>Start watering below</span><b><span id="dMoistThrV"></span> %</b></div><input id="dMoistThr" type="range" min="10" max="50"></div>
+          <div class="field"><div class="field-head"><span>Stop <span id="dMoistHystV"></span> points higher, at</span><b><span id="dMoistCloseV"></span> %</b></div><input id="dMoistHyst" type="range" min="10" max="50"></div>
+        </details>
+      </div>
 
-    <div class="card" id="remoteCard">
-      <h2><span class="bar" style="background:#ffa657"></span>Real house <span class="tag">HiveMQ · WebSocket</span></h2>
-      <div class="row"><span class="lbl">Link</span><span class="state" id="dRemoteState">off</span></div>
-      <div class="row"><span class="lbl">Broker</span><code class="small-code" id="dRemoteUrl">—</code></div>
-      <form id="remoteForm" class="cam-form" autocomplete="off">
-        <label class="wide">Topic prefix<input id="dRemotePrefix" placeholder="houssem/smarthome" spellcheck="false"></label>
-        <div class="btns"><button type="submit" id="dRemoteBtn">Connect</button></div>
-      </form>
-      <div class="sub" id="dRemoteInfo">The 3D house mirrors the real devices (lamp, garage, curtains, alarm, detector, DHT11 telemetry); your clicks are sent to <code>…/set</code>.</div>
-    </div>
+      <div class="card">
+        <h2><span class="bar" style="background:var(--accent)"></span>Garage blinds</h2>
+        <div class="now"><span class="state" id="dBlindsState">—</span></div>
+        <div class="big-btns"><button id="dBlindsUp">⬆ Raise</button><button id="dBlindsDown">⬇ Lower</button></div>
+        <div class="field"><div class="field-head"><span>Position</span><b><span id="dBlindsPosV"></span> % open</b></div><input id="dBlindsPos" type="range" min="0" max="100" step="5"></div>
+        <div class="switch-row"><span>👁 Raise when someone is at the garage</span><button class="switch" id="dAutoBlinds" role="switch" aria-checked="false" aria-label="Raise on garage motion"></button></div>
+        <div class="field"><div class="field-head"><span>Lower again after</span><b><span id="dAutoCloseV"></span> s</b></div><input id="dAutoClose" type="range" min="5" max="60"></div>
+      </div>
 
-    <div class="card" id="cctvCard">
-      <h2><span class="bar" style="background:#ff3b30"></span>CCTV camera <span class="tag">ESP32-CAM</span></h2>
-      <form id="camForm" class="cam-form" autocomplete="off">
-        <label>IP address<input id="camIp" inputmode="decimal" placeholder="192.168.1.60" spellcheck="false" required></label>
-        <label>Port<input id="camPort" type="number" min="1" max="65535" placeholder="81"></label>
-        <label class="wide">Stream path<input id="camPath" placeholder="/stream" spellcheck="false"></label>
-        <div class="err" id="camErr"></div>
-        <div class="btns"><button type="submit">💾 Save</button><button type="button" id="camOpen">📹 Check camera</button><button type="button" id="camUseSim">Use simulated camera</button></div>
-      </form>
-      <div class="sub" id="camInfo"></div>
+      <div class="card">
+        <h2><span class="bar" style="background:var(--env)"></span>Comfort alerts</h2>
+        <div class="now"><span class="state" id="dEnvState">—</span></div>
+        <div class="field"><div class="field-head"><span>Warn me when warmer than</span><b><span id="dAlertHotV"></span> °C</b></div><input id="dAlertHot" type="range" min="22" max="40"></div>
+        <div class="field"><div class="field-head"><span>…or colder than</span><b><span id="dAlertColdV"></span> °C</b></div><input id="dAlertCold" type="range" min="5" max="21"></div>
+        <div class="field"><div class="field-head"><span>…or more humid than</span><b><span id="dAlertHumV"></span> %</b></div><input id="dAlertHum" type="range" min="40" max="95"></div>
+      </div>
+
+      <div class="card" id="remoteCard">
+        <h2><span class="bar" style="background:#ffa657"></span>Real house <span class="tag">HiveMQ</span></h2>
+        <div class="now"><span class="state" id="dRemoteState">off</span></div>
+        <div class="sub">Mirror the real devices in the 3D view and control them from here.</div>
+        <form id="remoteForm" class="cam-form" autocomplete="off">
+          <label class="wide">Topic prefix<input id="dRemotePrefix" placeholder="houssem/smarthome" spellcheck="false"></label>
+          <div class="btns"><button type="submit" id="dRemoteBtn">Connect</button></div>
+        </form>
+        <div class="sub" id="dRemoteInfo">Lamp, garage, curtains, alarm and the temperature sensor follow the real house; your changes are sent back to it.</div>
+        <div class="sub muted">Broker: <code class="small-code" id="dRemoteUrl">—</code></div>
+      </div>
     </div>
   </section>
 
-  <!-- ===================== LOGS + EVENTS + DATA PATH ===================== -->
-  <section class="lower dash-lower">
-    <div class="card">
-      <div class="log-head" id="logTabs">
-        <button data-log="mqtt" id="tab-mqtt" class="on">📡 MQTT (IoT Core)</button>
-        <button data-log="cloudwatch" id="tab-cloudwatch">📜 CloudWatch (Lambda)</button>
-        <input id="logFilter" type="search" placeholder="Filter: topic, function, text…">
-        <button id="logPause" title="Stop auto-scroll">⏸</button>
-        <button id="logClear" title="Clear this log">🗑</button>
+  <!-- ===================== CAMERA ===================== -->
+  <section id="camera" class="anchor">
+    <h2 class="section-title">Camera</h2>
+    <div class="card" id="cctvCard">
+      <div class="cam-card">
+        <div>
+          <h2><span class="bar" style="background:#ff3b30"></span>Security camera</h2>
+          <div class="sub" id="camInfo"></div>
+          <button type="button" class="primary-btn" id="camOpen">📹 View the camera</button>
+        </div>
+        <form id="camForm" class="cam-form" autocomplete="off">
+          <label>Camera IP address<input id="camIp" inputmode="decimal" placeholder="192.168.1.60" spellcheck="false" required></label>
+          <label>Port<input id="camPort" type="number" min="1" max="65535" placeholder="81"></label>
+          <label class="wide">Stream path<input id="camPath" placeholder="/stream" spellcheck="false"></label>
+          <div class="err" id="camErr"></div>
+          <div class="btns"><button type="submit">💾 Save</button><button type="button" id="camUseSim">Use the simulated camera</button></div>
+        </form>
       </div>
-      <div id="logBox"></div>
     </div>
-    <div class="card">
-      <h2>🗂 Event log <span class="tag">DynamoDB</span></h2>
-      <div class="events tall" id="secLog"><div>— no events —</div></div>
-      <h2 class="mt">☁ Data path</h2>
-      <div class="pipe">
-        <div class="node" id="n-dev"><b>ESP32</b><span>sensors</span></div>
-        <div class="node" id="n-wifi"><b>Wi-Fi</b><span>network</span></div>
-        <div class="node" id="n-iot"><b>IoT Core</b><span>MQTT</span></div>
-        <div class="node" id="n-rule"><b>IoT Rules</b><span>routing</span></div>
+  </section>
+
+  <!-- ===================== TECHNICAL DETAILS ===================== -->
+  <section id="technical" class="anchor">
+    <details class="tech">
+      <summary><span class="section-title">Technical details</span> <span class="muted">MQTT messages, Lambda logs, traffic, data path</span></summary>
+      <div class="lower dash-lower">
+        <div class="card">
+          <div class="log-head" id="logTabs">
+            <button data-log="mqtt" id="tab-mqtt" class="on">📡 MQTT</button>
+            <button data-log="cloudwatch" id="tab-cloudwatch">📜 Lambda logs</button>
+            <input id="logFilter" type="search" placeholder="Filter: topic, function, text…">
+            <button id="logPause" title="Stop auto-scroll">⏸</button>
+            <button id="logClear" title="Clear this log">🗑</button>
+          </div>
+          <div id="logBox"></div>
+        </div>
+        <div class="card">
+          <h2>📡 MQTT traffic</h2>
+          <div class="stats mini" id="mqttStats"></div>
+          <div class="table-wrap short">
+            <table class="tbl" id="topicTable">
+              <thead><tr><th>Topic</th><th>Messages</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <h2 class="mt">☁ Data path</h2>
+          <div class="pipe">
+            <div class="node" id="n-dev"><b>ESP32</b><span>sensors</span></div>
+            <div class="node" id="n-wifi"><b>Wi-Fi</b><span>network</span></div>
+            <div class="node" id="n-iot"><b>IoT Core</b><span>MQTT</span></div>
+            <div class="node" id="n-rule"><b>IoT Rules</b><span>routing</span></div>
+          </div>
+          <div class="pipe mt-s">
+            <div class="node" id="n-lambda"><b>Lambda</b><span>logic</span></div>
+            <div class="node" id="n-ts"><b>Timestream</b><span>series</span></div>
+            <div class="node" id="n-s3"><b>S3</b><span>archive</span></div>
+            <div class="node" id="n-sns"><b>SNS</b><span>alerts</span></div>
+          </div>
+          <div class="pipe one"><div class="node" id="n-graf"><b>Grafana</b><span>this dashboard</span></div></div>
+        </div>
       </div>
-      <div class="pipe mt-s">
-        <div class="node" id="n-lambda"><b>Lambda</b><span>logic</span></div>
-        <div class="node" id="n-ts"><b>Timestream</b><span>series</span></div>
-        <div class="node" id="n-s3"><b>S3</b><span>archive</span></div>
-        <div class="node" id="n-sns"><b>SNS</b><span>alerts</span></div>
-      </div>
-      <div class="pipe one"><div class="node" id="n-graf"><b>Grafana</b><span>this dashboard</span></div></div>
-    </div>
+    </details>
   </section>
 </main>
 
@@ -201,7 +233,7 @@
 <div id="camModal" hidden>
   <div class="cam-box" role="dialog" aria-modal="true" aria-labelledby="camTitle">
     <div class="cam-head">
-      <b id="camTitle">📹 CCTV</b>
+      <b id="camTitle">📹 Camera</b>
       <span class="state" id="camStatus">connecting…</span>
       <button id="camClose" title="Close (Esc)">✕</button>
     </div>
