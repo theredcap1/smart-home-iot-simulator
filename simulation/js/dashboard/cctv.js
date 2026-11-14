@@ -1,173 +1,195 @@
 // ============================================================================
-// CCTV: camera address settings + the "Check camera" viewer.
+// Camera & face recognition — ONE camera system for the dashboard.
 //
-// • IP = CCTV.simulatedIp (192.168.1.60) → the simulator's own camera: frames
-//   rendered from the 3D scene, streamed over the dashboard link while the
-//   viewer is open.
-// • Any other IP → a real ESP32-CAM: its MJPEG stream http://<ip>:<port><path>
-//   is shown in an <img> (CameraWebServer defaults: port 81, /stream). The
-//   camera must be reachable from this computer (same Wi-Fi / LAN), and an
-//   https page cannot show an http stream (mixed content).
-// The address is saved in this browser (localStorage).
+//  • No address, or CCTV.simulatedIp → the simulator's own CCTV camera
+//    (frames rendered from the 3D scene, sent over the dashboard link).
+//  • Your camera's IP → the local camera bridge (tools/serve.py, /api/camera)
+//    finds the stream and starts FaceCam (Hardware/IP camera) on it. The
+//    picture shown is FaceCam's annotated stream (face boxes + names) and the
+//    side panel lists who is recognised, live.
+//  • The bridge only exists when the app runs on this computer (start.bat).
+//    On the hosted site, an exact stream URL (Advanced) can still be shown
+//    directly, without face recognition.
+// The chosen address is remembered in this browser.
 // ============================================================================
 import { CCTV } from '../config.js';
 import { escapeHtml } from '../core/format.js';
 import { $, setPill } from '../ui/dom.js';
-import { bus } from '../core/bus.js';
 import { link, requestCctv } from './link.js';
 
-const STORE_KEY = 'smart-home:cctv';
-const CONNECT_TIMEOUT_MS = 8000;
-const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+const STORE_KEY = 'smart-home:camera';
+const POLL_MS = 2000;
+const HOST_RE = /^[A-Za-z0-9.-]{1,253}(:\d{1,5})?$/;
 
-const DEFAULT = { ip: CCTV.simulatedIp, port: CCTV.defaultPort, path: CCTV.defaultPath };
+let cfg = load();            // { ip, url }  (both empty = simulated camera)
+let bridge = null;           // last GET /api/camera answer, null = no bridge
+let visible = true;          // camera section on screen (updated by an IntersectionObserver)
+let simTimer = null;
 
 function load() {
-  try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') }; } catch { return { ...DEFAULT }; }
+  try { return { ip: '', url: '', ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') }; } catch { return { ip: '', url: '' }; }
 }
-function save(cfg) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch { /* storage blocked: keep it for this visit */ }
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch { /* private mode: keep it for this visit */ }
 }
+const simulated = () => !cfg.ip && !cfg.url || cfg.ip === CCTV.simulatedIp;
+const message = html => { $('camMsg').innerHTML = html; };
+const showImg = src => { const img = $('camImg'); if (src) { if (img.getAttribute('src') !== src) img.src = src; } else img.removeAttribute('src'); };
 
-/** Validate the form; returns {cfg} or {error}. */
-export function parseCamera({ ip, port, path }) {
-  ip = String(ip).trim();
-  if (!IPV4.test(ip)) return { error: 'Enter an IPv4 address such as 192.168.1.60 (four numbers 0–255).' };
-  const p = port === '' || port === undefined ? CCTV.defaultPort : Number(port);
-  if (!Number.isInteger(p) || p < 1 || p > 65535) return { error: 'The port must be a whole number between 1 and 65535.' };
-  path = String(path || CCTV.defaultPath).trim();
-  if (!path.startsWith('/')) path = '/' + path;
-  if (/[\s"'<>\\]/.test(path)) return { error: 'The stream path cannot contain spaces, quotes or < >.' };
-  return { cfg: { ip, port: p, path } };
+// ---------------- bridge (tools/serve.py) ----------------
+async function api(path = '', body) {
+  const res = await fetch('/api/camera' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  if (!res.ok && res.status !== 403) throw new Error(`HTTP ${res.status}`);
+  return res.json();
 }
-
-const isSimulated = cfg => cfg.ip === CCTV.simulatedIp;
-const streamUrl = cfg => `http://${cfg.ip}:${cfg.port}${cfg.path}`;
-
-let cfg = load();
-let session = null;   // { timers: [], ... } while the viewer is open
-
-function fillForm() {
-  $('camIp').value = cfg.ip;
-  $('camPort').value = String(cfg.port);
-  $('camPath').value = cfg.path;
-  const https = location.protocol === 'https:';
-  $('camInfo').innerHTML = isSimulated(cfg)
-    ? `Showing the <b>simulated camera</b> in the front yard (${CCTV.simulatedIp}). To watch a real ESP32-CAM, type its IP address and save.`
-    : `Real camera at <code>${escapeHtml(streamUrl(cfg))}</code>. It must be on the same Wi-Fi as this computer.`
-      + (https ? ' <b>Note:</b> from this secure (https) site the browser blocks camera streams that use http — run the app on your computer (start.bat) to watch it.' : '');
+async function poll() {
+  try { bridge = await api(); } catch { bridge = null; }
+  render();
 }
 
-function readForm() {
-  return parseCamera({ ip: $('camIp').value, port: $('camPort').value, path: $('camPath').value });
+// ---------------- simulated camera frames ----------------
+function startSim() {
+  if (simTimer) return;
+  link.onFrame = m => { if (simulated()) { showImg(m.url); message(''); setPill('camStatus', '● LIVE · simulated', 'g'); } };
+  requestCctv();
+  simTimer = setInterval(requestCctv, 1000);
 }
-
-function message(html) { $('camMsg').innerHTML = html; }
-
-function stop() {
-  if (!session) return;
-  session.timers.forEach(clearInterval);
-  session.timers.forEach(clearTimeout);
+function stopSim() {
+  clearInterval(simTimer);
+  simTimer = null;
   link.onFrame = null;
-  const img = $('camImg');
-  img.onload = img.onerror = null;
-  img.removeAttribute('src');                // closes the MJPEG connection
-  session = null;
 }
 
-function close() {
-  stop();
-  $('camModal').hidden = true;
+// ---------------- rendering ----------------
+function faceRing(pct, ok) {
+  return `<span class="mini-ring ${ok ? 'ok' : ''}" style="--p:${Math.round(pct)}"><span>${Math.round(pct)}%</span></span>`;
 }
 
-function openSimulated() {
-  $('camFoot').textContent = 'Frames rendered by the 3D simulator from the CCTV camera in the front yard (4 fps).';
-  let gotFrame = false;
-  const start = performance.now();
-  const tick = () => {
-    if (!link.online) {
-      setPill('camStatus', 'offline', 'r');
-      message('The simulated camera lives in the 3D simulator.<br><a href="index.html" target="smart-home-sim">Open the 3D simulator</a> in another tab, then try again.');
-      return;
-    }
-    requestCctv();
-    if (!gotFrame && performance.now() - start > 5000) {
-      setPill('camStatus', 'no signal', 'r');
-      message('The simulator is connected but sends no frames (its 3D view may have failed to load).');
-    }
-  };
-  link.onFrame = m => {
-    if (!session) return;
-    gotFrame = true;
-    $('camImg').src = m.url;
-    message('');
-    setPill('camStatus', '● LIVE · simulated', 'g');
-  };
-  tick();
-  session.timers.push(setInterval(tick, 1000));
-}
-
-function openReal() {
-  const url = streamUrl(cfg);
-  $('camFoot').innerHTML = `Stream <code>${escapeHtml(url)}</code> · <a href="${escapeHtml(url)}" target="_blank" rel="noopener">open in a new tab</a>`;
-  if (location.protocol === 'https:') {
-    setPill('camStatus', 'blocked', 'r');
-    message(`This dashboard is served over <b>https</b>, so the browser blocks the camera's <b>http</b> stream (mixed content).<br>`
-      + 'Run the app locally (start.bat → http://localhost:8080) to watch a camera on your network.');
+function renderFaces(st) {
+  const rec = st?.recognition, gal = st?.gallery;
+  if (!st) {
+    $('faceList').innerHTML = `<div class="muted small">${simulated()
+      ? 'Face recognition runs on a real camera: type its IP address above.'
+      : 'Starting face recognition…'}</div>`;
+    $('faceStats').textContent = '';
+    $('galleryList').innerHTML = '';
+    $('galleryCount').textContent = '';
     return;
   }
-  const img = $('camImg');
-  const fail = why => {
-    if (!session) return;
-    stop(); session = { timers: [] };
-    setPill('camStatus', 'no connection', 'r');
-    message(`${why}<br>Check that the camera is powered, on the same network as this computer, and that `
-      + `<code>${escapeHtml(url)}</code> opens in a browser tab.`);
-  };
-  img.onerror = () => fail(`Could not load the stream from <code>${escapeHtml(cfg.ip)}:${cfg.port}</code>.`);
-  img.src = url;
-  // MJPEG streams never "finish" loading: detect the first frame by its size
-  session.timers.push(setInterval(() => {
-    if (img.naturalWidth > 0) { setPill('camStatus', '● LIVE', 'g'); message(''); }
-  }, 300));
-  session.timers.push(setTimeout(() => {
-    if (img.naturalWidth === 0) fail(`No picture from <code>${escapeHtml(cfg.ip)}:${cfg.port}</code> after ${CONNECT_TIMEOUT_MS / 1000} s.`);
-  }, CONNECT_TIMEOUT_MS));
+  const faces = rec?.faces || [];
+  $('faceStats').textContent = `${st.camera?.fps ?? 0} fps · ${rec?.inference_ms ?? 0} ms`;
+  $('faceList').innerHTML = faces.length ? faces.map(f => `
+      <div class="face ${f.known ? (f.allowed ? 'allowed' : 'denied') : 'unknown'}">
+        ${faceRing(Math.max(0, f.similarity) * 100, f.known && f.allowed)}
+        <div><b>${escapeHtml(f.known ? f.name : 'Unknown person')}</b>
+        <div class="muted small">${f.known ? (f.allowed ? 'Known · may open the garage' : 'Known · not allowed in') : 'Not in the list of known people'}</div></div>
+      </div>`).join('')
+    : `<div class="muted small">${rec?.error ? escapeHtml(rec.error) : 'Nobody in view right now.'}</div>`;
+  const names = gal?.names || [];
+  $('galleryCount').textContent = names.length ? `${names.length}` : '';
+  $('galleryList').innerHTML = names.length
+    ? names.map(n => `<span class="chip ${n.allow ? 'ok' : 'no'}">${n.allow ? '✓' : '✕'} ${escapeHtml(n.name)}</span>`).join('')
+    : '<span class="muted small">Nobody yet — add people with <code>enroll.bat</code> (see the README).</span>';
 }
 
-export function openCamera() {
-  stop();
-  session = { timers: [] };
-  $('camModal').hidden = false;
-  $('camTitle').textContent = `📹 CAM-01 · ${cfg.ip}:${cfg.port}${isSimulated(cfg) ? ' (simulated)' : ''}`;
-  setPill('camStatus', 'connecting…', 'y');
-  message('Connecting…');
-  if (isSimulated(cfg)) openSimulated(); else openReal();
-  $('camClose').focus();
+function render() {
+  $('camStop').hidden = simulated();
+  const st = bridge?.status || null;
+  $('camLog').textContent = bridge?.log?.join('\n') || (bridge ? '(no output yet)' : 'Camera service not available here.');
+
+  if (simulated()) {
+    $('camFoot').textContent = `Simulated camera in the front yard (${CCTV.simulatedIp}).`;
+    renderFaces(null);
+    if (!link.online) {
+      stopSim(); showImg('');
+      setPill('camStatus', 'offline', 'r');
+      message('The simulated camera lives in the 3D view: <a href="index.html" target="smart-home-sim">open it</a> in another tab.');
+    } else if (visible) startSim(); else stopSim();
+    return;
+  }
+  stopSim();
+
+  // real camera without the local bridge (hosted site / other server): direct stream only
+  if (!bridge) {
+    renderFaces(null);
+    $('faceList').innerHTML = '<div class="muted small">Face recognition needs the app running on your computer (start.bat).</div>';
+    if (cfg.url && location.protocol !== 'https:') {
+      showImg(cfg.url); setPill('camStatus', '● direct stream', 'y'); message('');
+      $('camFoot').innerHTML = `Direct stream <code>${escapeHtml(cfg.url)}</code> — no face recognition.`;
+    } else {
+      showImg(''); setPill('camStatus', 'needs start.bat', 'y');
+      message('To use your own camera <b>with face recognition</b>, start the app on your computer with <b>start.bat</b>, '
+        + 'open <code>http://localhost:8080/dashboard.html</code> and connect the camera there.');
+      $('camFoot').textContent = '';
+    }
+    return;
+  }
+
+  const facecam = `${location.protocol}//${location.hostname}:${bridge.facecamPort}/stream.mjpg`;
+  $('camFoot').innerHTML = bridge.url ? `Camera stream <code>${escapeHtml(bridge.url)}</code> · face recognition on this computer` : '';
+  if (!bridge.installed) {
+    showImg(''); setPill('camStatus', 'setup needed', 'r');
+    message('Face recognition is not installed yet. Run <code>Hardware/IP camera/setup.bat</code> once, then press Connect again.');
+  } else if (bridge.busy) {
+    showImg(''); setPill('camStatus', 'looking for the camera…', 'y'); message('Looking for the camera on your network…');
+  } else if (!bridge.running) {
+    showImg(''); setPill('camStatus', bridge.error ? 'stopped' : 'not connected', bridge.error ? 'r' : '');
+    message(bridge.error ? `${escapeHtml(bridge.error)}. Press Connect to try again.` : 'Press Connect to start the camera.');
+  } else if (!st) {
+    showImg(''); setPill('camStatus', 'starting face recognition…', 'y'); message('Starting face recognition (the first start can take ~20 s)…');
+  } else if (!st.camera?.connected) {
+    showImg(''); setPill('camStatus', 'connecting to the camera…', 'y');
+    message(`Waiting for the camera…${st.camera?.error ? `<br><span class="small">${escapeHtml(st.camera.error)}</span>` : ''}`);
+  } else {
+    showImg(facecam); setPill('camStatus', '● LIVE · face recognition', 'g'); message('');
+  }
+  renderFaces(st);
+}
+
+// ---------------- actions ----------------
+async function connect(e) {
+  e.preventDefault();
+  const ip = $('camIp').value.trim(), url = $('camUrl').value.trim();
+  $('camErr').textContent = '';
+  if (!ip && !url) { $('camErr').textContent = 'Type the IP address shown by your camera app, e.g. 192.168.1.3'; return; }
+  if (url && !/^(https?|rtsp):\/\//.test(url)) { $('camErr').textContent = 'The stream URL must start with http://, https:// or rtsp://'; return; }
+  if (!url && !HOST_RE.test(ip)) { $('camErr').textContent = 'That doesn’t look like an IP address (example: 192.168.1.3 or 192.168.1.3:8080).'; return; }
+  cfg = { ip: url ? '' : ip, url };
+  save();
+  if (simulated()) { render(); return; }
+  if (!bridge) { render(); return; }
+  $('camConnect').disabled = true;
+  bridge = { ...bridge, busy: true }; render();
+  try {
+    const r = await api('', url ? { url } : { ip });
+    if (!r.ok) $('camErr').textContent = r.error || 'Could not connect';
+  } catch (err) {
+    $('camErr').textContent = `The camera helper did not answer (${err.message}).`;
+  } finally {
+    $('camConnect').disabled = false;
+    poll();
+  }
+}
+
+async function useSimulated() {
+  cfg = { ip: '', url: '' };
+  save();
+  $('camIp').value = ''; $('camUrl').value = ''; $('camErr').textContent = '';
+  showImg('');                               // close FaceCam's stream before stopping it
+  if (bridge?.running) { try { await api('/stop', {}); } catch { /* ignore */ } }
+  poll();
 }
 
 export function initCctv() {
-  fillForm();
-  $('camForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const r = readForm();
-    $('camErr').textContent = r.error || '';
-    if (r.error) return;
-    cfg = r.cfg; save(cfg); fillForm();
-    bus.emit('toast', { title: 'Camera saved', sub: `${cfg.ip}:${cfg.port}${cfg.path}`, kind: 'info' });
+  $('camIp').value = cfg.ip || '';
+  $('camUrl').value = cfg.url || '';
+  $('camForm').addEventListener('submit', connect);
+  $('camUseSim').addEventListener('click', useSimulated);
+  $('camStop').addEventListener('click', useSimulated);
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; render(); }).observe($('camera'));
+  setInterval(poll, POLL_MS);
+  poll().then(() => {
+    // the server remembered a camera (it reconnects it at start): show it here too
+    if (bridge?.running && simulated()) { cfg = { ip: bridge.ip || '', url: bridge.ip ? '' : bridge.url || '' }; save(); $('camIp').value = cfg.ip; render(); }
   });
-  $('camOpen').addEventListener('click', () => {
-    const r = readForm();
-    $('camErr').textContent = r.error || '';
-    if (r.error) return;
-    cfg = r.cfg; save(cfg); fillForm();
-    openCamera();
-  });
-  $('camUseSim').addEventListener('click', () => {
-    cfg = { ...DEFAULT }; save(cfg); fillForm(); $('camErr').textContent = '';
-  });
-  $('camOpenTop').addEventListener('click', openCamera);
-  $('camClose').addEventListener('click', close);
-  $('camModal').addEventListener('click', e => { if (e.target.id === 'camModal') close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('camModal').hidden) close(); });
 }

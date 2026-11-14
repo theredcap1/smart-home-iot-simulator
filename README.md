@@ -35,8 +35,8 @@ or the 🐞 Debug panel's samples).
 | **Light** | Manual lamp; the **LDR on the ceiling** reports lux (daylight, night, rain, window, lamp). |
 | **Garden (G4)** | Simulated soil (evaporation, sprinkler, rain), probe every 3 s, Auto (Lambda) / Manual valve with open level and hysteresis. Click the soil bed in 3D: slider, *Dry out*, *Soak*. |
 | **Garage** | **Electric venetian blinds**: slats tilt, then the stack rises into the headrail. Raised when the garage motion sensor reports motion, lowered again after N s without motion; any position from the dashboard. |
-| **CCTV** | ESP32-CAM on a pole in the front yard (simulated, `192.168.1.60`). On the dashboard: enter the camera's **IP address**, port and stream path, then **📹 Check camera**. The simulated IP shows the live 3D view from the camera; any other IP opens that real camera's MJPEG stream. |
-| **Dashboard** | Sections *Overview · Controls · Camera · Technical details*. Overview: live tiles, charts over 1 / 5 / 15 min or all (temperature with heating / cooling bands, humidity, soil with watering bands, light), sensor summary (now, lowest, average, highest), recent events in plain sentences. Controls: on/off switches, labelled sliders, thresholds tucked under *Adjust…*. Technical details (collapsed): MQTT and Lambda logs, MQTT traffic per topic, data path. |
+| **Camera & face recognition** | One camera system. With no address it shows the simulated CCTV camera in the front yard (3D view). Type **your camera's IP address** in the dashboard's *Camera* section and press **Connect**: the app finds the stream, starts the face-recognition service (FaceCam, `Hardware/IP camera`) on it and shows its live picture with face boxes, *who is in front of the camera* (similarity ring, allowed / not allowed) and the known people. See [Connect your own camera](#connect-your-own-camera-with-face-recognition). |
+| **Dashboard** | Sections *Overview · Controls · Camera · History · Technical*. Overview: needle dials for temperature, humidity and light (colour zones follow your settings), percentage rings for garden soil, lamp, garage blinds and curtains, status cards for heating / cooling and security. Controls: control-centre tiles with their state written inside (lamp, curtains, alarm, door, window, sprinkler, auto climate, auto watering, blinds on motion, rain), rings + sliders for lamp, garden and blinds, thresholds under *Adjust…*. History: charts over 1 / 5 / 15 min or all, sensor summary, recent events in plain sentences. Technical (collapsed): MQTT and Lambda logs, traffic, data path, camera service log. |
 | **Simulator panel** | Tiles for alarm, front door, window, lamp, curtains and garage blinds (tap to switch), climate readings with *I'm too hot / too cold*, garden soil and rain. |
 | **TV** | The living-room TV shows a live mini dashboard (status pills, readings, sparklines). |
 | **Simulation** | Day / Night, speed 1× / 3× / 8×, pause, 🐞 Debug panel. The house keeps running while its tab is in the background. |
@@ -85,14 +85,44 @@ They serve the `simulation/` folder. Python 3 or Node.js is needed
 Opening `simulation/index.html` directly does **not** work: browsers block ES modules on
 `file://`. An internet connection is needed to load Three.js from the CDN.
 
-### Watching a real ESP32-CAM
+### Connect your own camera (with face recognition)
 
-1. Flash the ESP32-CAM with the *CameraWebServer* example and note its IP.
-2. Run the app **locally** (`start.bat`) on a computer on the same Wi-Fi.
-3. Dashboard → *CCTV camera*: enter the IP, port `81`, path `/stream` → **📹 Check camera**.
+The simulated CCTV and the FaceCam face-recognition camera are one system: the
+dashboard's **Camera** section shows the simulated camera until you give it a
+real one. Face recognition runs on your computer, so this works when the app is
+started **locally** (`start.bat`), not from the Firebase site.
 
-From the deployed (https) version on Firebase the browser blocks an http camera stream
-(mixed content); the dashboard explains this instead of showing a broken image.
+**Once (first time only)**
+1. Install Python 3.10+ ("Add to PATH").
+2. Double-click **`Hardware/IP camera/setup.bat`**: it creates FaceCam's own
+   Python environment; the face model (~125 MB) downloads on the first start.
+3. Teach it who you are: **`Hardware/IP camera/enroll.bat --name YourName --allow`**
+   while looking at the camera (5 samples). `faces.bat` lists / removes people.
+
+**Every time**
+1. On the phone: start the **IP camera** app (or any app / ESP32-CAM that serves
+   an MJPEG stream) on the **same Wi-Fi** as the computer, and note the IP it shows
+   (e.g. `192.168.1.3`).
+2. Start the app with **`start.bat`** and open `http://localhost:8080/dashboard.html`.
+3. *Camera* section → type the IP → **Connect**.
+
+That's it: the app tries the usual addresses (`:8080/video`, `:8080/stream.mjpg`,
+`:4747/video`, ESP32-CAM `:81/stream`, …), starts FaceCam on the one that answers,
+and shows the live picture with face boxes and names. The camera is remembered:
+the next `start.bat` reconnects it by itself. If your app uses an unusual address,
+put the exact URL under *Advanced: exact stream URL*. **Use the simulated camera**
+disconnects it.
+
+The garage stays under FaceCam's own safety switch (`garage.enabled` in
+`Hardware/IP camera/config.json`, off by default); the dashboard never changes it.
+Troubleshooting: the *Technical → Camera service log* shows FaceCam's output, and
+`Hardware/IP camera/README.md` covers firewall, Wi-Fi and recognition tuning.
+
+How it works: `tools/serve.py` includes a small camera bridge
+(`tools/facecam_bridge.py`, endpoints `/api/camera`) that only accepts requests
+from this computer. It runs `Hardware/IP camera/.venv` → `python -m facecam --url <stream>`
+without modifying anything in `Hardware/`; FaceCam serves the annotated stream on
+`http://localhost:8090/stream.mjpg` and its live state on `/status.json`.
 
 ## Deploy on Firebase Hosting
 
@@ -143,7 +173,7 @@ The same map is in `PINS` in `simulation/js/config.js`.
 | **Garage blinds motor** | DRV8833 / L298N + DC gear motor | **16** (IN1), **17** (IN2) | IN1 high = raise, IN2 high = lower, both low = stop |
 | Alarm buzzer | Active buzzer | **19** | Through an NPN transistor |
 | Status LED | On-board LED | **2** | Blinks on MQTT activity |
-| **CCTV camera** | ESP32-CAM (separate board) | — | Wi-Fi, *CameraWebServer*: MJPEG on `http://<ip>:81/stream`; simulated one at `192.168.1.60` |
+| **Camera** | Phone *IP camera* app or ESP32-CAM | — | Wi-Fi MJPEG stream (e.g. `http://<ip>:8080/video`, ESP32-CAM `http://<ip>:81/stream`), face recognition by FaceCam on the PC; simulated one at `192.168.1.60` |
 
 ### MQTT topics
 
@@ -228,7 +258,8 @@ start.bat / start.sh    local web server (Windows / macOS-Linux) → tools/serve
 package.json            npm start
 CHANGELOG.md            version history
 firebase.json           Firebase Hosting config (publishes simulation/)
-tools/serve.py          local web server (big listen backlog, no cache)
+tools/serve.py          local web server (big listen backlog, no cache) + camera bridge
+tools/facecam_bridge.py camera IP → finds the stream → starts FaceCam (Hardware/IP camera)
 simulation/             the web app = the published site
   index.html            3D simulator page (layout only)
   dashboard.html        dashboard page (layout only)
@@ -304,7 +335,8 @@ simulation/             the web app = the published site
       stats.js          last / min / avg / max over a time window
       view.js           KPI tiles, tables, control values
       controls.js       dashboard controls → simulator actions
-      cctv.js           camera IP settings + "Check camera" viewer
+      cctv.js           camera section: simulated CCTV or your camera + face recognition
+      widgets.js        needle dials and percentage rings (SVG)
   legacy/               the earlier single-file versions (2D and 3D)
 ```
 
@@ -329,6 +361,8 @@ simulation/             the web app = the published site
 - Message published but no effect → `cloud/iotRules.js` (also look for a "no valid numeric fields" warning), then the CloudWatch tab.
 - Radiators / AC do not switch → CloudWatch `Thermostat`: no DHT11 reading yet, Manual mode, or a too hot / too cold request still active.
 - Panel shows "—" / chart says "No data yet" → no telemetry received on that topic yet; publish one from the debug panel.
-- Camera shows "no connection" → wrong IP / port / path, camera on another network, or an https page with an http camera.
+- Camera says "No camera stream found" → phone app not started, phone on another Wi-Fi, wrong IP, or an unusual address (use *Advanced: exact stream URL*).
+- Camera says "needs start.bat" → you are on the hosted site; face recognition only runs when the app is started on your computer.
+- Camera says "setup needed" → run `Hardware/IP camera/setup.bat` once.
 - Something looks wrong in 3D but the panels are right → `scene/<part>.js` `update()`.
 - Tuning (thresholds, periods, soil model, LDR model, pins) → `config.js`.

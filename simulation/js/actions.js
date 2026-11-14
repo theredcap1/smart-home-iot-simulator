@@ -62,6 +62,7 @@ export const actions = {
     changed();
     thermostatLambda.reevaluate({}, { quiet: true });
   },
+  toggleThermostatAuto: () => actions.setThermostatAuto(!state.settings.thermostatAuto),
   setHeatOnBelow: c => setThermostatLimit('heatOnBelowC', c),
   setHeatOffAt: c => setThermostatLimit('heatOffAtC', c),
   setAcOnAbove: c => setThermostatLimit('acOnAboveC', c),
@@ -76,6 +77,7 @@ export const actions = {
     gardenNode.setValve(!state.garden.valve);
   },
   setGardenAuto(auto) { state.settings.gardenAuto = auto; changed(); },
+  toggleGardenAuto: () => actions.setGardenAuto(!state.settings.gardenAuto),
   setMoistureThreshold(pct) { state.settings.moistureThreshold = pct; changed(); },
   setMoistureHysteresis(pct) { state.settings.moistureHysteresis = pct; changed(); },
   rain: () => startRain(15),   // also wets the simulated soil

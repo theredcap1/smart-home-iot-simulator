@@ -17,3 +17,6 @@ desktop.ini
 .firebase/
 firebase-debug.log
 firebase-debug.*.log
+
+# camera chosen in the dashboard (tools/facecam_bridge.py)
+.camera.local.json

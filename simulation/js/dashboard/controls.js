@@ -20,6 +20,8 @@ const CLICK = {
   dBlindsUp: () => act('setBlindsPosition', 100),
   dBlindsDown: () => act('setBlindsPosition', 0),
   dAutoBlinds: () => act('toggleAutoBlinds'),
+  dThermoAuto: () => act('toggleThermostatAuto'),   // toggled in the simulator: never from a stale copy
+  dAutoWater: () => act('toggleGardenAuto'),
 };
 
 const SLIDERS = {
@@ -38,9 +40,7 @@ const SLIDERS = {
 };
 
 const SEGMENTS = {
-  dThermoMode: v => act('setThermostatAuto', v === 'auto'),
   dHvacMode: v => act('setHvacMode', v),
-  dGardenMode: v => act('setGardenAuto', v === 'auto'),
   dLampMode: v => act('setLampMode', v),
 };
 

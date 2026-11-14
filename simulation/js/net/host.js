@@ -52,7 +52,8 @@ export function startHost({ actions, scene }) {
   bus.on('state:changed', () => {
     if (pending) return;
     pending = true;
-    setTimeout(() => { pending = false; post({ type: 'snapshot', ...snapshot() }); }, 60);
+    // a microtask, not a timer: timers are slowed down while the simulator tab is in the background
+    queueMicrotask(() => { pending = false; post({ type: 'snapshot', ...snapshot() }); });
   });
   every(SNAPSHOT_MS, () => post({ type: 'snapshot', ...snapshot() }));
 

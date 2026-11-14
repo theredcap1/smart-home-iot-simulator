@@ -46,6 +46,15 @@ so `git checkout v0.2.0` brings back any earlier version.
 - `tools/serve.py`: local server with a larger backlog and no caching (used by start.bat / start.sh).
 - README **Hardware & MQTT reference** (ESP32 pin map, every topic) and `PINS` in config.
 
+### Added (dashboard & camera)
+- **One camera system**: the simulated CCTV and the FaceCam face-recognition camera share the
+  dashboard's *Camera* section. Type the camera's IP and press Connect: `tools/serve.py` finds the
+  stream, starts FaceCam (`Hardware/IP camera`, unmodified) and the dashboard shows its annotated
+  picture, the faces it recognises (similarity ring, allowed or not) and the known people. The
+  camera is remembered and reconnected at the next start.
+- **Dashboard look**: needle dials (temperature, humidity, light), percentage rings (soil, lamp,
+  blinds, curtains), control-centre tiles with their state inside, calmer colours.
+
 ### Removed
 - The simulated people: the resident walking in / out and the visitor at the garage, with their
   buttons. Motion now comes only from the PIRs' MQTT messages (real sensors or 🐞 Debug samples).
