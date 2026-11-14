@@ -33,6 +33,10 @@ function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch { /* private mode: keep it for this visit */ }
 }
 const simulated = () => !cfg.ip && !cfg.url || cfg.ip === CCTV.simulatedIp;
+// An https page may load an http stream from THIS computer (127.x.x.x / localhost): browsers treat
+// loopback as secure. That is how the hosted site shows FaceCam (http://127.0.0.1:8090/stream.mjpg).
+const isLoopbackUrl = u => { try { const { protocol, hostname: h } = new URL(u); return /^https?:$/.test(protocol) && (h === 'localhost' || /^127\./.test(h)); } catch { return false; } };
+const directAllowed = u => !!u && (location.protocol !== 'https:' || isLoopbackUrl(u));
 const message = html => { $('camMsg').innerHTML = html; };
 const showImg = src => { const img = $('camImg'); if (src) { if (img.getAttribute('src') !== src) img.src = src; } else img.removeAttribute('src'); };
 
@@ -113,9 +117,12 @@ function render() {
   if (!bridge) {
     renderFaces(null);
     $('faceList').innerHTML = '<div class="muted small">Face recognition needs the app running on your computer (start.bat).</div>';
-    if (cfg.url && location.protocol !== 'https:') {
-      showImg(cfg.url); setPill('camStatus', '● direct stream', 'y'); message('');
-      $('camFoot').innerHTML = `Direct stream <code>${escapeHtml(cfg.url)}</code> — no face recognition.`;
+    if (directAllowed(cfg.url)) {
+      const local = isLoopbackUrl(cfg.url);
+      showImg(cfg.url); setPill('camStatus', local ? '● LIVE · this computer' : '● direct stream', local ? 'g' : 'y'); message('');
+      $('camFoot').innerHTML = local
+        ? `Stream from this computer <code>${escapeHtml(cfg.url)}</code> — keep FaceCam running (<code>run.bat</code>); recognition is drawn on the picture.`
+        : `Direct stream <code>${escapeHtml(cfg.url)}</code> — no face recognition.`;
     } else {
       showImg(''); setPill('camStatus', 'needs start.bat', 'y');
       message('To use your own camera <b>with face recognition</b>, start the app on your computer with <b>start.bat</b>, '
