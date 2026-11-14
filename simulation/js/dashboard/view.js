@@ -1,17 +1,14 @@
 // ============================================================================
 // Renders the dashboard from the mirrored state / Timestream: KPI tiles,
-// sensor statistics, actuator & activity table, MQTT traffic, and the current
-// values of every control. Read-only: controls.js sends the actions.
+// sensor summary, MQTT traffic, and the current value of every control.
+// Read-only: controls.js sends the actions.
 // ============================================================================
 import { state, hasValue, lampLevel } from '../core/state.js';
 import { fmtTime, escapeHtml } from '../core/format.js';
-import { $, setText, setPill, setOn } from '../ui/dom.js';
+import { $, setText, setPill } from '../ui/dom.js';
 import { hvacText, blindsText, remoteText } from '../ui/describe.js';
-import { TOPICS } from '../config.js';
 import { link } from './link.js';
-import { summary, onTime, countRows, countItems, duration } from './stats.js';
-
-const VALVE_LPM = 10;     // sprinkler flow used for the water estimate (litres / minute)
+import { summary } from './stats.js';
 
 const age = t => (t === null || t === undefined ? '—' : `${Math.max(0, state.t - t)} s ago`);
 const num = (v, d = 1) => (hasValue(v) ? (d ? v.toFixed(d) : String(Math.round(v))) : '—');
@@ -27,25 +24,27 @@ function kpi(id, value, sub, kind = '') {
 function renderKpis(t0) {
   const { env, room, garden, hvac, security: sec, settings: cfg } = state;
   const tS = summary('temperature', t0), hS = summary('humidity', t0), lS = summary('lux', t0), mS = summary('moisture', t0);
-  const range = (s, d = 1) => (s.n ? `min ${num(s.min, d)} · max ${num(s.max, d)}` : '');
+  const range = (s, d = 1) => (s.n ? `low ${num(s.min, d)} · high ${num(s.max, d)}` : '');
+  const WAIT = 'Waiting for the sensor…';
 
   const hot = hasValue(env.temp) && env.temp > cfg.tempHighC, cold = hasValue(env.temp) && env.temp < cfg.tempLowC;
   kpi('kTemp', hasValue(env.temp) ? `${env.temp.toFixed(1)} °C` : '—',
-    hasValue(env.temp) ? `${age(env.updatedAt)} · ${range(tS)}` : `waiting for ${TOPICS.ENV}`, hot ? 'r' : cold ? 'b' : '');
+    hasValue(env.temp) ? (hot ? 'Too hot · ' : cold ? 'Too cold · ' : '') + range(tS) : WAIT, hot ? 'r' : cold ? 'b' : '');
   kpi('kHum', hasValue(env.hum) ? `${Math.round(env.hum)} %` : '—',
-    hasValue(env.hum) ? `${age(env.updatedAt)} · avg ${num(hS.avg, 0)} %` : `waiting for ${TOPICS.ENV}`,
+    hasValue(env.hum) ? `${env.hum > cfg.humidityHighPct ? 'Too humid · ' : ''}average ${num(hS.avg, 0)} %` : WAIT,
     hasValue(env.hum) && env.hum > cfg.humidityHighPct ? 'y' : '');
   kpi('kLux', hasValue(room.lux) ? `${room.lux} lx` : '—',
-    hasValue(room.lux) ? `${room.lux < 10 ? 'dark' : room.lux < 150 ? 'dim' : 'bright'} · avg ${num(lS.avg, 0)} lx` : 'no data yet');
+    hasValue(room.lux) ? `${room.lux < 10 ? 'Dark' : room.lux < 150 ? 'Dim' : 'Bright'} · average ${num(lS.avg, 0)} lx` : WAIT);
   const dry = hasValue(garden.moisture) && garden.moisture < cfg.moistureThreshold;
   kpi('kSoil', hasValue(garden.moisture) ? `${Math.round(garden.moisture)} %` : '—',
-    hasValue(garden.moisture) ? `valve ${garden.valve ? 'OPEN' : 'closed'} · ${range(mS, 0)} %` : 'no data yet', dry ? 'y' : garden.valve ? 'b' : '');
+    hasValue(garden.moisture) ? (garden.valve ? 'Watering now' : dry ? 'Dry · watering soon' : 'Moist enough') : WAIT,
+    dry ? 'y' : garden.valve ? 'b' : '');
   kpi('kHvac', hvac.mode === 'heat' ? '🔥 Heating' : hvac.mode === 'cool' ? '❄ Cooling' : 'Off',
-    hvac.override ? `${hvac.override.reason.replace('_', ' ')} · ${Math.max(0, hvac.override.until - state.t)} s left`
-      : `${cfg.thermostatAuto ? 'Auto' : 'Manual'} · heat < ${cfg.heatOnBelowC}° · AC > ${cfg.acOnAboveC}°`,
+    hvac.override ? `You asked: ${hvac.override.reason.replace('_', ' ')} · ${Math.max(0, hvac.override.until - state.t)} s left`
+      : cfg.thermostatAuto ? `Automatic · heats below ${cfg.heatOnBelowC}°, cools above ${cfg.acOnAboveC}°` : 'Manual',
     hvac.mode === 'heat' ? 'o' : hvac.mode === 'cool' ? 'b' : '');
-  kpi('kSec', sec.alarm ? 'INTRUSION' : sec.armed ? 'Armed' : 'Disarmed',
-    `door ${sec.door ? 'OPEN' : 'closed'} · window ${sec.window ? 'OPEN' : 'closed'}`,
+  kpi('kSec', sec.alarm ? '🚨 Intrusion!' : sec.armed ? 'Alarm on' : 'Alarm off',
+    `Door ${sec.door ? 'open' : 'closed'} · window ${sec.window ? 'open' : 'closed'}`,
     sec.alarm ? 'r' : sec.armed ? 'y' : 'g');
 }
 
@@ -53,8 +52,8 @@ function renderSensorTable(t0) {
   const rows = [
     ['🌡 Temperature', 'temperature', '°C', 1, state.env.updatedAt],
     ['💧 Humidity', 'humidity', '%', 0, state.env.updatedAt],
-    ['☀ Light (LDR)', 'lux', 'lx', 0, state.room.luxUpdatedAt],
-    ['🌱 Soil moisture', 'moisture', '%', 0, state.garden.updatedAt],
+    ['☀ Light', 'lux', 'lx', 0, state.room.luxUpdatedAt],
+    ['🌱 Garden soil', 'moisture', '%', 0, state.garden.updatedAt],
   ];
   $('sensorTable').tBodies[0].innerHTML = rows.map(([name, m, unit, d, updated]) => {
     const s = summary(m, t0);
@@ -62,24 +61,6 @@ function renderSensorTable(t0) {
     return `<tr><td>${name}</td><td>${f(s.last?.v ?? null)}</td><td>${f(s.min)}</td><td>${f(s.avg)}</td><td>${f(s.max)}</td>`
       + `<td>${s.n}</td><td class="muted">${age(s.last ? updated ?? s.last.t : null)}</td></tr>`;
   }).join('');
-}
-
-function renderActivity(t0, t1) {
-  const heat = onTime('heating', t0, t1), cool = onTime('cooling', t0, t1);
-  const valve = onTime('valve', t0, t1), blinds = onTime('blinds', t0, t1);
-  const pct = r => `${Math.round(r * 100)} %`;
-  const rows = [
-    ['🔥 Radiators', duration(heat.on), `${pct(heat.ratio)} of the time · ${heat.switches} start(s)`],
-    ['❄ Air conditioning', duration(cool.on), `${pct(cool.ratio)} of the time · ${cool.switches} start(s)`],
-    ['🚰 Garden valve', duration(valve.on), `≈ ${(valve.on / 60 * VALVE_LPM).toFixed(1)} L at ${VALVE_LPM} L/min · ${valve.switches} run(s)`],
-    ['🪟 Garage blinds', `${blinds.switches} opening(s)`, `not closed ${pct(blinds.ratio)} of the time`],
-    ['👁 Room motion', `${countRows('roomMotion', t0)} event(s)`, `PIR beside the front door`],
-    ['👁 Garage motion', `${countRows('garageMotion', t0)} event(s)`, `PIR over the driveway`],
-    ['🚨 Intrusions', String(countItems('SecurityEvents', t0, 'INTRUSION')), state.security.armed ? 'system armed' : 'system disarmed'],
-    ['🗣 Comfort requests', String(countItems('ComfortRequests', t0)), 'too hot / too cold / forced mode'],
-  ];
-  $('activityTable').tBodies[0].innerHTML = rows
-    .map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td class="muted">${c}</td></tr>`).join('');
 }
 
 function renderTraffic(t1) {
@@ -100,6 +81,14 @@ function setRange(id, value, label = value) {
   if (document.activeElement !== el && el.dataset.dragging !== '1') el.value = String(value);
   setText(id + 'V', String(label));
 }
+/** On/off switch + its small state text (`<id>St`). */
+function setSwitch(id, on, text) {
+  const el = $(id);
+  el.classList.toggle('on', !!on);
+  el.setAttribute('aria-checked', on ? 'true' : 'false');
+  const st = document.getElementById(id + 'St');
+  if (st && text !== undefined && st.textContent !== text) st.textContent = text;
+}
 function setSegment(id, value) {
   $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === value));
 }
@@ -114,8 +103,8 @@ function renderControls() {
   setRange('dAcOff', cfg.acOffAtC);
   setSegment('dHvacMode', hvac.override || !cfg.thermostatAuto ? hvac.mode : '');
   setText('dOverride', hvac.override
-    ? `Request "${hvac.override.reason.replace('_', ' ')}" · ${Math.max(0, hvac.override.until - state.t)} s left`
-    : cfg.thermostatAuto ? 'Following the thresholds' : 'Manual mode');
+    ? `Your request "${hvac.override.reason.replace('_', ' ')}" · ${Math.max(0, hvac.override.until - state.t)} s left`
+    : cfg.thermostatAuto ? 'Following your thresholds' : 'Manual: stays as you set it');
   $('dResume').disabled = !hvac.override;
 
   setRange('dAlertHot', cfg.tempHighC);
@@ -124,21 +113,22 @@ function renderControls() {
   const hasT = hasValue(env.temp), hasH = hasValue(env.hum);
   const issues = [hasT && env.temp > cfg.tempHighC && 'Too hot', hasT && env.temp < cfg.tempLowC && 'Too cold',
     hasH && env.hum > cfg.humidityHighPct && 'Too humid'].filter(Boolean);
-  if (!hasT && !hasH) setPill('dEnvState', 'No data yet');
+  if (!hasT && !hasH) setPill('dEnvState', 'Waiting for the sensor…');
   else setPill('dEnvState', issues.length ? issues.join(' · ') : 'Comfortable', issues.length ? 'r' : 'g');
 
-  setText('dArm', sec.armed ? '🔒 Armed' : '🔓 Disarmed'); setOn('dArm', sec.armed);
-  setText('dDoor', `🚪 Door: ${sec.door ? 'open' : 'closed'}`); setOn('dDoor', sec.door);
-  setText('dWindow', `🪟 Window: ${sec.window ? 'open' : 'closed'}`); setOn('dWindow', sec.window);
-  setText('dLight', room.light ? `💡 Light ON ${Math.round(lampLevel(state) * 100)} %` : '💡 Light OFF'); setOn('dLight', room.light);
+  setSwitch('dArm', sec.armed, sec.alarm ? 'intrusion!' : sec.armed ? 'on' : 'off');
+  setSwitch('dDoor', sec.door, sec.door ? 'open' : 'closed');
+  setSwitch('dWindow', sec.window, sec.window ? 'open' : 'closed');
+  setSwitch('dLight', room.light, room.light ? `on · ${Math.round(lampLevel(state) * 100)} %` : 'off');
   setSegment('dLampMode', room.lampMode);
   setRange('dBrightness', room.brightness);
+  $('dBrightness').disabled = room.lampMode === 'auto';
   const curtainsMoving = Math.abs(room.curtains - room.curtainsTarget) > 0.01;
-  setText('dCurtains', curtainsMoving ? (room.curtainsTarget ? 'Opening…' : 'Closing…') : room.curtains > 0.5 ? 'Open' : 'Closed');
-  setOn('dCurtains', room.curtainsTarget > 0);
+  setSwitch('dCurtains', room.curtainsTarget > 0,
+    curtainsMoving ? (room.curtainsTarget ? 'opening…' : 'closing…') : room.curtains > 0.5 ? 'open' : 'closed');
 
   const rm = state.remote;
-  setPill('dRemoteState', remoteText(rm).replace('🌐 Real house: ', ''),
+  setPill('dRemoteState', remoteText(rm).replace('🌐 Real house: ', '').replace(/^off$/, 'not connected'),
     rm.status === 'connected' ? 'g' : rm.status === 'error' ? 'r' : rm.enabled ? 'y' : '');
   setText('dRemoteUrl', rm.url || '—');
   if (document.activeElement !== $('dRemotePrefix')) $('dRemotePrefix').value = rm.prefix || '';
@@ -155,15 +145,15 @@ function renderControls() {
   setRange('dMoistThr', cfg.moistureThreshold);
   setRange('dMoistHyst', cfg.moistureHysteresis);
   setText('dMoistCloseV', String(cfg.moistureThreshold + cfg.moistureHysteresis));
-  setPill('dValveState', garden.valve ? 'OPEN' : 'closed', garden.valve ? 'b' : '');
-  setText('dValve', garden.valve ? '🚰 Close valve' : '🚰 Open valve');
+  setSwitch('dValve', garden.valve);
+  setText('dValveState', `${garden.valve ? 'watering' : 'off'}${cfg.gardenAuto ? ' · automatic' : ''}`);
   $('dValve').disabled = cfg.gardenAuto;
-  $('dValve').title = cfg.gardenAuto ? 'Switch irrigation to Manual first' : '';
-  setOn('dRain', state.weather.rain > 0);
+  $('dValve').title = cfg.gardenAuto ? 'Switch watering to Manual to use it yourself' : '';
+  $('dRain').classList.toggle('on', state.weather.rain > 0);
 
   setPill('dBlindsState', blindsText(garage), Math.abs(garage.blinds - garage.target) > 0.01 ? 'y' : garage.blinds > 0.02 ? 'b' : '');
   setRange('dBlindsPos', Math.round(garage.target * 100));
-  setText('dAutoBlinds', cfg.autoBlinds ? 'ON' : 'OFF'); setOn('dAutoBlinds', cfg.autoBlinds);
+  setSwitch('dAutoBlinds', cfg.autoBlinds);
   setRange('dAutoClose', cfg.blindsAutoCloseS);
 }
 
@@ -172,7 +162,6 @@ export function renderDashboard(windowS, firstT) {
   setText('clock', `Sim time ${fmtTime(state.t)}${state.paused ? ' ⏸' : ''} · ${state.speed}×`);
   renderKpis(t0);
   renderSensorTable(t0);
-  renderActivity(t0, t1);
   renderTraffic(t1);
   renderControls();
 }

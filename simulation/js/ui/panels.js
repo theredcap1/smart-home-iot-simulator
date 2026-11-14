@@ -8,6 +8,12 @@ import { fmtTime } from '../core/format.js';
 import { $, setText, setPill, setOn } from './dom.js';
 import { hvacText, blindsText, remoteText } from './describe.js';
 
+/** Quick-control tile: highlighted when on, small state text under the name. */
+function tile(id, stId, on, text) {
+  setOn(id, on);
+  setText(stId, text);
+}
+
 export function renderPanels() {
   const { security: sec, room, env, garden, garage, hvac, settings: cfg } = state;
 
@@ -17,18 +23,13 @@ export function renderPanels() {
 
   // ---- security & lamp ----
   setPill('secState', sec.alarm ? 'INTRUSION' : sec.armed ? 'Armed' : 'OK', sec.alarm ? 'r' : sec.armed ? 'y' : 'g');
-  setText('armBtn', sec.armed ? '🔒 Armed' : '🔓 Disarmed');
-  setOn('armBtn', sec.armed);
-  setText('doorBtn', sec.door ? '🚪 Door open' : '🚪 Door');
-  setOn('doorBtn', sec.door);
-  setText('winBtn', sec.window ? '🪟 Window open' : '🪟 Window');
-  setOn('winBtn', sec.window);
-  setText('lightBtn', room.light ? `💡 Light ${Math.round(lampLevel(state) * 100)} %` : '💡 Light');
-  setOn('lightBtn', room.light);
+  tile('armBtn', 'armSt', sec.armed, sec.alarm ? 'INTRUSION!' : sec.armed ? 'on' : 'off');
+  tile('doorBtn', 'doorSt', sec.door, sec.door ? 'open' : 'closed');
+  tile('winBtn', 'winSt', sec.window, sec.window ? 'open' : 'closed');
+  tile('lightBtn', 'lightSt', room.light, room.light ? `on · ${Math.round(lampLevel(state) * 100)} %` : 'off');
   const curtainsMoving = Math.abs(room.curtains - room.curtainsTarget) > 0.01;
-  setText('curtainsBtn', curtainsMoving ? (room.curtainsTarget ? 'Curtains opening…' : 'Curtains closing…')
-    : room.curtains > 0.5 ? 'Curtains open' : 'Curtains closed');
-  setOn('curtainsBtn', room.curtainsTarget > 0);
+  tile('curtainsBtn', 'curtainsSt', room.curtainsTarget > 0,
+    curtainsMoving ? (room.curtainsTarget ? 'opening…' : 'closing…') : room.curtains > 0.5 ? 'open' : 'closed');
 
   // ---- real house link ----
   setText('remoteBtn', remoteText(state.remote));
@@ -46,18 +47,17 @@ export function renderPanels() {
   setText('luxV', hasValue(room.lux) ? `${room.lux} lx` : '—');
   setPill('hvacState', hvacText(state), hvac.mode === 'heat' ? 'r' : hvac.mode === 'cool' ? 'b' : '');
   setText('envAge', env.updatedAt === null
-    ? 'No DHT11 reading yet — 🐞 Debug → Publish'
-    : `Last DHT11 reading ${Math.max(0, state.t - env.updatedAt)} s ago`);
+    ? 'No temperature reading yet (real sensor, or 🐞 Debug → Publish)'
+    : `Temperature sensor read ${Math.max(0, state.t - env.updatedAt)} s ago`);
 
   // ---- garden (last soil-probe reading) ----
   const hasM = hasValue(garden.moisture);
   setText('mV', hasM ? Math.round(garden.moisture) + ' %' : '—');
   $('mV').style.color = hasM && garden.moisture < cfg.moistureThreshold ? 'var(--warn)' : '';
   $('mBar').style.width = (hasM ? garden.moisture : 0) + '%';
-  setPill('valveState', garden.valve ? 'watering' : 'valve closed', garden.valve ? 'b' : '');
+  setPill('valveState', garden.valve ? 'watering' : 'not watering', garden.valve ? 'b' : '');
   setOn('rainBtn', state.weather.rain > 0);
 
   // ---- garage blinds ----
-  const moving = Math.abs(garage.blinds - garage.target) > 0.01;
-  setPill('blindsState', blindsText(garage), moving ? 'y' : garage.blinds > 0.02 ? 'b' : '');
+  tile('blindsBtn', 'blindsState', garage.target > 0, blindsText(garage).toLowerCase());
 }

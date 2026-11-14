@@ -1,5 +1,6 @@
-// Toasts (SNS notifications + info messages), the security event log
-// (DynamoDB "SecurityEvents" table) and the data-path diagram flashes.
+// Toasts (SNS notifications + info messages), the "Recent events" list on the
+// dashboard (DynamoDB SecurityEvents / ComfortRequests, as plain sentences) and
+// the data-path diagram flashes.
 import { bus } from '../core/bus.js';
 import { fmtTime } from '../core/format.js';
 import { $ } from './dom.js';
@@ -22,18 +23,35 @@ function flashNode(id, alert) {
   setTimeout(() => n.classList.remove('flash', 'a'), 450);
 }
 
+/** A DynamoDB event as a sentence: [icon, text, isAlarm]. */
+function describeEvent(table, item) {
+  let detail = {};
+  try { detail = JSON.parse(item.detail); } catch { /* plain text */ }
+  if (table === 'ComfortRequests') {
+    const what = { TOO_HOT: 'Someone was too hot', TOO_COLD: 'Someone was too cold', MODE: 'Heating / cooling set by hand' }[item.type] || item.type;
+    return ['🗣', `${what} ${item.detail}`, false];
+  }
+  switch (item.type) {
+    case 'INTRUSION': return ['🚨', `Intrusion: ${item.detail}`, true];
+    case 'DOOR': return ['🚪', `Front door ${detail.door === 'open' ? 'opened' : 'closed'}`, false];
+    case 'WINDOW': return ['🪟', `Window ${detail.window === 'open' ? 'opened' : 'closed'}`, false];
+    case 'MODE': return ['🔒', detail.armed ? 'Alarm turned on' : 'Alarm turned off', false];
+    default: return ['•', `${item.type}: ${item.detail}`, false];
+  }
+}
+
 export function initNotifications() {
-  bus.on('sns', ({ subject, message, t }) => toast(`SNS: ${subject}`, `${message} · ${fmtTime(t)}`));
+  bus.on('sns', ({ subject, message, t }) => toast(subject, `${message} · ${fmtTime(t)}`));
   bus.on('toast', ({ title, sub, kind }) => toast(title, sub, kind));
 
   bus.on('dynamodb:put', ({ table, item }) => {
     const box = document.getElementById('secLog');     // event log: dashboard only
     if (!box || (table !== 'SecurityEvents' && table !== 'ComfortRequests')) return;
     if (box.dataset.empty !== 'no') { box.innerHTML = ''; box.dataset.empty = 'no'; }
+    const [icon, text, alarm] = describeEvent(table, item);
     const d = document.createElement('div');
-    d.textContent = `[${fmtTime(item.t)}] ${item.type}: ${item.detail}`;
-    if (item.type === 'INTRUSION') d.className = 'bad';
-    if (table === 'ComfortRequests') d.textContent = `[${fmtTime(item.t)}] COMFORT ${item.type}: ${item.detail}`;
+    d.textContent = `${fmtTime(item.t)}  ${icon} ${text}`;
+    if (alarm) d.className = 'bad';
     box.prepend(d);
     while (box.children.length > 60) box.lastChild.remove();
   });
@@ -46,6 +64,6 @@ export function initNotifications() {
 export function clearSecurityLog() {
   const box = document.getElementById('secLog');
   if (!box) return;
-  box.innerHTML = '<div>— no events —</div>';
+  box.innerHTML = '<div>— nothing yet —</div>';
   box.dataset.empty = 'yes';
 }

@@ -14,9 +14,6 @@ import { TOPICS } from './config.js';
 import { startRain } from './world/weather.js';
 import { setSoil } from './world/soil.js';
 import { setRemoteEnabled } from './net/hivemq.js';
-import {
-  residentInside, residentBusy, visitorBusy, sendResidentIn, sendResidentOut, sendVisitor,
-} from './world/people.js';
 
 const { securityNode, lightNode, gardenNode, garageNode, soilNode, curtainNode } = devices;
 
@@ -34,28 +31,11 @@ function setThermostatLimit(key, value) {
 /** The user's comfort request goes over MQTT like it would from the phone app. */
 const comfort = payload => publish(TOPICS.COMFORT, { ...payload, from: 'app' });
 
-/** Open the door for someone walking through, close it again unless the alarm is armed. */
-function passThroughDoor() {
-  if (state.security.door) return;
-  securityNode.setDoor(true);
-  if (!state.security.armed) setTimeout(() => securityNode.setDoor(false), 4500 / state.speed);
-}
-
 export const actions = {
   // ---- Group 1: security ----
   toggleArmed: () => securityNode.setArmed(!state.security.armed),
   toggleDoor: () => securityNode.setDoor(!state.security.door),
   toggleWindow: () => securityNode.setWindow(!state.security.window),
-  personEnter() {
-    if (residentInside() || residentBusy()) return;
-    passThroughDoor();
-    sendResidentIn();
-  },
-  personLeave() {
-    if (!residentInside() || residentBusy()) return;
-    passThroughDoor();
-    sendResidentOut();
-  },
 
   // ---- living-room light ----
   toggleLight: () => lightNode.setLight(!state.room.light),
@@ -113,7 +93,6 @@ export const actions = {
   setBlindsPosition: pct => garageNode.setBlinds(pct / 100),
   toggleAutoBlinds() { state.settings.autoBlinds = !state.settings.autoBlinds; changed(); },
   setBlindsAutoClose(s) { state.settings.blindsAutoCloseS = s; changed(); },
-  visitorArrives() { if (!visitorBusy()) sendVisitor(6); },
 
   // ---- real house on HiveMQ ----
   setRemote: (on, prefix) => setRemoteEnabled(on, prefix),

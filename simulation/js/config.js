@@ -6,7 +6,6 @@ export const SIM = {
   HISTORY_POINTS: 3000,      // rows kept per measure in Timestream (dashboard statistics)
   CHART_WINDOW_S: 180,       // time span shown by the Grafana-like charts
   GARDEN_SCHEDULE_S: 10,     // EventBridge rule for the garden Lambda ("every hour", scaled)
-  MOTION_REPUBLISH_S: 3,     // a PIR re-publishes motion at most every N s
   LDR_PERIOD_S: 5,           // LDR publishes at least every N s…
   LDR_CHANGE_PCT: 20,        // …and immediately when the level changes by more than this
   HVAC_OVERRIDE_S: 120,      // a "too hot" / "too cold" request overrides the thermostat this long

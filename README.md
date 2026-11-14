@@ -18,8 +18,10 @@ the **DHT11** over MQTT (`home/env/telemetry`): they show "no data yet" until a
 reading arrives (a real ESP32, or the 🐞 Debug panel's *Publish* form). The
 **garden soil is simulated**: it dries out, gets wet when watered or when it
 rains, and can be set by clicking the soil in 3D; the soil probe reports it
-over MQTT like any sensor. PIRs, door/window contacts and the LDR watch the 3D
-world and publish by themselves.
+over MQTT like any sensor. Door/window contacts and the LDR react to the 3D
+house by themselves. The **motion sensors (PIRs)** are real devices: motion
+comes only from their MQTT messages (`home/room/motion`, `home/garage/motion`,
+or the 🐞 Debug panel's samples).
 
 ## Features & controls
 
@@ -27,14 +29,15 @@ world and publish by themselves.
 |---|---|
 | **3D view** | Arrow keys / **WASD** glide the camera (Shift = faster) · drag to orbit · scroll to zoom · right-drag to pan · camera presets · Roof / Labels / Auto-rotate. Keys are ignored while typing and never scroll the page. |
 | **Click in 3D** | Ceiling lamp, front door, window, radiators, AC unit, garage blinds, solenoid valve, **garden soil** (opens the soil-moisture control). |
-| **Security (G1)** | Arm / disarm, door / window, resident in / out (PIR beside the front door), intrusion → SNS toast + DynamoDB event, flashing beacon. |
+| **Security (G1)** | Arm / disarm, door / window, motion sensors beside the front door and over the garage, intrusion → alert + event, flashing beacon. |
 | **Climate control** | Two **radiators** and a wall **AC unit**. The Thermostat Lambda switches them on the DHT11 temperature: radiators ON below *heat-on* and OFF at *heat-off*, AC ON above *AC-on* and OFF at *AC-off* (hysteresis in between). **🥵 Too hot** turns the AC on, **🥶 Too cold** the radiators; in Auto mode such a request lasts 2 min, then the thresholds take over again. Manual mode and a forced Off / Heat / Cool are on the dashboard. |
 | **Comfort alerts (G3)** | Too hot / too cold / too humid limits → SNS + `home/env/alert`. |
 | **Light** | Manual lamp; the **LDR on the ceiling** reports lux (daylight, night, rain, window, lamp). |
 | **Garden (G4)** | Simulated soil (evaporation, sprinkler, rain), probe every 3 s, Auto (Lambda) / Manual valve with open level and hysteresis. Click the soil bed in 3D: slider, *Dry out*, *Soak*. |
-| **Garage** | **Electric venetian blinds**: slats tilt, then the stack rises into the headrail. Raised by the garage PIR, lowered again after N s without motion; any position from the dashboard. |
+| **Garage** | **Electric venetian blinds**: slats tilt, then the stack rises into the headrail. Raised when the garage motion sensor reports motion, lowered again after N s without motion; any position from the dashboard. |
 | **CCTV** | ESP32-CAM on a pole in the front yard (simulated, `192.168.1.60`). On the dashboard: enter the camera's **IP address**, port and stream path, then **📹 Check camera**. The simulated IP shows the live 3D view from the camera; any other IP opens that real camera's MJPEG stream. |
-| **Dashboard** | KPI tiles; charts over 1 / 5 / 15 min or all (temperature with heating / cooling bands and thresholds, humidity, soil with valve bands, light); sensor statistics (last, min, avg, max, readings); radiator / AC / valve / blinds duty cycles, water estimate, motion events, intrusions, comfort requests; MQTT traffic per topic; MQTT + CloudWatch logs; event log; data path; all controls. |
+| **Dashboard** | Sections *Overview · Controls · Camera · Technical details*. Overview: live tiles, charts over 1 / 5 / 15 min or all (temperature with heating / cooling bands, humidity, soil with watering bands, light), sensor summary (now, lowest, average, highest), recent events in plain sentences. Controls: on/off switches, labelled sliders, thresholds tucked under *Adjust…*. Technical details (collapsed): MQTT and Lambda logs, MQTT traffic per topic, data path. |
+| **Simulator panel** | Tiles for alarm, front door, window, lamp, curtains and garage blinds (tap to switch), climate readings with *I'm too hot / too cold*, garden soil and rain. |
 | **TV** | The living-room TV shows a live mini dashboard (status pills, readings, sparklines). |
 | **Simulation** | Day / Night, speed 1× / 3× / 8×, pause, 🐞 Debug panel. The house keeps running while its tab is in the background. |
 
@@ -201,7 +204,7 @@ through MQTT messages and the event bus, never by calling each other's UI.
      actions.js ◄──────────────────────────── net/host.js ── BroadcastChannel ──► mirrors, charts, stats, CCTV
           │                                         ▲ snapshots, MQTT, logs, Timestream rows, CCTV frames
           ▼
-     devices/*  (ESP32 nodes)  ◄── world/* (people, rain, simulated soil)       DHT11 / 🐞 debug publish
+     devices/*  (ESP32 nodes)  ◄── world/* (rain, simulated soil)              DHT11 / 🐞 debug publish
           │  publish(topic, payload)                                                  │
           ▼                                                                           ▼
    cloud/iotCore.js  (AWS IoT Core = MQTT broker) ◄───────────────────────────────────┘
@@ -214,7 +217,7 @@ through MQTT messages and the event bus, never by calling each other's UI.
 ```
 
 Every simulated second (`simulation/js/main.js`):
-`tickPeople()` → `tickWeather()` → `tickSoil()` → `tickDevices()` (PIRs, contacts, LDR, soil probe publish) → `runSchedules()` (EventBridge Lambdas) → UI renders.
+`tickWeather()` → `tickSoil()` → `tickDevices()` (LDR, soil probe publish) → `runSchedules()` (EventBridge Lambdas) → UI renders.
 The clock beats from a Web Worker (`core/timers.js`) so a background tab is not slowed down.
 
 ## File structure
@@ -242,7 +245,6 @@ simulation/             the web app = the published site
       logger.js         namespaced console logging (?debug=…)
       format.js         small formatting helpers
     world/
-      people.js         resident & visitor positions/paths (read by the PIRs)
       weather.js        rain
       soil.js           simulated garden soil (evaporation, sprinkler, rain)
     devices/            one file per ESP32 node
@@ -275,7 +277,7 @@ simulation/             the web app = the published site
       setup.js          renderer, camera, controls, lights
       builders.js       mesh helpers + clickable registry
       layout.js         shared 3D positions (sensors, radiators, AC, CCTV…)
-      house.js garage.js garden.js people.js
+      house.js garage.js garden.js
       climate.js        radiators, AC unit, warm / cold air
       cctv.js           CCTV camera on its pole + frame capture
       curtains.js       window curtains (fabric panels on a rod)
@@ -299,7 +301,7 @@ simulation/             the web app = the published site
     dashboard/
       main.js           dashboard bootstrap
       link.js           connection to the simulator; local mirrors of shadow / Timestream / DynamoDB
-      stats.js          min / avg / max, duty cycles, counts over a time window
+      stats.js          last / min / avg / max over a time window
       view.js           KPI tiles, tables, control values
       controls.js       dashboard controls → simulator actions
       cctv.js           camera IP settings + "Check camera" viewer

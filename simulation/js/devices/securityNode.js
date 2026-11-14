@@ -1,19 +1,17 @@
 // ============================================================================
 // ESP32 node — Group 1 (Security & Surveillance)
-// Sensors: PIR in the living room, PIR in front of the garage,
-//          door and window opening contacts.
-// Publishes: motion, door/window state, alarm mode and {"intrusion": true}
-// when the system is armed and something is detected.
+// Door and window opening contacts and the alarm mode. Publishes door/window
+// state, alarm mode and {"intrusion": true} when the system is armed and a
+// contact opens. The PIR motion sensors (living room, garage) are real devices:
+// their home/+/motion messages reach the shadow through the ShadowMotion rule.
 // ============================================================================
 import { state, changed } from '../core/state.js';
 import { publish } from '../cloud/iotCore.js';
 import { createLogger } from '../core/logger.js';
-import { TOPICS, SIM } from '../config.js';
-import { residentInside, visitorNearGarage } from '../world/people.js';
+import { TOPICS } from '../config.js';
 
 const log = createLogger('device:security');
 const s = state.security;
-const lastPublished = { room: -999, garage: -999 };
 
 export const securityNode = {
   setArmed(armed) {
@@ -53,25 +51,7 @@ export const securityNode = {
     }
     changed();
   },
-
-  /** Sample the PIR sensors once per simulated second. */
-  tick(t) {
-    if (residentInside() && t % 2 === 0) pirDetected('room', t);
-    if (visitorNearGarage()) pirDetected('garage', t);
-  },
 };
-
-function pirDetected(zone, t) {
-  const topic = zone === 'room' ? TOPICS.ROOM_MOTION : TOPICS.GARAGE_MOTION;
-  if (zone === 'room') s.lastRoomMotion = t; else s.lastGarageMotion = t;
-
-  if (t - lastPublished[zone] >= SIM.MOTION_REPUBLISH_S) {
-    lastPublished[zone] = t;
-    log(`${zone} PIR → motion`);
-    publish(topic, { motion: true });
-  }
-  if (s.armed) raiseIntrusion(zone === 'room' ? 'motion in living room' : 'motion at garage');
-}
 
 /** Publish {"intrusion": true} once per source while the alarm is active. */
 function raiseIntrusion(source) {

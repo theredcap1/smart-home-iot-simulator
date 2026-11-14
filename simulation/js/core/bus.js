@@ -4,7 +4,7 @@
 //
 // Main events
 //   tick            (t)        one simulated second elapsed
-//   physics         (dt)       ~30 ms movement step (people, blinds motor)
+//   physics         (dt)       ~30 ms movement step (blinds, curtains)
 //   state:changed   ()         something in `state` changed, UI should refresh
 //   mqtt:message    ({t, dir, topic, payload})
 //   flow            ({nodes, alert, delay})    light up nodes of the data-path diagram
