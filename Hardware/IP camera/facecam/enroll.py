@@ -31,6 +31,25 @@ def _pairwise_similarities(embeddings: list[np.ndarray]) -> list[float]:
     return values
 
 
+# What to do for each sample, so the gallery covers the poses the garage camera will see.
+PROMPTS = [
+    "Look straight at the camera",
+    "Look straight, slight smile",
+    "Turn your head a little LEFT",
+    "Turn your head a little RIGHT",
+    "Tilt your chin slightly UP",
+    "Tilt your chin slightly DOWN",
+    "Step a bit CLOSER",
+    "Step a bit FARTHER back",
+    "Look straight again",
+    "Turn a little left, then right",
+    "Look straight at the camera",
+    "Look straight at the camera",
+]
+MIN_GOOD_SAMPLES = 8
+NEAR_DUPLICATE = 0.92   # a sample this similar to the previous one adds nothing: ask for a different pose
+
+
 def _quality_report(embeddings: list[np.ndarray]) -> None:
     similarities = _pairwise_similarities(embeddings)
     if not similarities:
@@ -44,6 +63,10 @@ def _quality_report(embeddings: list[np.ndarray]) -> None:
     )
     if mean < 0.40:
         print("quality: WARNING - samples differ a lot. Re-enroll in even lighting, facing the camera.")
+    elif mean > 0.90:
+        print("quality: WARNING - samples are almost identical. Vary the pose a little (see the prompts) for a sturdier match.")
+    if len(embeddings) < MIN_GOOD_SAMPLES:
+        print(f"quality: only {len(embeddings)} samples (< {MIN_GOOD_SAMPLES}). Run again with --append to add more.")
 
 
 def _from_images(recognizer: FaceRecognizer, paths: list[Path]) -> list[np.ndarray]:
@@ -81,8 +104,12 @@ def _from_camera(
     last_detect = 0.0
     last_capture = 0.0
     found: list[tuple[object, np.ndarray]] = []
+    usable = False
+    reason = ""
     started = time.time()
     window_ok = show_window
+    announced = -1
+    skipped_duplicate = 0
 
     try:
         while len(embeddings) < samples and time.time() - started < timeout_s:
@@ -99,6 +126,21 @@ def _from_camera(
                 except Exception as exc:
                     print(f"camera: detection error: {exc}")
                     found = []
+                usable, reason = False, "no face"
+                if len(found) == 1:
+                    quality = recognizer.assess(found[0][0], frame.image)
+                    usable, reason = quality.usable, quality.reason
+
+            prompt = PROMPTS[min(len(embeddings), len(PROMPTS) - 1)]
+            if announced != len(embeddings):
+                announced = len(embeddings)
+                print(f"  -> {prompt}")
+            hint = prompt if usable else {
+                "turned": "Face the camera more",
+                "blurry": "Hold still (blurry)",
+                "small": "Come closer",
+                "low quality": "Face the camera, better light",
+            }.get(reason, prompt)
 
             annotated = draw_enroll_overlay(
                 frame.image,
@@ -106,6 +148,8 @@ def _from_camera(
                 collected=len(embeddings),
                 wanted=samples,
                 name=name,
+                hint=hint,
+                usable=usable,
             )
             if window_ok:
                 try:
@@ -117,10 +161,17 @@ def _from_camera(
                     window_ok = False
                     print(f"window: disabled ({exc})")
 
-            if len(found) == 1 and now - last_capture >= 0.7:
-                embeddings.append(found[0][1])
-                last_capture = now
-                print(f"sample: {len(embeddings)}/{samples}")
+            if len(found) == 1 and usable and now - last_capture >= 1.2:
+                candidate = found[0][1]
+                if embeddings and float(np.dot(candidate, embeddings[-1])) > NEAR_DUPLICATE:
+                    skipped_duplicate += 1
+                    if skipped_duplicate % 15 == 1:
+                        print("     (too similar to the last sample: change your pose a little)")
+                else:
+                    embeddings.append(candidate)
+                    last_capture = now
+                    skipped_duplicate = 0
+                    print(f"sample: {len(embeddings)}/{samples}")
 
             time.sleep(0.01)
     finally:
@@ -139,8 +190,8 @@ def main() -> int:
     parser.add_argument("--config", help="Path to config.json")
     parser.add_argument("--url", help="Override camera.url")
     parser.add_argument("--images", nargs="+", type=Path, help="Enroll from photos instead of the camera")
-    parser.add_argument("--samples", type=int, default=5, help="Live samples to capture (default 5)")
-    parser.add_argument("--timeout", type=float, default=60.0, help="Live capture timeout in seconds")
+    parser.add_argument("--samples", type=int, default=10, help="Live samples to capture (default 10; follow the on-screen prompts)")
+    parser.add_argument("--timeout", type=float, default=120.0, help="Live capture timeout in seconds")
     parser.add_argument("--allow", dest="allow", action="store_true", default=True, help="May open the garage (default)")
     parser.add_argument("--deny", dest="allow", action="store_false", help="Recognized but never opens the garage")
     parser.add_argument("--append", action="store_true", help="Add samples instead of replacing the person")

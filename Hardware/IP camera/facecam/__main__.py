@@ -37,7 +37,18 @@ def main() -> int:
         dest="auto_close",
         action="store_true",
         default=None,
-        help="Close the garage once the allowed person has left the frame (garage.close_after_s)",
+        help="Close the garage once the allowed person has left the frame (default: on, see garage.auto_close)",
+    )
+    parser.add_argument(
+        "--no-auto-close",
+        dest="auto_close",
+        action="store_false",
+        help="Never close the garage automatically",
+    )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Also print every recognised face (default: only who is present, and changes)",
     )
     parser.add_argument(
         "--window",
@@ -62,7 +73,7 @@ def main() -> int:
     if args.auto_close is not None:
         cfg.garage.auto_close = args.auto_close
 
-    return run(cfg, window=args.window)
+    return run(cfg, window=args.window, verbose=args.verbose)
 
 
 if __name__ == "__main__":

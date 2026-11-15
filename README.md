@@ -97,7 +97,9 @@ started **locally** (`start.bat`), not from the Firebase site.
 2. Double-click **`Hardware/IP camera/setup.bat`**: it creates FaceCam's own
    Python environment; the face model (~125 MB) downloads on the first start.
 3. Teach it who you are: **`Hardware/IP camera/enroll.bat --name YourName --allow`**
-   while looking at the camera (5 samples). `faces.bat` lists / removes people.
+   and follow the prompts (10 samples: straight, a little left / right / up / down, closer,
+   farther), at the place and in the light where the camera sits. `faces.bat` lists / removes
+   people; `calibrate.bat` measures how well it recognises you.
 
 **Every time**
 1. On the phone: start the **IP camera** app (or any app / ESP32-CAM that serves
@@ -113,9 +115,13 @@ the next `start.bat` reconnects it by itself. If your app uses an unusual addres
 put the exact URL under *Advanced: exact stream URL*. **Use the simulated camera**
 disconnects it.
 
-**Garage access by face (automatic).** While the camera is connected, the
-simulator reads FaceCam's recognition **every 5 seconds** and publishes the face
-it sees on `home/garage/face`. The **FaceAccess** Lambda then decides:
+**Garage access by face (automatic).** While FaceCam is running, the simulator reads
+who is in front of the camera **every 2 seconds** and publishes it on `home/garage/face`.
+It reads FaceCam's *presence* (smoothed over ~2.5 s, faces that are turned away or blurred
+are ignored), not a single noisy frame. It finds FaceCam through the `start.bat` bridge or
+directly on this computer (`http://127.0.0.1:8090`, also from the hosted site: run
+`Hardware/IP camera/run.bat`, keep the 3D simulator open in a tab, and allow the browser's
+local-network prompt). The **FaceAccess** Lambda then decides:
 
 | Who is in front of the camera | What happens |
 |---|---|
@@ -217,7 +223,7 @@ All payloads are JSON.
 | `home/garden/valve/cmd` | ↓ | `{"valve": "open" \| "close"}` | Lambda **GardenIrrigation** (scheduled every 10 s ≈ 1 h, or on soil message) | Garden node, valve relay |
 | `home/garden/valve/state` | ↑ | `{"valve": "open" \| "closed", "source": "boot" \| "manual" \| "cmd"}` | Garden node | `StoreValve` → Timestream `valve` |
 | `home/garage/blinds/cmd` | ↓ | `{"blinds": "open" \| "close", "source"?: "face"}` or `{"position": 0–100}` | Lambda **GarageBlinds** (motion / auto-close), Lambda **FaceAccess**, dashboard, debug console | Garage node, blinds motor |
-| `home/garage/face` | ↑ | `{"name", "known": bool, "allowed": bool, "similarity": 0–1}` | Garage camera (FaceCam recognition, read every 5 s) | `FaceAccess` → Lambda **FaceAccess** (open + light, or deny; DynamoDB AccessEvents) |
+| `home/garage/face` | ↑ | `{"name", "known": bool, "allowed": bool, "similarity": 0–1}` | Garage camera (FaceCam presence, read every 2 s) | `FaceAccess` → Lambda **FaceAccess** (open + light, or deny; DynamoDB AccessEvents) |
 | `home/room/light/cmd` | ↓ | `{"light": "on" \| "off", "source"?}` | Lambda **FaceAccess** | Light node |
 | `home/garage/blinds/state` | ↑ | start: `{"blinds": "opening" \| "closing", "position", "target", "source"}` · stop: `{"blinds": "open" \| "closed" \| "partial", "position", "source"}` | Garage node | `BlindsState` → Lambda **GarageBlinds**.onBlindsState; `StoreBlinds` → Timestream `blinds` (final position) |
 | `$aws/things/esp32-home/shadow/update` | ↑ | `{"state": {"reported": {"online": true}}}` | ESP32 at boot | — |
@@ -380,7 +386,8 @@ simulation/             the web app = the published site
 - Radiators / AC do not switch → CloudWatch `Thermostat`: no DHT11 reading yet, Manual mode, or a too hot / too cold request still active.
 - Panel shows "—" / chart says "No data yet" → no telemetry received on that topic yet; publish one from the debug panel.
 - Camera says "No camera stream found" → phone app not started, phone on another Wi-Fi, wrong IP, or an unusual address (use *Advanced: exact stream URL*).
-- Camera says "needs start.bat" → you are on the hosted site; face recognition only runs when the app is started on your computer.
+- Camera says "needs start.bat" → the hosted site cannot start FaceCam; run `Hardware/IP camera/run.bat` yourself and use *Advanced: exact stream URL* `http://127.0.0.1:8090/stream.mjpg`.
+- Dashboard says "FaceCam not reachable" → `run.bat` is not running, the 3D simulator tab is closed, or the browser blocked local-network access.
 - Camera says "setup needed" → run `Hardware/IP camera/setup.bat` once.
 - Something looks wrong in 3D but the panels are right → `scene/<part>.js` `update()`.
 - Tuning (thresholds, periods, soil model, LDR model, pins) → `config.js`.
