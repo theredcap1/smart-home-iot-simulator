@@ -121,7 +121,7 @@ it sees on `home/garage/face`. The **FaceAccess** Lambda then decides:
 |---|---|
 | A known person marked *allowed* (`enroll.bat --allow`) | Garage blinds **open** and the **LED lamp turns on**; "🙂 Name — welcome" in 3D, a toast and the dashboard; event *granted* |
 | A known person marked *deny*, or an unknown face | Garage **stays closed**; "⛔ Name — access denied" in 3D, a toast and the dashboard; event *denied* |
-| Nobody (for 20 s after an allowed person) | The blinds the face opened close again |
+| Nobody (for 10 s after an allowed person) | The blinds the face opened close again |
 
 The same decision for the same person is not repeated for 30 s. Turn it off
 with the **Face access** tile on the dashboard. When the *Real house* link is

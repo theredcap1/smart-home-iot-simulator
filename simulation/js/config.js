@@ -13,7 +13,7 @@ export const SIM = {
   SOIL_CHANGE_PTS: 2,        // …and immediately when moisture moved by this many points
   FACE_POLL_S: 5,            // garage camera: read FaceCam's recognition every N s (real seconds)
   FACE_REPEAT_S: 30,         // same person, same decision: not repeated within N s
-  FACE_CLOSE_S: 20,          // blinds opened by a face close N s after that person was last seen
+  FACE_CLOSE_S: 10,          // blinds opened by a face close N s after that person was last seen (simulated s)
 };
 
 // Simulated garden soil (world/soil.js), in moisture points per simulated second
