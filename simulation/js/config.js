@@ -11,9 +11,8 @@ export const SIM = {
   HVAC_OVERRIDE_S: 120,      // a "too hot" / "too cold" request overrides the thermostat this long
   SOIL_PERIOD_S: 3,          // soil probe publishes at least every N s…
   SOIL_CHANGE_PTS: 2,        // …and immediately when moisture moved by this many points
-  FACE_POLL_S: 5,            // garage camera: read FaceCam's recognition every N s (real seconds)
-  FACE_REPEAT_S: 30,         // same person, same decision: not repeated within N s
-  FACE_CLOSE_S: 20,          // blinds opened by a face close N s after that person was last seen
+  FACE_POLL_S: 1,            // garage camera: read FaceCam's recognition every N s (real seconds)
+  FACE_FRESH_S: 5,           // a face counts as "in front of the camera" N real s after it was last reported
 };
 
 // Simulated garden soil (world/soil.js), in moisture points per simulated second

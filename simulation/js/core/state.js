@@ -10,7 +10,7 @@
 // simulated (garden.actual, world/soil.js) and read by the soil probe, which
 // reports it over MQTT like any sensor (garden.moisture = last report).
 // ============================================================================
-import { DEFAULTS, SOIL_MODEL } from '../config.js';
+import { DEFAULTS, SOIL_MODEL, SIM } from '../config.js';
 import { bus } from './bus.js';
 
 export const state = {
@@ -67,7 +67,8 @@ export const state = {
 
   access: {           // garage access by face (net/faceWatch.js + cloud/lambdas/accessLambda.js)
     watching: 'off',  // off | starting | watching | unavailable (no camera bridge here)
-    last: null,       // { name, allowed, similarity, at, action } — last decision
+    seen: null,       // { name, known, allowed, similarity, seenAt } — last face reported by the camera
+    last: null,       // { name, allowed, similarity, at, action } — last open-request decision
   },
 
   remote: {           // link to the real house on HiveMQ (net/hivemq.js)
@@ -86,7 +87,7 @@ export const state = {
     thermostatAuto: true,   // false = radiators / AC only change on user request
     gardenAuto: true,
     autoBlinds: true,       // garage PIR opens the blinds
-    faceAccess: true,       // an allowed face opens the garage and turns the light on
+    faceAccess: true,       // opening the garage blinds needs an allowed face at the camera
   },
 };
 
@@ -100,3 +101,9 @@ export const lampLevel = s => (!s.room.light ? 0
 
 /** True when a value has been received at least once. */
 export const hasValue = v => typeof v === 'number' && Number.isFinite(v);
+
+/** The face the garage camera sees right now, or null (nobody reported for SIM.FACE_FRESH_S real seconds). */
+export function currentFace() {
+  const s = state.access.seen;
+  return s && Date.now() - s.seenAt < SIM.FACE_FRESH_S * 1000 ? s : null;
+}
