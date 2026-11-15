@@ -77,7 +77,7 @@ class GarageConfig:
     # Opt-in: close the garage (publish close_payload) once the allowed person has
     # been out of the frame for close_after_s. Only closes what FaceCam opened.
     auto_close: bool = False
-    close_after_s: float = 20.0
+    close_after_s: float = 10.0
     close_payload: str = "OFF"
     # The ESP32 publishes its real state (ON/OFF, retained) on <prefix>/<state_topic>.
     state_topic: str = "garage"

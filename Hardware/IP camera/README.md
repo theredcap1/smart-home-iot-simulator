@@ -252,7 +252,7 @@ the button; other websites are refused with 403.
 
 Off by default. With `garage.auto_close: true` (or `run.bat --auto-close`)
 FaceCam publishes `OFF` once the allowed person has been out of the picture for
-`garage.close_after_s` (20 s). It only closes a door **it** opened, also when the
+`garage.close_after_s` (10 s). It only closes a door **it** opened, also when the
 camera drops, and also if you disarmed in the meantime. If the ESP32 already
 reports the door closed, nothing is sent.
 
@@ -298,7 +298,7 @@ All in `config.json`:
 | `garage.confirm_frames` | `3` | Consecutive agreeing frames before opening. |
 | `garage.cooldown_s` | `30` | Minimum time between garage commands. |
 | `garage.auto_close` | `false` | Publish `OFF` after the allowed person has left the picture. |
-| `garage.close_after_s` | `20` | Seconds without an allowed face before closing. |
+| `garage.close_after_s` | `10` | Seconds without an allowed face before closing. |
 | `web.allowed_origins` | web.app + localhost:8080 | Pages allowed to arm/disarm and read `/status.json` from a browser. |
 | `web.port` | `8090` | Live page port. |
 | `web.host` | `0.0.0.0` | `0.0.0.0` lets other devices on the LAN open the page. |
