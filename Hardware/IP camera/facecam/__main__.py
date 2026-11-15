@@ -31,25 +31,6 @@ def main() -> int:
         help="Force recognition-only mode",
     )
     parser.set_defaults(garage=None)
-    parser.add_argument("--prefix", help="Override garage.prefix (use a private topic when testing)")
-    parser.add_argument(
-        "--auto-close",
-        dest="auto_close",
-        action="store_true",
-        default=None,
-        help="Close the garage once the allowed person has left the frame (default: on, see garage.auto_close)",
-    )
-    parser.add_argument(
-        "--no-auto-close",
-        dest="auto_close",
-        action="store_false",
-        help="Never close the garage automatically",
-    )
-    parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="Also print every recognised face (default: only who is present, and changes)",
-    )
     parser.add_argument(
         "--window",
         action="store_true",
@@ -68,12 +49,8 @@ def main() -> int:
         cfg.recognition.threshold = args.threshold
     if args.garage is not None:
         cfg.garage.enabled = args.garage
-    if args.prefix:
-        cfg.garage.prefix = args.prefix.strip().strip("/")
-    if args.auto_close is not None:
-        cfg.garage.auto_close = args.auto_close
 
-    return run(cfg, window=args.window, verbose=args.verbose)
+    return run(cfg, window=args.window)
 
 
 if __name__ == "__main__":

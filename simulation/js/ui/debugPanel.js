@@ -28,7 +28,7 @@ const PRESETS = [
   { name: '🌡 Chilly room (16 °C) → radiators', topic: TOPICS.ENV, payload: { temperature: 16, humidity: 45 }, from: 'device' },
   { name: '🌡 Warm room (29 °C) → AC', topic: TOPICS.ENV, payload: { temperature: 29, humidity: 60 }, from: 'device' },
   { name: '👁 Motion in the living room', topic: TOPICS.ROOM_MOTION, payload: { motion: true }, from: 'device' },
-  { name: '👁 Motion at the garage (raises the blinds only if Face access is off)', topic: TOPICS.GARAGE_MOTION, payload: { motion: true }, from: 'device' },
+  { name: '👁 Motion at the garage (raises the blinds)', topic: TOPICS.GARAGE_MOTION, payload: { motion: true }, from: 'device' },
   { name: '🙂 Allowed face at the garage (opens it)', topic: TOPICS.FACE, payload: { name: 'Redouane', known: true, allowed: true, similarity: 0.72 }, from: 'device' },
   { name: '⛔ Unknown face at the garage (denied)', topic: TOPICS.FACE, payload: { name: 'Unknown', known: false, allowed: false, similarity: 0.12 }, from: 'device' },
   { name: '☀ LDR reading (500 lx)', topic: TOPICS.LUX, payload: { lux: 500, raw: 3150 }, from: 'device' },

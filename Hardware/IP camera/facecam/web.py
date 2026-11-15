@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ipaddress
 import json
 import mimetypes
 import threading
@@ -51,11 +50,8 @@ def _make_handler(
     status_provider: Callable[[], dict],
     web_dir: Path,
     logger: Callable[[str], None],
-    set_armed: Callable[[bool], dict] | None = None,
-    allowed_origins: tuple[str, ...] = (),
 ):
     root = web_dir.resolve()
-    allowed = {origin.rstrip("/") for origin in allowed_origins}
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "FaceCam/0.1"
@@ -64,38 +60,11 @@ def _make_handler(
             # Keep the terminal clean; real errors are logged by the caller.
             return
 
-        def _origin_ok(self) -> bool:
-            """No Origin (curl, same-origin GET) or an exact allowed/own origin."""
-
-            origin = (self.headers.get("Origin") or "").rstrip("/")
-            if not origin:
-                return True
-            if origin in allowed:
-                return True
-            # Own page (http://localhost:8090, http://192.168.x.x:8090). A hostname
-            # other than localhost is refused so DNS rebinding cannot pass as "own".
-            host = self.headers.get("Host") or ""
-            name = host.rsplit(":", 1)[0].strip("[]") if ":" in host else host
-            try:
-                ipaddress.ip_address(name)
-                literal = True
-            except ValueError:
-                literal = name.lower() == "localhost"
-            return literal and origin == f"http://{host}"
-
-        def _cors_headers(self) -> None:
-            origin = (self.headers.get("Origin") or "").rstrip("/")
-            if origin and origin in allowed:
-                self.send_header("Access-Control-Allow-Origin", origin)
-                self.send_header("Vary", "Origin")
-                self.send_header("Access-Control-Allow-Private-Network", "true")
-
         def _send_bytes(self, body: bytes, content_type: str, status: int = 200) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store, max-age=0")
-            self._cors_headers()
             self.end_headers()
             try:
                 self.wfile.write(body)
@@ -121,32 +90,6 @@ def _make_handler(
                 return False
             self._send_bytes(body, content_type)
             return True
-
-        def do_OPTIONS(self) -> None:  # noqa: N802
-            # CORS / Private Network Access preflight from the dashboard page.
-            self.send_response(204 if self._origin_ok() and self.headers.get("Origin") else 403)
-            self._cors_headers()
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
-            self.send_header("Access-Control-Max-Age", "600")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-
-        def do_POST(self) -> None:  # noqa: N802
-            path = urlsplit(self.path).path
-            if path not in {"/garage/arm", "/garage/disarm"} or set_armed is None:
-                self._send_json({"ok": False, "error": "not found"}, 404)
-                return
-            # Browsers always send Origin on cross-site POSTs: refuse unknown pages
-            # so a random website cannot arm the garage through your browser.
-            if not self._origin_ok():
-                self._send_json({"ok": False, "error": "origin not allowed"}, 403)
-                return
-            try:
-                garage = set_armed(path == "/garage/arm")
-                self._send_json({"ok": True, "garage": garage})
-            except Exception as exc:
-                self._send_json({"ok": False, "error": str(exc)}, 500)
 
         def do_GET(self) -> None:  # noqa: N802
             path = urlsplit(self.path).path
@@ -229,20 +172,12 @@ class WebServer:
         status_provider: Callable[[], dict],
         web_dir: Path,
         logger: Callable[[str], None] = print,
-        set_armed: Callable[[bool], dict] | None = None,
     ):
         self.cfg = cfg
         self.logger = logger
         self.httpd = ThreadingHTTPServer(
             (cfg.host, cfg.port),
-            _make_handler(
-                hub,
-                status_provider,
-                web_dir,
-                logger,
-                set_armed=set_armed,
-                allowed_origins=tuple(cfg.allowed_origins),
-            ),
+            _make_handler(hub, status_provider, web_dir, logger),
         )
         self.httpd.daemon_threads = True
         self.port = int(self.httpd.server_address[1])

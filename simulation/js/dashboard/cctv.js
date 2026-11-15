@@ -51,82 +51,6 @@ async function poll() {
   render();
 }
 
-// ---------------- real garage (FaceCam on this computer → MQTT → ESP32) ----------------
-// FaceCam decides and publishes; this row only arms/disarms it and shows the door state it reports.
-// Works from the hosted site too: FaceCam allows this page's origin (web.allowed_origins).
-let fcGarage = null;         // last garage status from FaceCam's /status.json, null = no FaceCam here
-let fcPresence = null;       // who is in front of the camera (FaceCam's smoothed answer)
-
-function faceCamBase() {
-  if (bridge?.running && bridge.facecamPort) return `${location.protocol}//${location.hostname}:${bridge.facecamPort}`;
-  // FaceCam started by hand (run.bat), also when the page is served by start.bat without it running there
-  if (isLoopbackUrl(cfg.url)) { try { return new URL(cfg.url).origin; } catch { /* bad url */ } }
-  return null;
-}
-
-function renderGarage() {
-  const box = $('realGarage');
-  const g = fcGarage;
-  box.hidden = !g;
-  if (!g) return;
-  let text, kind = '';
-  if (!g.armed) text = 'Disarmed';
-  else if (!g.connected) { text = 'Armed · connecting…'; kind = 'y'; }
-  else if (g.esp32 === 'offline') { text = 'Armed · ESP32 offline'; kind = 'r'; }
-  else if (g.esp32 === 'checking') { text = 'Armed · checking ESP32…'; kind = 'y'; }
-  else if (g.door_state === 'open') { text = 'Armed · door OPEN'; kind = 'g'; }
-  else if (g.door_state === 'closed') { text = 'Armed · door closed'; kind = 'g'; }
-  else { text = 'Armed · ESP32 online'; kind = 'g'; }
-  setPill('realGarageState', text, kind);
-  const p = fcPresence;
-  const who = p?.state === 'allowed' ? `${p.name} is in front of the camera (${Math.round(p.similarity * 100)} %). `
-    : p?.state === 'looking' ? 'A face is in view but not usable: face the camera. '
-    : p?.state === 'denied' ? `${p.name} is in front (not allowed). `
-    : p?.state === 'unknown' ? 'An unknown person is in front. ' : '';
-  let how = !g.armed
-    ? 'Faces are recognised, but the garage will not open.'
-    : g.auto_close ? `Opens for an allowed face, closes ${g.close_after_s} s after they leave the picture.`
-      : 'Opens for an allowed face. Closing is manual.';
-  if (g.armed && g.esp32 === 'offline') how = 'The ESP32 has not been heard from: commands are sent but nothing will move.';
-  else if (g.armed && g.last_ack === 'none') how = 'The last command was sent, but the ESP32 did not confirm it.';
-  $('realGarageSub').textContent = who + how;
-  const btn = $('realGarageBtn');
-  btn.textContent = g.armed ? 'Disarm' : 'Arm';
-  btn.dataset.armed = String(!!g.armed);
-}
-
-async function pollGarage() {
-  const base = faceCamBase();
-  if (!base) { fcGarage = null; renderGarage(); return; }
-  try {
-    const res = await fetch(`${base}/status.json`, { cache: 'no-store' });
-    const st = await res.json();
-    fcGarage = st.garage || null;
-    fcPresence = st.presence || null;
-  } catch { fcGarage = null; fcPresence = null; }
-  renderGarage();
-}
-
-async function toggleGarage() {
-  const base = faceCamBase();
-  if (!base || !fcGarage) return;
-  const arming = !fcGarage.armed;
-  if (arming && !confirm('Arm the real garage?\n\nAn allowed face in front of the camera will open it (the ESP32 gate LED turns on).')) return;
-  const btn = $('realGarageBtn');
-  btn.disabled = true;
-  $('camErr').textContent = '';
-  try {
-    const res = await fetch(`${base}/garage/${arming ? 'arm' : 'disarm'}`, { method: 'POST' });
-    const out = await res.json();
-    if (out.ok) fcGarage = out.garage; else $('camErr').textContent = `Could not ${arming ? 'arm' : 'disarm'}: ${out.error || res.status}`;
-  } catch (err) {
-    $('camErr').textContent = `FaceCam did not answer (${err.message}). Is run.bat running?`;
-  } finally {
-    btn.disabled = false;
-    renderGarage();
-  }
-}
-
 // ---------------- simulated camera frames ----------------
 function startSim() {
   if (simTimer) return;
@@ -251,7 +175,6 @@ async function connect(e) {
   } finally {
     $('camConnect').disabled = false;
     poll();
-    pollGarage();
   }
 }
 
@@ -270,8 +193,6 @@ export function initCctv() {
   $('camForm').addEventListener('submit', connect);
   $('camUseSim').addEventListener('click', useSimulated);
   $('camStop').addEventListener('click', useSimulated);
-  $('realGarageBtn').addEventListener('click', toggleGarage);
-  setInterval(pollGarage, POLL_MS);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; render(); }).observe($('camera'));
   setInterval(poll, POLL_MS);
   poll().then(() => {

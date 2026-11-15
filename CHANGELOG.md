@@ -46,21 +46,6 @@ so `git checkout v0.2.0` brings back any earlier version.
 - `tools/serve.py`: local server with a larger backlog and no caching (used by start.bat / start.sh).
 - README **Hardware & MQTT reference** (ESP32 pin map, every topic) and `PINS` in config.
 
-### Fixed / Changed (face recognition, FaceCam)
-- **The simulated garage opens from FaceCam on the hosted site too**: the simulator reads FaceCam
-  directly on `127.0.0.1:8090` (no `start.bat` bridge needed) and shows "FaceCam not reachable"
-  when it is not running. It publishes FaceCam's smoothed `presence`, polled every 2 s.
-- **Stable recognition**: faces turned away, blurred or too small are "unusable" (neither a match
-  nor a mismatch); a presence tracker (2.5 s window, 3 hits, half the usable frames, mean
-  similarity 0.50, 2 s grace) replaces the "3 consecutive frames" rule. The terminal prints
-  presence changes, not every frame (`--verbose` for the old output).
-- **Guided enrollment** (10 varied, sharp samples), `faces.bat` shows self-similarity,
-  `calibrate.bat` suggests thresholds; defaults `det_thresh` 0.6, `min_face_px` 80.
-- **ESP32 truth**: FaceCam tells a live board from a stale retained state (telemetry), checks that
-  each command is echoed, and the dashboard shows "ESP32 offline" / "no answer".
-- Auto-close is on by default (10 s); manual clicks and PIR motion no longer open the blinds
-  while Face access is on.
-
 ### Added (garage access by face)
 - Every 5 s the simulator reads FaceCam's recognition (camera bridge) and publishes the face on
   `home/garage/face`. The **FaceAccess** Lambda opens the garage and turns the LED lamp on for an

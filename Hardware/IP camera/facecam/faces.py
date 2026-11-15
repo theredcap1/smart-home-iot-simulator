@@ -4,26 +4,8 @@ from __future__ import annotations
 
 import argparse
 
-import numpy as np
-
 from .config import load_config
 from .gallery import Gallery
-
-
-def _consistency(entry) -> str:
-    """Mean similarity between a person's own samples (higher = a tighter, more reliable set)."""
-
-    vectors = entry.embeddings
-    if len(vectors) < 2:
-        return "-"
-    values = [float(np.dot(vectors[i], vectors[j])) for i in range(len(vectors)) for j in range(i + 1, len(vectors))]
-    return f"{sum(values) / len(values):.2f}"
-
-
-def _advice(entry) -> str:
-    if entry.samples < 8:
-        return "few samples: re-enroll with 10"
-    return ""
 
 
 def _print_table(gallery: Gallery) -> None:
@@ -32,12 +14,12 @@ def _print_table(gallery: Gallery) -> None:
         print("No faces enrolled. Use: python -m facecam.enroll --name <name> --allow")
         return
     width = max(len(entry.name) for entry in entries)
-    print(f"{'NAME':<{width}}  {'GARAGE':<6}  SAMPLES  SELF-SIM  UPDATED")
+    print(f"{'NAME':<{width}}  {'GARAGE':<6}  SAMPLES  UPDATED")
     for entry in entries:
         print(
             f"{entry.name:<{width}}  "
             f"{'allow' if entry.allow else 'deny':<6}  "
-            f"{entry.samples:>7}  {_consistency(entry):>8}  {entry.updated}  {_advice(entry)}"
+            f"{entry.samples:>7}  {entry.updated}"
         )
 
 
