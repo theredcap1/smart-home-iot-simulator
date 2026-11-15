@@ -43,8 +43,14 @@ COMMON_PATHS = [
     (4747, '/video'), (4747, '/mjpegfeed'), (8000, '/video'), (8000, '/stream'), (5000, '/video'),
     (8081, '/video'), (81, '/stream'), (81, '/'), (80, '/stream'), (80, '/'),
 ]
-# Pages allowed to read the camera state: this computer and the GitHub Pages site
-ORIGIN_RE = re.compile(r'^(http://(localhost|127\.\d+\.\d+\.\d+)(:\d+)?|https://[A-Za-z0-9-]+\.github\.io)$')
+# Pages allowed to read the camera state: this computer, the Firebase Hosting site of THIS project
+# (live + preview channels "smart-home-iot-simulator--<channel>.web.app") and the GitHub Pages site.
+# Pinned to the project so another *.web.app site cannot read who is in front of your camera.
+ORIGIN_RE = re.compile(
+    r'^(http://(localhost|127\.\d+\.\d+\.\d+)(:\d+)?'
+    r'|https://smart-home-iot-simulator(--[A-Za-z0-9-]+)?\.web\.app'
+    r'|https://smart-home-iot-simulator\.firebaseapp\.com'
+    r'|https://[A-Za-z0-9-]+\.github\.io)$')
 HOST_RE = re.compile(r'^[A-Za-z0-9.-]{1,253}(:\d{1,5})?$')
 
 

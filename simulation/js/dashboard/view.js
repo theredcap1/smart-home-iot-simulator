@@ -121,11 +121,13 @@ function renderAccess() {
     const f = currentFace();
     ic = f.allowed ? '🙂' : '👤';
     title = `Sees ${f.name}`;
-    sub = f.allowed ? 'Allowed: the garage blinds open when you ask.' : `${f.known ? 'Not allowed' : 'Unknown'}: the garage blinds stay closed.`;
+    sub = f.allowed ? 'Allowed: the garage blinds open for you.' : `${f.known ? 'Not allowed' : 'Unknown'}: the garage blinds stay closed.`;
   } else {
-    sub = { watching: 'Watching: the garage blinds open only for an allowed face.',
+    sub = { watching: 'Watching: the garage blinds open by themselves for an allowed face.',
       starting: 'FaceCam is running but its camera is not connected yet…',
-      unavailable: 'Camera bridge not reachable: start start.bat on this computer.',
+      unavailable: location.protocol === 'https:'
+        ? 'Camera bridge not reachable: run start.bat on this computer and allow "local network access" in Chrome/Edge (Safari is not supported).'
+        : 'Camera bridge not reachable: start start.bat on this computer.',
       off: 'FaceCam is not running: start it (run.bat) so faces can open the blinds.' }[a.watching] || '';
   }
   if (el.dataset.kind !== kind) el.dataset.kind = kind;
