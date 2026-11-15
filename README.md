@@ -140,6 +140,8 @@ from this computer. It runs `Hardware/IP camera/.venv` → `python -m facecam --
 without modifying anything in `Hardware/`; FaceCam serves the annotated stream on
 `http://localhost:8090/stream.mjpg` and its live state on `/status.json`.
 
+Face control of the garage blinds works from the hosted site too: keep `start.bat` running on the same PC. The simulator polls `GET /api/camera/face` once a second (the bridge also finds a FaceCam you started by hand with `run.bat`, and allows reads from localhost and `*.github.io`); the blinds open only when that face is allowed.
+
 ## Deploy on Firebase Hosting
 
 The app is a static site (HTML + CSS + ES modules, no build step) deployed on

@@ -31,6 +31,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not handle_camera(self, BRIDGE):
             super().do_GET()
 
+    def do_OPTIONS(self):
+        if not handle_camera(self, BRIDGE):
+            self.send_error(404)
+
     def do_POST(self):
         if not handle_camera(self, BRIDGE):
             self.send_error(404)

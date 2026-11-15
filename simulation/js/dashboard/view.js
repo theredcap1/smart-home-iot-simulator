@@ -124,9 +124,9 @@ function renderAccess() {
     sub = f.allowed ? 'Allowed: the garage blinds open when you ask.' : `${f.known ? 'Not allowed' : 'Unknown'}: the garage blinds stay closed.`;
   } else {
     sub = { watching: 'Watching: the garage blinds open only for an allowed face.',
-      starting: 'Camera starting…',
-      unavailable: 'Runs when the app is started with start.bat and a camera is connected.',
-      off: 'Connect a camera to let known people in automatically.' }[a.watching] || '';
+      starting: 'FaceCam is running but its camera is not connected yet…',
+      unavailable: 'Camera bridge not reachable: start start.bat on this computer.',
+      off: 'FaceCam is not running: start it (run.bat) so faces can open the blinds.' }[a.watching] || '';
   }
   if (el.dataset.kind !== kind) el.dataset.kind = kind;
   setText('accessIc', ic);
