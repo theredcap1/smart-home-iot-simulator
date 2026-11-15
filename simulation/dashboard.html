@@ -63,6 +63,7 @@
       <button class="cc" id="dValve" aria-pressed="false"><span class="cc-ic">🚰</span><span class="cc-name">Sprinkler</span><span class="cc-st" id="dValveSt">off</span></button>
       <button class="cc" id="dThermoAuto" aria-pressed="false"><span class="cc-ic">🌡</span><span class="cc-name">Auto climate</span><span class="cc-st" id="dThermoAutoSt">on</span></button>
       <button class="cc" id="dAutoWater" aria-pressed="false"><span class="cc-ic">🌱</span><span class="cc-name">Auto watering</span><span class="cc-st" id="dAutoWaterSt">on</span></button>
+      <button class="cc" id="dFaceAccess" aria-pressed="false"><span class="cc-ic">🙂</span><span class="cc-name">Face access</span><span class="cc-st" id="dFaceAccessSt">on</span></button>
       <button class="cc" id="dAutoBlinds" aria-pressed="false"><span class="cc-ic">👁</span><span class="cc-name">Blinds on motion</span><span class="cc-st" id="dAutoBlindsSt">on</span></button>
       <button class="cc" id="dRain" aria-pressed="false"><span class="cc-ic">🌧</span><span class="cc-name">Rain</span><span class="cc-st" id="dRainSt">dry</span></button>
     </div>
@@ -169,6 +170,10 @@
             <input id="camUrl" placeholder="http://192.168.1.3:8080/video" spellcheck="false">
           </details>
         </form>
+        <div class="access" id="accessBanner" data-kind="idle">
+          <span class="access-ic" id="accessIc">📹</span>
+          <div><b id="accessTitle">Garage access</b><div class="muted small" id="accessSub">Checks the camera every 5 seconds.</div></div>
+        </div>
         <div class="faces">
           <div class="faces-head"><b>Who's in front of the camera</b><span class="muted small" id="faceStats"></span></div>
           <div id="faceList" class="face-list"><div class="muted small">Face recognition starts when a real camera is connected.</div></div>

@@ -46,6 +46,14 @@ so `git checkout v0.2.0` brings back any earlier version.
 - `tools/serve.py`: local server with a larger backlog and no caching (used by start.bat / start.sh).
 - README **Hardware & MQTT reference** (ESP32 pin map, every topic) and `PINS` in config.
 
+### Added (garage access by face)
+- Every 5 s the simulator reads FaceCam's recognition (camera bridge) and publishes the face on
+  `home/garage/face`. The **FaceAccess** Lambda opens the garage and turns the LED lamp on for an
+  allowed person, keeps the garage closed for denied / unknown faces, closes what it opened 20 s
+  after the person leaves, and logs *granted* / *denied* events. Shown in 3D (label over the
+  garage), as toasts and on the dashboard (access banner, *Face access* tile, recent events);
+  forwarded to the real house when its link is on. New `home/room/light/cmd`.
+
 ### Added (dashboard & camera)
 - **One camera system**: the simulated CCTV and the FaceCam face-recognition camera share the
   dashboard's *Camera* section. Type the camera's IP and press Connect: `tools/serve.py` finds the

@@ -139,6 +139,12 @@ input[type=range]:disabled { opacity: .35; }
 .cam-links { display: flex; gap: 14px; margin-top: 8px; }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); font-size: 12.5px; }
 .linkish[hidden] { display: none; }
+.access { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); transition: background .3s, border-color .3s; }
+.access-ic { font-size: 26px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #ffffff10; flex: none; }
+.access[data-kind="ok"] { background: #4cc38a1f; border-color: #4cc38a88; }
+.access[data-kind="ok"] b { color: var(--ok); }
+.access[data-kind="denied"] { background: #f06a6a1f; border-color: #f06a6a88; }
+.access[data-kind="denied"] b { color: var(--bad); }
 .faces { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 .faces-head { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 8px; font-size: 13.5px; }
 .face-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }

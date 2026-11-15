@@ -7,13 +7,18 @@
 //   {"light": "on"|"off", "mode": "manual"|"auto", "brightness": 0–100}
 // ============================================================================
 import { state, changed } from '../core/state.js';
-import { publish } from '../cloud/iotCore.js';
+import { publish, subscribe } from '../cloud/iotCore.js';
 import { TOPICS } from '../config.js';
 
 const r = state.room;
 const report = () => publish(TOPICS.LIGHT_STATE, { light: r.light ? 'on' : 'off', mode: r.lampMode, brightness: r.brightness });
 
 export const lightNode = {
+  init() {
+    // {"light": "on" | "off"} — e.g. the FaceAccess Lambda turns the LED lamp on for an allowed person
+    subscribe(TOPICS.LIGHT_CMD, p => { if (p.light === 'on' || p.light === 'off') lightNode.setLight(p.light === 'on'); }, 'device:light-relay');
+  },
+
   setLight(on) {
     if (r.light === on) return;
     r.light = on;

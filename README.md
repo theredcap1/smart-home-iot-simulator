@@ -113,8 +113,24 @@ the next `start.bat` reconnects it by itself. If your app uses an unusual addres
 put the exact URL under *Advanced: exact stream URL*. **Use the simulated camera**
 disconnects it.
 
-The garage stays under FaceCam's own safety switch (`garage.enabled` in
-`Hardware/IP camera/config.json`, off by default); the dashboard never changes it.
+**Garage access by face (automatic).** While the camera is connected, the
+simulator reads FaceCam's recognition **every 5 seconds** and publishes the face
+it sees on `home/garage/face`. The **FaceAccess** Lambda then decides:
+
+| Who is in front of the camera | What happens |
+|---|---|
+| A known person marked *allowed* (`enroll.bat --allow`) | Garage blinds **open** and the **LED lamp turns on**; "🙂 Name — welcome" in 3D, a toast and the dashboard; event *granted* |
+| A known person marked *deny*, or an unknown face | Garage **stays closed**; "⛔ Name — access denied" in 3D, a toast and the dashboard; event *denied* |
+| Nobody (for 20 s after an allowed person) | The blinds the face opened close again |
+
+The same decision for the same person is not repeated for 30 s. Turn it off
+with the **Face access** tile on the dashboard. When the *Real house* link is
+connected, the decision also reaches the real devices (`garage/set ON`,
+`light/power/set ON`). Timings are `SIM.FACE_*` in `simulation/js/config.js`;
+without a camera, the 🐞 Debug panel has *allowed face* / *unknown face* samples.
+
+FaceCam's own garage switch (`garage.enabled` in `Hardware/IP camera/config.json`)
+is separate, stays off by default, and the dashboard never changes it.
 Troubleshooting: the *Technical → Camera service log* shows FaceCam's output, and
 `Hardware/IP camera/README.md` covers firewall, Wi-Fi and recognition tuning.
 
@@ -200,7 +216,9 @@ All payloads are JSON.
 | `home/garden/soil` | ↑ | `{"moisture": 0–100, "raw": 0–4095}` | Soil probe node (every 3 s, and at once on a ≥ 2-point change) | `ShadowSoil` → shadow; `StoreSoil` → Timestream + S3; `SoilTrigger` → Lambda **GardenIrrigation**.onSoil |
 | `home/garden/valve/cmd` | ↓ | `{"valve": "open" \| "close"}` | Lambda **GardenIrrigation** (scheduled every 10 s ≈ 1 h, or on soil message) | Garden node, valve relay |
 | `home/garden/valve/state` | ↑ | `{"valve": "open" \| "closed", "source": "boot" \| "manual" \| "cmd"}` | Garden node | `StoreValve` → Timestream `valve` |
-| `home/garage/blinds/cmd` | ↓ | `{"blinds": "open" \| "close"}` or `{"position": 0–100}` | Lambda **GarageBlinds** (motion / auto-close), dashboard, debug console | Garage node, blinds motor |
+| `home/garage/blinds/cmd` | ↓ | `{"blinds": "open" \| "close", "source"?: "face"}` or `{"position": 0–100}` | Lambda **GarageBlinds** (motion / auto-close), Lambda **FaceAccess**, dashboard, debug console | Garage node, blinds motor |
+| `home/garage/face` | ↑ | `{"name", "known": bool, "allowed": bool, "similarity": 0–1}` | Garage camera (FaceCam recognition, read every 5 s) | `FaceAccess` → Lambda **FaceAccess** (open + light, or deny; DynamoDB AccessEvents) |
+| `home/room/light/cmd` | ↓ | `{"light": "on" \| "off", "source"?}` | Lambda **FaceAccess** | Light node |
 | `home/garage/blinds/state` | ↑ | start: `{"blinds": "opening" \| "closing", "position", "target", "source"}` · stop: `{"blinds": "open" \| "closed" \| "partial", "position", "source"}` | Garage node | `BlindsState` → Lambda **GarageBlinds**.onBlindsState; `StoreBlinds` → Timestream `blinds` (final position) |
 | `$aws/things/esp32-home/shadow/update` | ↑ | `{"state": {"reported": {"online": true}}}` | ESP32 at boot | — |
 

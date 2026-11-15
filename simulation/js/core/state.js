@@ -65,6 +65,11 @@ export const state = {
     target: 0,
   },
 
+  access: {           // garage access by face (net/faceWatch.js + cloud/lambdas/accessLambda.js)
+    watching: 'off',  // off | starting | watching | unavailable (no camera bridge here)
+    last: null,       // { name, allowed, similarity, at, action } — last decision
+  },
+
   remote: {           // link to the real house on HiveMQ (net/hivemq.js)
     enabled: false,
     status: 'off',    // off | connecting | connected | error
@@ -81,6 +86,7 @@ export const state = {
     thermostatAuto: true,   // false = radiators / AC only change on user request
     gardenAuto: true,
     autoBlinds: true,       // garage PIR opens the blinds
+    faceAccess: true,       // an allowed face opens the garage and turns the light on
   },
 };
 

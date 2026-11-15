@@ -22,6 +22,7 @@ const CLICK = {
   dAutoBlinds: () => act('toggleAutoBlinds'),
   dThermoAuto: () => act('toggleThermostatAuto'),   // toggled in the simulator: never from a stale copy
   dAutoWater: () => act('toggleGardenAuto'),
+  dFaceAccess: () => act('toggleFaceAccess'),
 };
 
 const SLIDERS = {
