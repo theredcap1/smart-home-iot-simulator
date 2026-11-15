@@ -131,14 +131,9 @@ Enrollment is local and takes a few seconds per person. Two ways:
 enroll.bat --name Name --allow
 ```
 
-Follow the prompts on the preview window and in the terminal: it captures
-**10 samples** (look straight, turn a little left/right, chin up/down, a bit closer
-and farther). Only sharp, front-facing frames count, and a sample too similar to the
-previous one is skipped, so move your head a little. Do it **where the camera
-actually sits** (same distance, same light). Use `--samples 14` for more, or
-`--append` to add samples to an existing person without replacing them.
-`faces.bat` shows the sample count and how consistent they are (`SELF-SIM`);
-with fewer than 8 samples FaceCam warns at startup.
+Look at the camera; it captures **5 samples** over a few seconds and checks that
+they are consistent. Add `--samples 8` for more, or `--append` to add samples to
+an existing person without replacing them.
 
 ### From photos
 
@@ -183,10 +178,8 @@ The gallery is stored in `data/gallery.json` (git-ignored). It holds embeddings
 run.bat
 ```
 
-- **Terminal view**: who is in front of the camera and when that changes
-  (`presence: ALLOWED Name (similarity 0.63)`, `presence: nobody in view`), plus
-  camera/garage/MQTT messages and a 15 s summary. `run.bat --verbose` also prints
-  every recognised face.
+- **Terminal view**: one line per recognition change, e.g.
+  `Name 0.72 ALLOW | Unknown 0.11`, plus camera/garage/MQTT messages.
 - **Live page**: <http://localhost:8090> — annotated MJPEG stream, live faces,
   enrolled gallery, garage state and recent events.
 - The same stream is available at `http://localhost:8090/stream.mjpg`, so the
@@ -199,8 +192,6 @@ run.bat --url http://192.168.1.50:8080/video
 run.bat --port 8090 --threshold 0.45
 run.bat --garage          # arm the garage trigger for this run
 run.bat --window          # also open a local OpenCV window
-run.bat --no-auto-close   # never close the garage automatically
-run.bat --verbose         # print every recognised face
 ```
 
 Environment overrides: `FACECAM_CAMERA_URL`, `FACECAM_GARAGE_ENABLED`,
@@ -239,80 +230,13 @@ When you are satisfied with recognition:
 
    in `config.json`, or run `run.bat --garage`.
 
-Once armed, an allowed person must be **present** (see "Presence" below), then one
-`ON` is published. Further opens are blocked for `garage.cooldown_s` (30 s). If
-MQTT is offline the attempt is retried after `garage.retry_s` (5 s).
-
-### Presence: why one frame never decides
-
-One frame is noisy: the same person scores 0.46-0.74, and a head turned to the
-screen scores 0.05-0.15 ("Unknown"). So the recognizer first rates every face
-(front-facing? sharp? big enough? `recognition.max_yaw / min_sharpness /
-min_face_px`); a face that fails is drawn grey ("turned away", "blurry",
-"too far") and is **neither a match nor a mismatch**. The presence tracker
-(`presence.py`, `presence.*` in `config.json`) then looks at the last
-`window_s` (2.5 s) of usable frames:
-
-- `allowed`: at least `confirm_hits` (3) usable matches of an allowed person,
-  at least half of the usable frames, mean similarity >= `open_similarity` (0.50).
-- Held until `leave_grace_s` (2 s) pass without a new match, so looking at the
-  screen for a moment does not cancel it.
-- `denied` / `unknown` never open anything. `looking` = a face in view that is not
-  usable yet. `none` = nobody (also when the camera drops).
-
-`/status.json` has this as `presence`; the dashboard and the simulator read it.
+Once armed, a face must be recognized in **3 consecutive recognition frames**
+(`garage.confirm_frames`), then one `ON` is published. Further opens are blocked
+for `garage.cooldown_s` (30 s). If MQTT is offline the attempt is retried after
+`garage.retry_s` (5 s).
 
 The service also publishes a small JSON event to
 `houssem/smarthome/face/event` on each open (no image data).
-
-### Arm / disarm from the dashboard
-
-When the dashboard shows FaceCam's stream (`http://127.0.0.1:8090/stream.mjpg`,
-on `start.bat` or on the hosted site) a **Real garage (ESP32)** row appears
-with an **Arm / Disarm** button and the door state. FaceCam always starts
-*disarmed* unless `garage.enabled` is true; arming is a deliberate click and the
-MQTT connection is only opened the first time you arm. Only pages listed in
-`web.allowed_origins` (the web.app site and `localhost:8080` by default) can use
-the button; other websites are refused with 403.
-
-### Auto-close
-
-On by default (`garage.auto_close`; `run.bat --no-auto-close` turns it off).
-FaceCam publishes `OFF` once the allowed person has been out of the picture for
-`garage.close_after_s` (10 s). It only closes a door **it** opened, also when the
-camera drops, and also if you disarmed in the meantime. If the ESP32 already
-reports the door closed, nothing is sent.
-
-The ESP32 reports its real state (retained `ON`/`OFF`) on
-`houssem/smarthome/garage` and a live telemetry message every 60 s. FaceCam
-listens to both: **retained messages prove nothing** (they stay on the broker
-after the board is switched off), only a live message does. So the dashboard says
-`ESP32 offline` instead of showing an old "door closed", and after each command
-FaceCam checks that the board echoed its new state: otherwise it logs
-`command 'ON' sent, but the ESP32 did not answer` (event `garage_unacked`).
-
-### Test without the ESP32
-
-`mock_esp32.bat` behaves like the sketch: it listens on `<prefix>/garage/set`
-(`ON`/`1`/`TRUE`/`OPEN` opens, anything else closes), prints
-`GARAGE OPEN (gate LED ON)` / `CLOSED`, and publishes the retained state.
-
-The default topic is on the public HiveMQ broker, so use a private prefix for
-tests (use the same one on both sides):
-
-```
-mock_esp32.bat --suggest-prefix                    # prints e.g. facecam-test/ab12cd34
-mock_esp32.bat --prefix facecam-test/ab12cd34
-run.bat --garage --auto-close --prefix facecam-test/ab12cd34
-```
-
-Show an enrolled, allowed face: the mock prints OPEN once you are recognised; leave
-the picture: it prints CLOSED after `close_after_s`. Unknown or denied faces do
-nothing. `test_presence.bat` runs the offline checks of the presence tracker, the
-quality gate and the garage gate (no camera/MQTT), including a replay of a real
-log.
-To see the 3D house follow it, turn the simulator's HiveMQ link on with the same
-prefix.
 
 ---
 
@@ -325,33 +249,18 @@ All in `config.json`:
 | `recognition.threshold` | `0.45` | Cosine similarity needed to accept a face. Higher = stricter. |
 | `recognition.det_size` | `640` | Detector input. `320` is faster, `640` is more reliable at distance. |
 | `recognition.process_every` | `2` | Run recognition every Nth frame; keeps the stream smooth. |
-| `recognition.min_face_px` | `80` | Faces smaller than this are "too far" (unusable). |
-| `recognition.det_thresh` | `0.6` | Detector confidence before a face is considered. |
-| `recognition.max_yaw` | `0.45` | Head turn tolerated (0 = frontal, ~0.5 = 45 degrees); beyond it the face is "turned away". |
-| `recognition.min_sharpness` | `25` | Blur limit (Laplacian variance of the crop); below it the face is "blurry". |
-| `recognition.min_quality` | `0.45` | Combined 0..1 score under which a face is unusable. |
-| `presence.window_s` | `2.5` | Seconds of recent frames the decision looks at. |
-| `presence.confirm_hits` | `3` | Usable matches needed in the window. |
-| `presence.min_ratio` | `0.5` | Share of the usable frames that must match. |
-| `presence.open_similarity` | `0.50` | Mean similarity needed to count as present. |
-| `presence.leave_grace_s` | `2.0` | How long a present person stays present without a new match. |
+| `recognition.min_face_px` | `60` | Ignore faces smaller than this (too far to be reliable). |
+| `recognition.det_thresh` | `0.5` | Detector confidence before a face is considered. |
 | `recognition.model` | `buffalo_s` | `buffalo_l` is more accurate but slower and larger. |
-| `garage.confirm_frames` | `3` | Deprecated (use `presence.confirm_hits`). |
+| `garage.confirm_frames` | `3` | Consecutive agreeing frames before opening. |
 | `garage.cooldown_s` | `30` | Minimum time between garage commands. |
-| `garage.auto_close` | `true` | Publish `OFF` after the allowed person has left the picture. |
-| `garage.close_after_s` | `10` | Seconds without an allowed face before closing. |
-| `web.allowed_origins` | web.app + localhost:8080 | Pages allowed to arm/disarm and read `/status.json` from a browser. |
 | `web.port` | `8090` | Live page port. |
 | `web.host` | `0.0.0.0` | `0.0.0.0` lets other devices on the LAN open the page. |
 
-Reference numbers from a real session (phone camera, `buffalo_s`): the enrolled
-person scores **0.46-0.74** (median about 0.6) when facing the camera, a different
-face stays below ~0.45, and a head turned away scores 0.05-0.15. Do not lower
-`threshold` to cure flicker: the quality gate and the presence tracker do that.
-If you are still rejected, **re-enroll** (10 samples, where the camera sits) and
-run `calibrate.bat` (you, 20 s) then `calibrate.bat --impostor` (someone else):
-it prints the score percentiles and suggests `threshold` / `open_similarity`. If
-the two overlap, try `recognition.model: buffalo_l` (re-enroll afterwards).
+Reference numbers measured on this machine: same face (degraded JPEG) ≈ **0.89**
+similarity, different face ≈ **0.02**. Around `0.45` is a good separation; if a
+family member is sometimes rejected, lower it to `0.40`; if strangers are
+accepted, raise it to `0.50–0.55` and re-enroll with more samples.
 
 ### Which face can open the garage
 
@@ -371,8 +280,7 @@ the two overlap, try `recognition.model: buffalo_l` (re-enroll afterwards).
 | Web page opens but no video | Camera not connected yet — the page says so. Check the terminal for the camera error. |
 | `Cannot start the web page ... port in use` | Change `web.port` or stop the other program. `doctor.bat` checks the port. |
 | Slow / laggy video | Lower `camera.max_width` to `640`, use `det_size: 320`, or increase `process_every` to `3`. |
-| Face not recognized / slow to open | Read the grey labels on the picture: "turned away" = face the camera, "blurry" = hold still / more light, "too far" = come closer (> 80 px). Then re-enroll with 10 samples where the camera sits and run `calibrate.bat`. |
-| Dashboard says `ESP32 offline` | Armed, but no live message from the board (telemetry comes every 60 s). Power it on, check its Wi-Fi, or test with `mock_esp32.bat`. Commands are still sent but nothing moves. |
+| Face not recognized | Re-enroll with better light and 5+ samples; lower `threshold` slightly; get closer so the face is > 60 px. |
 | Someone else is recognized as you | Raise `threshold`, re-enroll with fewer blurry samples, and check the reported similarity in the terminal. |
 | Model download fails | The first run needs internet. Re-run `doctor.bat --download-model`. |
 | MQTT never connects | HiveMQ may be unreachable from your network; try `doctor.bat --mqtt`. Port 1883 must be allowed outbound. |
@@ -425,27 +333,18 @@ IP camera/
 ├─ probe.bat              find and test the camera URL
 ├─ doctor.bat             environment + camera + MQTT checks
 ├─ test_garage.bat        publish ON/OFF once (with confirmation)
-├─ mock_esp32.bat         fake ESP32 garage for testing without the board
-├─ test_presence.bat      offline checks: presence, quality gate, garage gate
-├─ test_gate.bat          offline checks of the garage gate / auto-close
-├─ calibrate.bat          measure recognition scores, suggest thresholds
 ├─ facecam/
 │  ├─ camera.py           MJPEG, OpenCV and snapshot readers + probe
 │  ├─ config.py           dataclasses + config.json loader
-│  ├─ recognizer.py       InsightFace detect/embed/match + face quality gate
-│  ├─ presence.py         who is in front of the camera (smoothed over time)
+│  ├─ recognizer.py       InsightFace detect/embed/match
 │  ├─ gallery.py          enrollments, allow/deny, similarity matching
-│  ├─ service.py          main loop, garage gate (open / auto-close)
+│  ├─ service.py          main loop, debounce, garage gate
 │  ├─ garage.py           HiveMQ publish
 │  ├─ web.py              MJPEG stream + /status.json
 │  ├─ overlay.py          boxes, labels, HUD
 │  ├─ events.py           in-memory + JSON-lines event log
-│  ├─ enroll.py           enrollment CLI (guided, quality-gated)
+│  ├─ enroll.py           enrollment CLI
 │  ├─ faces.py            gallery CLI
-│  ├─ calibrate.py        score percentiles + threshold suggestion
-│  ├─ mock_esp32.py       fake ESP32 for tests
-│  ├─ test_presence.py    offline tests (presence, quality, log replay)
-│  ├─ test_gate.py        offline tests (garage gate)
 │  ├─ probe.py            URL scanner CLI
 │  ├─ doctor.py           setup checks CLI
 │  └─ test_garage.py      one-shot garage command CLI
@@ -460,15 +359,12 @@ IP camera/
 1. A background thread reads the camera continuously and keeps only the newest
    frame, so recognition can never build a lagging video queue.
 2. Every `process_every` frames, InsightFace detects faces and computes a
-   512-D normalized embedding for each; each face is rated (pose, sharpness,
-   size) and unusable ones are set aside.
+   512-D normalized embedding for each.
 3. Each embedding is compared (cosine similarity) against every enrolled
    sample; the best match above `threshold` names the face.
 4. The gallery's `allow` flag decides whether that name may open the garage.
-5. The presence tracker smooths the usable matches over ~2.5 s into one stable
-   state (allowed / denied / unknown / looking / none). Only `allowed` makes the
-   garage gate publish `ON` (once per cooldown), and it publishes `OFF` after
-   the person has been gone for `close_after_s`.
+5. The garage gate requires the same allowed name in `confirm_frames`
+   consecutive recognition frames, then publishes `ON` once per cooldown.
 6. The annotated frame is JPEG-encoded and pushed to the local web page and to
    `/stream.mjpg`.
 

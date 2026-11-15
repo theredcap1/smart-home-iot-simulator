@@ -7,22 +7,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-import cv2
 import numpy as np
 
 from .config import ROOT, RecognitionConfig
 from .gallery import Gallery
-
-
-@dataclass
-class Quality:
-    """How trustworthy one detected face is (independent of who it is)."""
-
-    score: float = 0.0       # 0..1 combined
-    yaw: float = 0.0         # 0 = frontal, grows as the head turns away
-    sharpness: float = 0.0   # Laplacian variance of the 96x96 crop
-    usable: bool = False
-    reason: str = ""         # why it is unusable ("", "small", "turned", "blurry", "low quality")
 
 
 @dataclass
@@ -34,12 +22,6 @@ class FaceResult:
     similarity: float = 0.0
     known: bool = False
     allowed: bool = False
-    # Quality gate. An unusable face (turned away, blurred, tiny) is neither a match
-    # nor a mismatch for the presence tracker; it is still drawn (grey).
-    quality: float = 1.0
-    yaw: float = 0.0
-    usable: bool = True
-    reason: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -49,72 +31,7 @@ class FaceResult:
             "similarity": round(float(self.similarity), 3),
             "det_score": round(float(self.det_score), 3),
             "bbox": [int(value) for value in self.bbox],
-            "quality": round(float(self.quality), 2),
-            "yaw": round(float(self.yaw), 2),
-            "usable": bool(self.usable),
-            "reason": self.reason,
         }
-
-
-def yaw_proxy(kps: np.ndarray | None) -> float:
-    """Head turn from the 5 landmarks: how far the nose is from the eye midpoint, in eye distances.
-
-    Frontal ~0.0-0.1, about 45 degrees ~0.4-0.5, profile > 0.7.
-    """
-
-    if kps is None or len(kps) < 3:
-        return 0.0
-    left_eye, right_eye, nose = kps[0], kps[1], kps[2]
-    eye_dist = abs(float(right_eye[0]) - float(left_eye[0]))
-    if eye_dist < 1.0:
-        return 1.0
-    mid_x = (float(left_eye[0]) + float(right_eye[0])) / 2.0
-    return abs(float(nose[0]) - mid_x) / eye_dist
-
-
-def sharpness_of(frame: np.ndarray, bbox: tuple[int, int, int, int]) -> float:
-    """Variance of the Laplacian of the face crop, resized to 96x96 so the value does not depend on face size."""
-
-    x1, y1, x2, y2 = bbox
-    height, width = frame.shape[:2]
-    x1, y1 = max(0, x1), max(0, y1)
-    x2, y2 = min(width, x2), min(height, y2)
-    if x2 - x1 < 8 or y2 - y1 < 8:
-        return 0.0
-    crop = cv2.cvtColor(frame[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
-    crop = cv2.resize(crop, (96, 96), interpolation=cv2.INTER_AREA)
-    return float(cv2.Laplacian(crop, cv2.CV_64F).var())
-
-
-def assess_quality(
-    cfg: RecognitionConfig,
-    *,
-    det_score: float,
-    bbox: tuple[int, int, int, int],
-    kps: np.ndarray | None,
-    frame: np.ndarray,
-) -> Quality:
-    """Score one face. Pure function of the numbers it is given (easy to test)."""
-
-    x1, y1, x2, y2 = bbox
-    size = min(x2 - x1, y2 - y1)
-    yaw = yaw_proxy(kps)
-    sharp = sharpness_of(frame, bbox)
-
-    yaw_factor = max(0.0, 1.0 - yaw / (cfg.max_yaw * 2.0))
-    sharp_factor = min(1.0, sharp / max(1.0, cfg.min_sharpness * 2.0))
-    score = float(max(0.0, min(1.0, det_score * yaw_factor * (0.5 + 0.5 * sharp_factor))))
-
-    reason = ""
-    if size < cfg.min_face_px:
-        reason = "small"
-    elif yaw > cfg.max_yaw:
-        reason = "turned"
-    elif sharp < cfg.min_sharpness:
-        reason = "blurry"
-    elif score < cfg.min_quality:
-        reason = "low quality"
-    return Quality(score=score, yaw=yaw, sharpness=sharp, usable=reason == "", reason=reason)
 
 
 @dataclass
@@ -164,19 +81,14 @@ class FaceRecognizer:
         for face in raw_faces:
             x1, y1, x2, y2 = (int(value) for value in face.bbox)
             width, height = x2 - x1, y2 - y1
-            if min(width, height) < 24:          # not even worth drawing
+            if min(width, height) < self.cfg.min_face_px:
                 continue
 
-            quality = self.assess(face, frame)
             embedding = getattr(face, "normed_embedding", None)
             result = FaceResult(
                 bbox=(x1, y1, x2, y2),
                 det_score=float(face.det_score),
                 embedding=embedding,
-                quality=quality.score,
-                yaw=quality.yaw,
-                usable=quality.usable,
-                reason=quality.reason,
             )
 
             if embedding is not None:
@@ -194,18 +106,6 @@ class FaceRecognizer:
         return Analysis(
             faces=results,
             inference_ms=(time.perf_counter() - started) * 1000.0,
-        )
-
-    def assess(self, face, frame: np.ndarray) -> Quality:
-        """Quality of one InsightFace detection (used by analyze() and by enrollment)."""
-
-        x1, y1, x2, y2 = (int(value) for value in face.bbox)
-        return assess_quality(
-            self.cfg,
-            det_score=float(face.det_score),
-            bbox=(x1, y1, x2, y2),
-            kps=getattr(face, "kps", None),
-            frame=frame,
         )
 
     def embed_frame(self, frame: np.ndarray) -> list[tuple[object, np.ndarray]]:

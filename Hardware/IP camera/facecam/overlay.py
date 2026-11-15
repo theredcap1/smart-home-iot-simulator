@@ -7,7 +7,6 @@ import time
 import cv2
 import numpy as np
 
-from .presence import PresenceState
 from .recognizer import FaceResult
 
 GREEN = (60, 180, 60)
@@ -84,7 +83,6 @@ def draw_overlay(
     garage_label: str,
     garage_ok: bool,
     title: str = "FaceCam",
-    presence: PresenceState | None = None,
 ) -> np.ndarray:
     image = frame.copy()
     height, width = image.shape[:2]
@@ -106,28 +104,8 @@ def draw_overlay(
     )
     _badge(image, garage_label, GREEN if garage_ok else GREY)
 
-    if presence is not None:
-        chip = {
-            "allowed": (f"PRESENT: {presence.name} {presence.similarity:.2f}", GREEN),
-            "denied": (f"{presence.name} - NOT ALLOWED", ORANGE),
-            "unknown": ("Unknown person", RED),
-            "looking": ("Look at the camera", GREY),
-        }.get(presence.state)
-        if chip is not None:
-            _label(image, chip[0], 10, 66, chip[1])
-
     for face in faces:
         x1, y1, x2, y2 = face.bbox
-        if not face.usable:
-            hint = {
-                "turned": "turned away",
-                "blurry": "blurry / moving",
-                "small": "too far",
-                "low quality": "poor view",
-            }.get(face.reason, "not usable")
-            cv2.rectangle(image, (x1, y1), (x2, y2), GREY, 1)
-            _label(image, hint, x1, y1 - 6, GREY)
-            continue
         if face.known and face.allowed:
             color = GREEN
             text = f"{face.name} {face.similarity:.2f}"
@@ -162,8 +140,6 @@ def draw_enroll_overlay(
     collected: int,
     wanted: int,
     name: str,
-    hint: str = "",
-    usable: bool = True,
 ) -> np.ndarray:
     image = frame.copy()
     height, width = image.shape[:2]
@@ -174,9 +150,9 @@ def draw_enroll_overlay(
     if faces:
         face, _ = faces[0]
         x1, y1, x2, y2 = (int(value) for value in face.bbox)
-        color = (GREEN if usable else GREY) if len(faces) == 1 else ORANGE
+        color = GREEN if len(faces) == 1 else ORANGE
         cv2.rectangle(image, (x1, y1), (x2, y2), color, 2)
-        label = (hint or "Hold still") if len(faces) == 1 else "Only one person, please"
+        label = "Hold still" if len(faces) == 1 else "Only one person, please"
         _label(image, label, x1, y1 - 6, color)
     else:
         cv2.putText(

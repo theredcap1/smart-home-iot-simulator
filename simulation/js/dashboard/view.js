@@ -118,9 +118,9 @@ function renderAccess() {
   } else if (!state.settings.faceAccess) {
     sub = 'Face access is off: nobody is let in automatically.';
   } else {
-    sub = { watching: 'Watching: FaceCam is checked every 2 seconds.',
-      starting: 'FaceCam is running, waiting for the camera picture…',
-      unavailable: 'FaceCam not reachable. Start run.bat on this computer (allow local-network access if the browser asks) and keep the 3D simulator open in another tab.',
+    sub = { watching: 'Watching: checks the camera every 5 seconds.',
+      starting: 'Camera starting…',
+      unavailable: 'Runs when the app is started with start.bat and a camera is connected.',
       off: 'Connect a camera to let known people in automatically.' }[a.watching] || '';
   }
   if (el.dataset.kind !== kind) el.dataset.kind = kind;
@@ -165,7 +165,7 @@ function renderControls() {
   $('dValve').title = cfg.gardenAuto ? 'Turn Auto watering off to use the sprinkler yourself' : '';
   cc('dThermoAuto', cfg.thermostatAuto, cfg.thermostatAuto ? 'on' : 'off');
   cc('dAutoWater', cfg.gardenAuto, cfg.gardenAuto ? 'on' : 'off');
-  cc('dAutoBlinds', cfg.autoBlinds, !cfg.autoBlinds ? 'off' : cfg.faceAccess ? 'paused: face access on' : 'on');
+  cc('dAutoBlinds', cfg.autoBlinds, cfg.autoBlinds ? 'on' : 'off');
   cc('dFaceAccess', cfg.faceAccess, cfg.faceAccess ? 'opens for known faces' : 'off');
   renderAccess();
   cc('dRain', state.weather.rain > 0, state.weather.rain > 0 ? `raining · ${state.weather.rain} s` : 'dry');
