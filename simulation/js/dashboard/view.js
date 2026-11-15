@@ -165,7 +165,7 @@ function renderControls() {
   $('dValve').title = cfg.gardenAuto ? 'Turn Auto watering off to use the sprinkler yourself' : '';
   cc('dThermoAuto', cfg.thermostatAuto, cfg.thermostatAuto ? 'on' : 'off');
   cc('dAutoWater', cfg.gardenAuto, cfg.gardenAuto ? 'on' : 'off');
-  cc('dAutoBlinds', cfg.autoBlinds, cfg.autoBlinds ? 'on' : 'off');
+  cc('dAutoBlinds', cfg.autoBlinds, !cfg.autoBlinds ? 'off' : cfg.faceAccess ? 'paused: face access on' : 'on');
   cc('dFaceAccess', cfg.faceAccess, cfg.faceAccess ? 'opens for known faces' : 'off');
   renderAccess();
   cc('dRain', state.weather.rain > 0, state.weather.rain > 0 ? `raining · ${state.weather.rain} s` : 'dry');

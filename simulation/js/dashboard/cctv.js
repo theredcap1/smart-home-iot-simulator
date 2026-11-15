@@ -51,6 +51,68 @@ async function poll() {
   render();
 }
 
+// ---------------- real garage (FaceCam on this computer → MQTT → ESP32) ----------------
+// FaceCam decides and publishes; this row only arms/disarms it and shows the door state it reports.
+// Works from the hosted site too: FaceCam allows this page's origin (web.allowed_origins).
+let fcGarage = null;         // last garage status from FaceCam's /status.json, null = no FaceCam here
+
+function faceCamBase() {
+  if (bridge?.running && bridge.facecamPort) return `${location.protocol}//${location.hostname}:${bridge.facecamPort}`;
+  if (!bridge && isLoopbackUrl(cfg.url)) { try { return new URL(cfg.url).origin; } catch { /* bad url */ } }
+  return null;
+}
+
+function renderGarage() {
+  const box = $('realGarage');
+  const g = fcGarage;
+  box.hidden = !g;
+  if (!g) return;
+  let text, kind = '';
+  if (!g.armed) text = 'Disarmed';
+  else if (!g.connected) { text = 'Armed · connecting…'; kind = 'y'; }
+  else if (g.door_state === 'open') { text = 'Armed · door OPEN'; kind = 'g'; }
+  else if (g.door_state === 'closed') { text = 'Armed · door closed'; kind = 'g'; }
+  else { text = 'Armed · no ESP32 answer yet'; kind = 'y'; }
+  setPill('realGarageState', text, kind);
+  $('realGarageSub').textContent = !g.armed
+    ? 'Faces are recognised, but the garage will not open.'
+    : g.auto_close ? `Opens for an allowed face, closes ${g.close_after_s} s after they leave the picture.`
+      : 'Opens for an allowed face. Closing is manual.';
+  const btn = $('realGarageBtn');
+  btn.textContent = g.armed ? 'Disarm' : 'Arm';
+  btn.dataset.armed = String(!!g.armed);
+}
+
+async function pollGarage() {
+  const base = faceCamBase();
+  if (!base) { fcGarage = null; renderGarage(); return; }
+  try {
+    const res = await fetch(`${base}/status.json`, { cache: 'no-store' });
+    fcGarage = (await res.json()).garage || null;
+  } catch { fcGarage = null; }
+  renderGarage();
+}
+
+async function toggleGarage() {
+  const base = faceCamBase();
+  if (!base || !fcGarage) return;
+  const arming = !fcGarage.armed;
+  if (arming && !confirm('Arm the real garage?\n\nAn allowed face in front of the camera will open it (the ESP32 gate LED turns on).')) return;
+  const btn = $('realGarageBtn');
+  btn.disabled = true;
+  $('camErr').textContent = '';
+  try {
+    const res = await fetch(`${base}/garage/${arming ? 'arm' : 'disarm'}`, { method: 'POST' });
+    const out = await res.json();
+    if (out.ok) fcGarage = out.garage; else $('camErr').textContent = `Could not ${arming ? 'arm' : 'disarm'}: ${out.error || res.status}`;
+  } catch (err) {
+    $('camErr').textContent = `FaceCam did not answer (${err.message}). Is run.bat running?`;
+  } finally {
+    btn.disabled = false;
+    renderGarage();
+  }
+}
+
 // ---------------- simulated camera frames ----------------
 function startSim() {
   if (simTimer) return;
@@ -175,6 +237,7 @@ async function connect(e) {
   } finally {
     $('camConnect').disabled = false;
     poll();
+    pollGarage();
   }
 }
 
@@ -193,6 +256,8 @@ export function initCctv() {
   $('camForm').addEventListener('submit', connect);
   $('camUseSim').addEventListener('click', useSimulated);
   $('camStop').addEventListener('click', useSimulated);
+  $('realGarageBtn').addEventListener('click', toggleGarage);
+  setInterval(pollGarage, POLL_MS);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; render(); }).observe($('camera'));
   setInterval(poll, POLL_MS);
   poll().then(() => {

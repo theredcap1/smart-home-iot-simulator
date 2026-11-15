@@ -74,6 +74,13 @@ class GarageConfig:
     retain_command: bool = False
     # Retry a failed publish (e.g. broker offline) after this many seconds.
     retry_s: float = 5.0
+    # Opt-in: close the garage (publish close_payload) once the allowed person has
+    # been out of the frame for close_after_s. Only closes what FaceCam opened.
+    auto_close: bool = False
+    close_after_s: float = 20.0
+    close_payload: str = "OFF"
+    # The ESP32 publishes its real state (ON/OFF, retained) on <prefix>/<state_topic>.
+    state_topic: str = "garage"
 
 
 @dataclass
@@ -83,6 +90,15 @@ class WebConfig:
     jpeg_quality: int = 80
     stream_fps: float = 12.0
     title: str = "Garage Face Camera"
+    # Pages (other than this one) allowed to read /status.json and to arm/disarm
+    # the garage from the browser. Exact origins only, never "*".
+    allowed_origins: list[str] = field(
+        default_factory=lambda: [
+            "https://smart-home-iot-simulator.web.app",
+            "http://localhost:8080",
+            "http://127.0.0.1:8080",
+        ]
+    )
 
 
 @dataclass
@@ -178,6 +194,12 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     garage = _env_bool("FACECAM_GARAGE_ENABLED")
     if garage is not None:
         cfg.garage.enabled = garage
+    prefix = os.environ.get("FACECAM_GARAGE_PREFIX")
+    if prefix:
+        cfg.garage.prefix = prefix.strip().strip("/")
+    auto_close = _env_bool("FACECAM_GARAGE_AUTO_CLOSE")
+    if auto_close is not None:
+        cfg.garage.auto_close = auto_close
 
     return cfg
 
@@ -204,3 +226,5 @@ def validate_for_run(cfg: AppConfig) -> None:
         raise SystemExit("garage.confirm_frames must be >= 1")
     if cfg.garage.cooldown_s < 0:
         raise SystemExit("garage.cooldown_s must be >= 0")
+    if cfg.garage.close_after_s < 1:
+        raise SystemExit("garage.close_after_s must be >= 1")
