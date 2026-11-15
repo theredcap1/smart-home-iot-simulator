@@ -11,6 +11,9 @@ export const SIM = {
   HVAC_OVERRIDE_S: 120,      // a "too hot" / "too cold" request overrides the thermostat this long
   SOIL_PERIOD_S: 3,          // soil probe publishes at least every N s…
   SOIL_CHANGE_PTS: 2,        // …and immediately when moisture moved by this many points
+  FACE_POLL_S: 5,            // garage camera: read FaceCam's recognition every N s (real seconds)
+  FACE_REPEAT_S: 30,         // same person, same decision: not repeated within N s
+  FACE_CLOSE_S: 20,          // blinds opened by a face close N s after that person was last seen
 };
 
 // Simulated garden soil (world/soil.js), in moisture points per simulated second
@@ -83,6 +86,7 @@ export const TOPICS = {
   INTRUSION:      'home/security/intrusion',
   // Living-room light (manual switch) + ceiling LDR light sensor
   LIGHT_STATE:    'home/room/light/state',
+  LIGHT_CMD:      'home/room/light/cmd',
   LUX:            'home/room/light/lux',
   // Group 3 - environment (DHT11 telemetry comes from the real sensor)
   ENV:            'home/env/telemetry',
@@ -101,4 +105,6 @@ export const TOPICS = {
   // Garage electric blinds (replace the former roller shutter topics home/garage/shutter/*)
   BLINDS_STATE:   'home/garage/blinds/state',
   BLINDS_CMD:     'home/garage/blinds/cmd',
+  // Garage camera: the face FaceCam recognises (every SIM.FACE_POLL_S s)
+  FACE:           'home/garage/face',
 };

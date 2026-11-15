@@ -14,6 +14,7 @@ export const devices = { securityNode, lightNode, ldrNode, gardenNode, garageNod
 
 /** Subscribe the actuators to their command topics. */
 export function initDevices() {
+  lightNode.init();
   gardenNode.init();
   garageNode.init();
   hvacNode.init();

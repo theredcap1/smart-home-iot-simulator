@@ -31,6 +31,7 @@ import { $ } from './ui/dom.js';
 import { initScene } from './scene/index.js';
 import { startHost } from './net/host.js';
 import { initHiveMq } from './net/hivemq.js';
+import { startFaceWatch } from './net/faceWatch.js';
 
 // 1. Cloud side: IoT rules subscribe to the broker
 installRules();
@@ -73,8 +74,10 @@ startClock();
 const link = startHost({ actions, scene });
 // 8. Optional link to the real house on HiveMQ (🌐 button, off by default)
 initHiveMq();
+// 9. Garage camera: FaceCam's recognition every 5 s → home/garage/face → FaceAccess Lambda
+startFaceWatch();
 
-// 9. Debug handle — type `app` in the browser console
+// 10. Debug handle — type `app` in the browser console
 window.app = {
   state, bus, actions, devices, scene, setDebug,
   iot: { publish: iot.publish, subscriptions: iot.subscriptions },

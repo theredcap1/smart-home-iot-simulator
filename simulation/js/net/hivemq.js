@@ -109,7 +109,8 @@ function watchLocalChanges() {
   }, 'bridge:hivemq');
   subscribe(TOPICS.SECURITY_MODE, p => send('detector', p.armed ? 'ON' : 'OFF'), 'bridge:hivemq');
   subscribe(TOPICS.BLINDS_STATE, p => {
-    if (p.source === 'manual' && (p.blinds === 'opening' || p.blinds === 'closing')) send('garage', p.target > 0 ? 'ON' : 'OFF');
+    // your own clicks, and face-access decisions (a real person at the real camera), move the real garage
+    if ((p.source === 'manual' || p.source === 'face') && (p.blinds === 'opening' || p.blinds === 'closing')) send('garage', p.target > 0 ? 'ON' : 'OFF');
   }, 'bridge:hivemq');
   subscribe(TOPICS.CURTAINS_STATE, p => {
     if (p.source === 'manual') send('curtains', p.curtains === 'opening' ? 'ON' : 'OFF');

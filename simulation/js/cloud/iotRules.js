@@ -19,6 +19,7 @@ import { environmentLambda } from './lambdas/environmentLambda.js';
 import { gardenLambda } from './lambdas/gardenLambda.js';
 import { garageLambda } from './lambdas/garageLambda.js';
 import { thermostatLambda } from './lambdas/thermostatLambda.js';
+import { accessLambda } from './lambdas/accessLambda.js';
 
 const log = createLogger('rule');
 
@@ -122,6 +123,9 @@ export const RULES = [
   // ---- Garage ----
   { name: 'GarageMotion', topic: T.GARAGE_MOTION, sql: `SELECT * FROM '${T.GARAGE_MOTION}'`,
     action: p => garageLambda.onMotion(p) },
+  { name: 'FaceAccess', topic: T.FACE, sql: `SELECT name, known, allowed, similarity FROM '${T.FACE}'`,
+    where: p => typeof p?.name === 'string',
+    action: p => accessLambda.onFace(p, { quiet: true }) },
   { name: 'BlindsState', topic: T.BLINDS_STATE, sql: `SELECT * FROM '${T.BLINDS_STATE}'`,
     action: p => garageLambda.onBlindsState(p, { quiet: true }) },
   { name: 'StoreBlinds', topic: T.BLINDS_STATE, sql: `SELECT position FROM '${T.BLINDS_STATE}' WHERE blinds IN ('open','closed','partial')`,

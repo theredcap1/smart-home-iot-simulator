@@ -23,13 +23,14 @@ const clamp01 = v => Math.max(0, Math.min(1, v));
 export const garageNode = {
   init() {
     subscribe(TOPICS.BLINDS_CMD, p => {
-      if (typeof p.position === 'number' && Number.isFinite(p.position)) garageNode.setBlinds(p.position / 100, 'cmd');
-      else if (p.blinds === 'open' || p.blinds === 'close') garageNode.setBlinds(p.blinds === 'open' ? 1 : 0, 'cmd');
+      const source = p.source === 'face' ? 'face' : 'cmd';
+      if (typeof p.position === 'number' && Number.isFinite(p.position)) garageNode.setBlinds(p.position / 100, source);
+      else if (p.blinds === 'open' || p.blinds === 'close') garageNode.setBlinds(p.blinds === 'open' ? 1 : 0, source);
       else log.warn('ignored blinds command', p);
     }, 'device:blinds-motor');
   },
 
-  /** target: 0 = closed … 1 = fully open. source: 'manual' (UI / click) or 'cmd' (Lambda / MQTT). */
+  /** target: 0 = closed … 1 = fully open. source: 'manual' (UI / click), 'cmd' (Lambda / MQTT), 'face' (face access). */
   setBlinds(target, source = 'manual') {
     target = clamp01(target);
     if (Math.abs(g.target - target) < 0.005) return;

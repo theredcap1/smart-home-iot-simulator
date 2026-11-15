@@ -105,6 +105,30 @@ function renderTraffic(t1) {
     || '<tr><td class="muted" colspan="2">no messages yet</td></tr>';
 }
 
+// ---------------- garage access by face ----------------
+function renderAccess() {
+  const a = state.access, last = a.last, el = $('accessBanner');
+  const ago = last ? Math.max(0, state.t - last.at) : null;
+  let kind = 'idle', ic = '📹', title = 'Garage access', sub;
+  if (last && ago < 60) {
+    kind = last.allowed ? 'ok' : 'denied';
+    ic = last.allowed ? '🙂' : '⛔';
+    title = last.allowed ? `${last.name} — welcome` : `${last.name} — access denied`;
+    sub = `${cap(last.action)} · ${Math.round(Math.max(0, last.similarity) * 100)} % match · ${ago} s ago`;
+  } else if (!state.settings.faceAccess) {
+    sub = 'Face access is off: nobody is let in automatically.';
+  } else {
+    sub = { watching: 'Watching: checks the camera every 5 seconds.',
+      starting: 'Camera starting…',
+      unavailable: 'Runs when the app is started with start.bat and a camera is connected.',
+      off: 'Connect a camera to let known people in automatically.' }[a.watching] || '';
+  }
+  if (el.dataset.kind !== kind) el.dataset.kind = kind;
+  setText('accessIc', ic);
+  setText('accessTitle', title);
+  setText('accessSub', sub);
+}
+
 // ---------------- controls ----------------
 /** Put a setting into its slider (skipped while the user drags it). */
 function setRange(id, value, label = value) {
@@ -142,6 +166,8 @@ function renderControls() {
   cc('dThermoAuto', cfg.thermostatAuto, cfg.thermostatAuto ? 'on' : 'off');
   cc('dAutoWater', cfg.gardenAuto, cfg.gardenAuto ? 'on' : 'off');
   cc('dAutoBlinds', cfg.autoBlinds, cfg.autoBlinds ? 'on' : 'off');
+  cc('dFaceAccess', cfg.faceAccess, cfg.faceAccess ? 'opens for known faces' : 'off');
+  renderAccess();
   cc('dRain', state.weather.rain > 0, state.weather.rain > 0 ? `raining · ${state.weather.rain} s` : 'dry');
 
   // heating & cooling

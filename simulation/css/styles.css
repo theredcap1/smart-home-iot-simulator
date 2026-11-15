@@ -61,6 +61,7 @@ input, select { font: inherit; color: var(--text); background: var(--panel2); bo
 .lbl3d.r { border-color: var(--bad); color: #ffb4ae; }
 .lbl3d.g { border-color: #3fb95088; }
 .lbl3d.b { border-color: var(--water); color: #b3e5fc; }
+.lbl3d.hidden { display: none; }
 .lbl3d.y { border-color: var(--warn); color: #ffe08a; }
 .overlay { position: absolute; display: flex; gap: 6px; flex-wrap: wrap; }
 .overlay button { background: #161b22e6; font-size: 12px; padding: 5px 9px; }

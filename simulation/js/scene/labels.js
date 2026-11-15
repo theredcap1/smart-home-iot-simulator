@@ -39,6 +39,11 @@ const LABELS = [
       if (Math.abs(g.blinds - g.target) > 0.01) return [`${g.target > g.blinds ? '⬆ Blinds raising' : '⬇ Blinds lowering'} ${p}%`, 'y'];
       return p >= 100 ? ['🪟 Blinds OPEN', 'b'] : p <= 0 ? ['🪟 Blinds closed', ''] : [`🪟 Blinds ${p}% open`, 'b'];
     } },
+  { at: [9.3, 3.75, 4.4], read: s => {           // garage access decision, shown for 12 s
+      const a = s.access.last;
+      if (!a || s.t - a.at > 12) return s.access.watching === 'watching' ? ['📹 Garage camera watching', ''] : ['', 'hidden'];
+      return a.allowed ? [`🙂 ${a.name} — welcome`, 'g'] : [`⛔ ${a.name} — access denied`, 'r'];
+    } },
   { at: [11.95, 3.0, 4.3], read: s => recent(s.security.lastGarageMotion) ? ['👁 PIR: MOTION', 'r'] : ['👁 PIR: idle', ''] },
   { at: [-1.9, 1.25, -3.4], read: () => ['📶 Wi-Fi AP + ESP32', ''] },
   { at: LAYOUT.ldrLabel, read: s => (hasValue(s.room.lux)

@@ -31,6 +31,10 @@ function describeEvent(table, item) {
     const what = { TOO_HOT: 'Someone was too hot', TOO_COLD: 'Someone was too cold', MODE: 'Heating / cooling set by hand' }[item.type] || item.type;
     return ['🗣', `${what} ${item.detail}`, false];
   }
+  if (table === 'AccessEvents') {
+    return item.type === 'GRANTED' ? ['🙂', `${item.detail} recognised · garage opened, light on`, false]
+      : ['⛔', `${item.detail} at the garage · access denied`, true];
+  }
   switch (item.type) {
     case 'INTRUSION': return ['🚨', `Intrusion: ${item.detail}`, true];
     case 'DOOR': return ['🚪', `Front door ${detail.door === 'open' ? 'opened' : 'closed'}`, false];
@@ -46,7 +50,7 @@ export function initNotifications() {
 
   bus.on('dynamodb:put', ({ table, item }) => {
     const box = document.getElementById('secLog');     // event log: dashboard only
-    if (!box || (table !== 'SecurityEvents' && table !== 'ComfortRequests')) return;
+    if (!box || !['SecurityEvents', 'ComfortRequests', 'AccessEvents'].includes(table)) return;
     if (box.dataset.empty !== 'no') { box.innerHTML = ''; box.dataset.empty = 'no'; }
     const [icon, text, alarm] = describeEvent(table, item);
     const d = document.createElement('div');

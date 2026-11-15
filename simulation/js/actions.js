@@ -93,6 +93,7 @@ export const actions = {
   // ---- Garage ----
   toggleBlinds: () => garageNode.setBlinds(state.garage.target > 0 ? 0 : 1),
   setBlindsPosition: pct => garageNode.setBlinds(pct / 100),
+  toggleFaceAccess() { state.settings.faceAccess = !state.settings.faceAccess; changed(); },
   toggleAutoBlinds() { state.settings.autoBlinds = !state.settings.autoBlinds; changed(); },
   setBlindsAutoClose(s) { state.settings.blindsAutoCloseS = s; changed(); },
 
