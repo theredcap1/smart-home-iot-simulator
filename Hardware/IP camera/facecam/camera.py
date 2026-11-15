@@ -83,14 +83,42 @@ class MjpegReader:
 
     This works with the multipart streams served by phone camera apps and with
     ESP32-CAM ``/stream`` endpoints, without depending on an FFmpeg build.
+
+    Two things keep the picture live instead of drifting behind:
+
+    * a small thread drains the socket as fast as the phone sends, keeping only
+      the **newest** complete JPEG.  Decoding never throttles the network, so a
+      slow frame cannot build up a queue of stale frames (the classic MJPEG
+      "the video is 5 seconds late" problem);
+    * when ``max_width`` is set, a 1080p phone stream is decoded straight to half
+      or quarter size (``IMREAD_REDUCED_COLOR_*``) instead of decoding the full
+      frame and resizing it afterwards, which is several times cheaper.
     """
 
-    def __init__(self, url: str, timeout: float = 10.0, username: str = "", password: str = ""):
+    def __init__(
+        self,
+        url: str,
+        timeout: float = 10.0,
+        username: str = "",
+        password: str = "",
+        max_width: int = 0,
+    ):
         self.url, self.username, self.password = _split_credentials(url, username, password)
         self.timeout = timeout
+        self.max_width = max(0, int(max_width or 0))
         self._response = None
         self._buffer = bytearray()
+        self._reduce = 1
 
+        self._lock = threading.Condition()
+        self._latest: bytes | None = None
+        self._seq = 0
+        self._consumed = 0
+        self._error = ""
+        self._drain_stop = threading.Event()
+        self._drain_thread: threading.Thread | None = None
+
+    # -- connection ---------------------------------------------------------
     def open(self) -> None:
         headers = {
             "User-Agent": "Mozilla/5.0 (FaceCam; smart-home prototype)",
@@ -103,37 +131,126 @@ class MjpegReader:
         request = urllib.request.Request(self.url, headers=headers)
         self._response = urllib.request.urlopen(request, timeout=self.timeout)
 
+        self._buffer.clear()
+        self._latest = None
+        self._seq = 0
+        self._consumed = 0
+        self._error = ""
+        self._drain_stop.clear()
+        self._drain_thread = threading.Thread(
+            target=self._drain, name="facecam-mjpeg", daemon=True
+        )
+        self._drain_thread.start()
+
+        # Fail at open() (and therefore reconnect quickly) when the URL answers
+        # but never sends a frame.
+        deadline = time.monotonic() + self.timeout
+        with self._lock:
+            while self._latest is None and not self._error:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                self._lock.wait(remaining)
+            error = self._error
+        if self._latest is None:
+            self.close()
+            raise CameraError(f"camera stream sent no frame{': ' + error if error else ''}")
+
+    def _set_error(self, message: str) -> None:
+        with self._lock:
+            self._error = message
+            self._lock.notify_all()
+
+    def _drain(self) -> None:
+        """Read the socket continuously; publish only the newest complete JPEG."""
+
+        response = self._response
+        # read1() returns as soon as *some* data is available.  Plain read(n)
+        # waits for n bytes, which makes small frames arrive in bursts and get
+        # dropped as "stale" — and adds latency on low-bitrate streams.
+        read = getattr(response, "read1", None) or response.read
+        try:
+            while not self._drain_stop.is_set():
+                chunk = read(65536)
+                if not chunk:
+                    self._set_error("camera stream ended")
+                    return
+                self._buffer.extend(chunk)
+                self._publish_newest()
+        except Exception as exc:  # socket closed / timed out / reset
+            if not self._drain_stop.is_set():
+                self._set_error(str(exc) or exc.__class__.__name__)
+
+    def _publish_newest(self) -> None:
+        buffer = self._buffer
+        end = buffer.rfind(b"\xff\xd9")
+        if end < 0:
+            # Not a JPEG stream (or a huge frame): do not grow forever.
+            if len(buffer) > 8_000_000:
+                del buffer[: len(buffer) - 4_000_000]
+            return
+        start = buffer.rfind(b"\xff\xd8", 0, end)
+        if start < 0:
+            del buffer[: end + 2]
+            return
+        jpeg = bytes(buffer[start : end + 2])
+        del buffer[: end + 2]        # anything older is already stale
+        with self._lock:
+            self._latest = jpeg
+            self._seq += 1
+            self._lock.notify_all()
+
+    # -- frames -------------------------------------------------------------
+    def _decode(self, jpeg: bytes) -> np.ndarray | None:
+        flags = cv2.IMREAD_COLOR
+        if self._reduce == 2:
+            flags = cv2.IMREAD_REDUCED_COLOR_2
+        elif self._reduce == 4:
+            flags = cv2.IMREAD_REDUCED_COLOR_4
+        image = cv2.imdecode(np.frombuffer(jpeg, np.uint8), flags)
+        if image is not None and self._reduce == 1 and self.max_width:
+            # Learn the stream's real size once, then decode later frames
+            # already reduced.
+            ratio = image.shape[1] / float(self.max_width)
+            if ratio >= 3.0:
+                self._reduce = 4
+            elif ratio >= 1.75:
+                self._reduce = 2
+        return image
+
     def read(self) -> np.ndarray:
         if self._response is None:
             raise CameraError("stream is not open")
 
-        while True:
-            start = self._buffer.find(b"\xff\xd8")
-            if start >= 0:
-                end = self._buffer.find(b"\xff\xd9", start + 2)
-                if end >= 0:
-                    jpeg = bytes(self._buffer[start : end + 2])
-                    del self._buffer[: end + 2]
-                    image = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
-                    if image is not None:
-                        return image
-                    continue
+        with self._lock:
+            while self._seq == self._consumed:
+                if self._error:
+                    raise CameraError(self._error)
+                if not self._lock.wait(self.timeout):
+                    raise CameraError(self._error or "no new frame from the camera")
+            jpeg = self._latest
+            self._consumed = self._seq
+        if jpeg is None:
+            raise CameraError("no frame from the camera")
 
-            chunk = self._response.read(8192)
-            if not chunk:
-                raise CameraError("camera stream ended")
-            self._buffer.extend(chunk)
-            # If a server sends something that is not a JPEG stream, do not
-            # grow memory forever.
-            if len(self._buffer) > 8_000_000:
-                self._buffer = self._buffer[-4_000_000:]
+        image = self._decode(jpeg)
+        if image is None:
+            raise CameraError("could not decode a camera frame")
+        return image
 
     def close(self) -> None:
-        if self._response is not None:
+        self._drain_stop.set()
+        response, self._response = self._response, None
+        if response is not None:
             try:
-                self._response.close()
-            finally:
-                self._response = None
+                response.close()
+            except Exception:
+                pass
+        thread, self._drain_thread = self._drain_thread, None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
+        with self._lock:
+            self._lock.notify_all()
 
 
 class OpenCvReader:
@@ -234,7 +351,13 @@ def make_reader(cfg: CameraConfig) -> Reader:
             mode = "opencv"
 
     if mode == "mjpeg":
-        return MjpegReader(cfg.url, cfg.read_timeout_s, cfg.username, cfg.password)
+        return MjpegReader(
+            cfg.url,
+            cfg.read_timeout_s,
+            cfg.username,
+            cfg.password,
+            max_width=cfg.max_width,
+        )
     if mode == "snapshot":
         return SnapshotReader(
             cfg.url,

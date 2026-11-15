@@ -34,7 +34,7 @@ def main() -> int:
     parser.add_argument("--host", help="Phone IP, e.g. 192.168.1.50")
     parser.add_argument("--url", help="Test exactly this URL")
     parser.add_argument("--config", help="Path to config.json")
-    parser.add_argument("--timeout", type=float, default=3.0, help="Per-URL timeout (seconds)")
+    parser.add_argument("--timeout", type=float, default=8.0, help="Per-URL timeout (seconds)")
     parser.add_argument("--all", action="store_true", help="Keep trying after the first success")
     args = parser.parse_args()
 

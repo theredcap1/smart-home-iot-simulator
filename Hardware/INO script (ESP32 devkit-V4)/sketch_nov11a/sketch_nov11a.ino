@@ -11,8 +11,8 @@
 #include <DHT.h>
 
 // --- WI-FI & HIVEMQ CREDENTIALS ---
-const char* ssid = "WIFI";
-const char* password = "PASSWORD";
+const char* ssid = "IdoomFibre_ATaNA45TU";
+const char* password = "fE4xmvEc";
 const char* mqtt_server = "broker.hivemq.com";
 const int mqtt_port = 1883;
 const char* MQTT_PREFIX = "houssem/smarthome";
@@ -302,7 +302,7 @@ void setup() {
   // Send initial telemetry immediately on boot, then every 1 minute (60,000 ms)
   reconnectMQTT();
   sendTelemetry();
-  timer.setInterval(60000L, sendTelemetry);
+  timer.setInterval(5000L, sendTelemetry);
 }
 
 void loop() {

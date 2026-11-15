@@ -48,8 +48,10 @@ class RecognitionConfig:
     threshold: float = 0.45
     min_face_px: int = 60
     max_faces: int = 5
-    # Run recognition on every Nth camera frame (2 = about half the frame rate).
-    process_every: int = 2
+    # Recognition runs in its own thread, capped at this many analyses per
+    # second. The video stream never waits for it, so this only trades CPU for
+    # how quickly a new face is picked up.
+    max_fps: float = 10.0
     ctx_id: int = -1  # -1 = CPU, 0 = first GPU (if onnxruntime-gpu is installed)
 
 
@@ -81,7 +83,7 @@ class WebConfig:
     host: str = "0.0.0.0"
     port: int = 8090
     jpeg_quality: int = 80
-    stream_fps: float = 12.0
+    stream_fps: float = 20.0
     title: str = "Garage Face Camera"
 
 
@@ -194,8 +196,10 @@ def validate_for_run(cfg: AppConfig) -> None:
         raise SystemExit(f"camera.mode must be auto/mjpeg/opencv/snapshot, got {cfg.camera.mode!r}")
     if not 0.0 < cfg.recognition.threshold < 1.0:
         raise SystemExit("recognition.threshold must be between 0 and 1")
-    if cfg.recognition.process_every < 1:
-        raise SystemExit("recognition.process_every must be >= 1")
+    if cfg.recognition.max_fps <= 0:
+        raise SystemExit("recognition.max_fps must be greater than 0")
+    if cfg.web.stream_fps <= 0:
+        raise SystemExit("web.stream_fps must be greater than 0")
     if cfg.recognition.det_size < 160:
         raise SystemExit("recognition.det_size must be >= 160")
     if not 0 < cfg.web.port < 65536:

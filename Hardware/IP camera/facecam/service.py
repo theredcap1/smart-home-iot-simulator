@@ -14,6 +14,7 @@ from .events import EventLog
 from .garage import GarageController
 from .gallery import Gallery
 from .overlay import draw_overlay
+from .pacing import sleep_until
 from .recognizer import FaceResult, FaceRecognizer
 from .web import FrameHub, WebServer
 
@@ -34,6 +35,14 @@ class LiveState:
         with self.lock:
             self.faces = list(faces)
             self.inference_ms = inference_ms
+
+    def set_fps(self, value: float) -> None:
+        with self.lock:
+            self.recognition_fps = value
+
+    def set_error(self, message: str) -> None:
+        with self.lock:
+            self.last_error = message
 
     def snapshot(self) -> tuple[list[FaceResult], float, float, str]:
         with self.lock:
@@ -126,6 +135,105 @@ class GarageGate:
         self.streak = 0
 
 
+class RecognitionWorker:
+    """Run recognition in its own thread so the video stream never waits for it."""
+
+    def __init__(
+        self,
+        cfg,
+        camera: CameraWorker,
+        recognizer: FaceRecognizer,
+        gallery: Gallery,
+        live: LiveState,
+        events: EventLog,
+        gate: GarageGate,
+        garage: GarageController | None,
+        logger=log,
+    ):
+        self.cfg = cfg
+        self.camera = camera
+        self.recognizer = recognizer
+        self.gallery = gallery
+        self.live = live
+        self.events = events
+        self.gate = gate
+        self.garage = garage
+        self.logger = logger
+        self._stop = threading.Event()
+        self._thread = threading.Thread(
+            target=self._run, name="facecam-recognition", daemon=True
+        )
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=3.0)
+
+    def _run(self) -> None:
+        last_label = ""
+        last_log = 0.0
+        last_frame = None
+        mark = time.time()
+        count = 0
+        # Never spin faster than max_fps: recognition is the expensive part.
+        budget = 1.0 / max(0.5, float(self.cfg.max_fps))
+
+        while not self._stop.is_set():
+            frame = self.camera.read()
+            if frame is None:
+                self._stop.wait(0.03)
+                continue
+            # Analyse each camera frame at most once, so a 5 fps camera is not
+            # run through the model ten times a second for nothing.
+            if frame is last_frame:
+                self._stop.wait(min(0.02, budget))
+                continue
+            last_frame = frame
+
+            started = time.perf_counter()
+            now = time.time()
+            try:
+                analysis = self.recognizer.analyze(frame.image)
+                faces = analysis.faces
+                self.live.update(faces, analysis.inference_ms)
+                self.live.set_error("")
+            except Exception as exc:
+                faces = []
+                self.live.update([], 0.0)
+                self.live.set_error(str(exc))
+                if now - last_log > 2.0:
+                    self.logger(f"recognition: error: {exc}")
+                    last_log = now
+
+            count += 1
+            elapsed = now - mark
+            if elapsed >= 1.0:
+                self.live.set_fps(count / elapsed)
+                mark = now
+                count = 0
+
+            self.gate.update(faces, now, self.garage)
+            self.gallery.reload_if_changed()
+
+            label = face_summary(faces)
+            if (label != last_label and faces) or now - last_log > 5.0:
+                self.logger(label)
+                last_label = label
+                last_log = now
+                if faces:
+                    self.events.add(
+                        "face",
+                        label=label,
+                        faces=[face.to_dict() for face in faces],
+                    )
+
+            remaining = budget - (time.perf_counter() - started)
+            if remaining > 0:
+                self._stop.wait(remaining)
+
+
 def _garage_disabled_status(cfg: GarageConfig) -> dict:
     return {
         "enabled": False,
@@ -169,6 +277,7 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
         log("garage: DISABLED (safe default; recognition and preview still work)")
 
     started_at = time.time()
+    stream_stats = {"fps": 0.0, "frames": 0}
 
     def status() -> dict:
         now = time.time()
@@ -202,6 +311,10 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                 "faces": [face.to_dict() for face in faces],
                 "error": last_error,
             },
+            "stream": {
+                "fps": round(stream_stats["fps"], 1),
+                "frames": stream_stats["frames"],
+            },
             "garage": garage.status() if garage is not None else _garage_disabled_status(cfg.garage),
             "gallery": gallery.public(),
             "events": events.recent(15),
@@ -218,15 +331,27 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
     log(f"open the live page: {web.url}")
 
     gate = GarageGate(cfg.garage, events)
-    last_results: list[FaceResult] = []
-    last_inference = 0.0
-    last_label = ""
-    last_log = 0.0
+    worker = RecognitionWorker(
+        cfg.recognition,
+        camera,
+        recognizer,
+        gallery,
+        live,
+        events,
+        gate,
+        garage,
+        logger=log,
+    )
+    worker.start()
     last_camera_connected = False
-    process_counter = 0
-    recog_mark = time.time()
-    recog_count = 0
+    last_frame = None
     window_ok = window
+    pub_mark = time.perf_counter()
+    pub_count = 0
+    # The camera thread delivers frames as fast as the phone sends them. Cap
+    # the annotated stream so JPEG encoding never eats a whole core, and never
+    # re-render a frame that was already published.
+    stream_interval = 1.0 / max(0.5, float(cfg.web.stream_fps))
 
     log("ready - Ctrl+C to stop")
 
@@ -244,6 +369,12 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                 time.sleep(0.02)
                 continue
 
+            if frame is last_frame:
+                time.sleep(0.002)
+                continue
+            last_frame = frame
+            frame_started = time.perf_counter()
+
             if camera.connected != last_camera_connected:
                 last_camera_connected = camera.connected
                 events.add("camera", connected=camera.connected, error=camera.error)
@@ -252,45 +383,9 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                 else:
                     log(f"camera: lost ({camera.error})")
 
-            process_counter += 1
-            if process_counter % max(1, cfg.recognition.process_every) == 0:
-                now = time.time()
-                try:
-                    analysis = recognizer.analyze(frame.image)
-                    last_results = analysis.faces
-                    last_inference = analysis.inference_ms
-                    live.update(last_results, last_inference)
-                    live.last_error = ""
-                except Exception as exc:
-                    last_results = []
-                    last_inference = 0.0
-                    live.update([], 0.0)
-                    live.last_error = str(exc)
-                    if now - last_log > 2.0:
-                        log(f"recognition: error: {exc}")
-                        last_log = now
-
-                recog_count += 1
-                elapsed = now - recog_mark
-                if elapsed >= 1.0:
-                    live.recognition_fps = recog_count / elapsed
-                    recog_mark = now
-                    recog_count = 0
-
-                gate.update(last_results, now, garage)
-                gallery.reload_if_changed()
-
-                label = face_summary(last_results)
-                if (label != last_label and last_results) or now - last_log > 5.0:
-                    log(label)
-                    last_label = label
-                    last_log = now
-                    if last_results:
-                        events.add(
-                            "face",
-                            label=label,
-                            faces=[face.to_dict() for face in last_results],
-                        )
+            # The stream only reads the latest recognition result; it never runs
+            # the model itself, so a slow frame cannot stall the video.
+            faces, inference_ms, recognition_fps, _ = live.snapshot()
 
             garage_status = (
                 garage.status() if garage is not None else _garage_disabled_status(cfg.garage)
@@ -306,10 +401,10 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
 
             annotated = draw_overlay(
                 frame.image,
-                last_results,
+                faces,
                 camera_fps=camera.fps,
-                recognition_fps=live.recognition_fps,
-                inference_ms=last_inference,
+                recognition_fps=recognition_fps,
+                inference_ms=inference_ms,
                 garage_label=garage_label,
                 garage_ok=bool(garage_status["enabled"] and garage_status["connected"]),
                 title=cfg.web.title,
@@ -321,6 +416,13 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
             )
             if ok:
                 hub.publish(buffer.tobytes())
+                pub_count += 1
+                stream_stats["frames"] += 1
+                pub_now = time.perf_counter()
+                if pub_now - pub_mark >= 1.0:
+                    stream_stats["fps"] = pub_count / (pub_now - pub_mark)
+                    pub_mark = pub_now
+                    pub_count = 0
 
             if window_ok:
                 try:
@@ -332,9 +434,12 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                     window_ok = False
                     log(f"window: disabled ({exc})")
 
+            sleep_until(frame_started + stream_interval)
+
     except KeyboardInterrupt:
         log("stopping")
     finally:
+        worker.stop()
         camera.stop()
         web.stop()
         if garage is not None:

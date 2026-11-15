@@ -123,10 +123,11 @@
     const camera = status.camera || {};
     const recognition = status.recognition || {};
     const garage = status.garage || {};
+    const streamStats = status.stream || {};
     const faces = recognition.faces || [];
 
     $("stat-camera").textContent = camera.connected
-      ? `${camera.width}×${camera.height} @ ${camera.fps} fps`
+      ? `${camera.width}×${camera.height} @ ${streamStats.fps || camera.fps} fps`
       : "offline";
     $("stat-faces").textContent = String(faces.length);
     $("stat-inference").textContent = `${recognition.inference_ms || 0} ms @ ${recognition.fps || 0} fps`;

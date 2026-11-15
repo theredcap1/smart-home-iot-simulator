@@ -72,6 +72,23 @@ run.bat                          # terminal + http://localhost:8090
    `http://192.168.1.50:8080`.
 4. Open that address in the phone's own browser first; if the app shows a video
    page, the server is running.
+5. In the app's video settings, choose **720p**, not 1080p. FaceCam downscales
+   to 960 px wide anyway, and 720p needs half the Wi-Fi bandwidth, so it starts
+   faster and drops far fewer frames.
+6. Keep the phone **plugged in and the screen on** while it streams. Android
+   throttles Wi-Fi when the phone sleeps, which shows up as a laggy picture
+   (pings to the phone jump to hundreds of milliseconds). Disable battery
+   optimisation for the camera app if it still happens.
+
+If the video stutters, first check the link, not the PC:
+
+```
+ping -n 20 192.168.1.50
+```
+
+On a healthy Wi-Fi the average should be **under 10 ms with no losses**. Values
+in the hundreds of milliseconds mean the phone is too far from the router or is
+power-saving, and no software setting on the PC can fix that.
 
 Common stream paths (the app and its port vary):
 
@@ -248,7 +265,9 @@ All in `config.json`:
 |---|---|---|
 | `recognition.threshold` | `0.45` | Cosine similarity needed to accept a face. Higher = stricter. |
 | `recognition.det_size` | `640` | Detector input. `320` is faster, `640` is more reliable at distance. |
-| `recognition.process_every` | `2` | Run recognition every Nth frame; keeps the stream smooth. |
+| `recognition.max_fps` | `10` | How many times per second a frame is analysed. Runs in its own thread, so it never slows the video. |
+| `web.stream_fps` | `20` | Cap on the annotated video rate. `30` looks smoother, `12` saves CPU. |
+| `camera.max_width` | `960` | Downscale width before recognition and display. `640` is faster. |
 | `recognition.min_face_px` | `60` | Ignore faces smaller than this (too far to be reliable). |
 | `recognition.det_thresh` | `0.5` | Detector confidence before a face is considered. |
 | `recognition.model` | `buffalo_s` | `buffalo_l` is more accurate but slower and larger. |
@@ -279,7 +298,7 @@ accepted, raise it to `0.50–0.55` and re-enroll with more samples.
 | `UnidentifiedImageError` / "did not return a JPEG" | The URL is an HTML page, not the stream. Use `/video`, `/mjpeg` or `/shot.jpg`. |
 | Web page opens but no video | Camera not connected yet — the page says so. Check the terminal for the camera error. |
 | `Cannot start the web page ... port in use` | Change `web.port` or stop the other program. `doctor.bat` checks the port. |
-| Slow / laggy video | Lower `camera.max_width` to `640`, use `det_size: 320`, or increase `process_every` to `3`. |
+| Slow / laggy video | Check the Wi-Fi first: `ping` the phone, it should stay under ~10 ms (see §3). Then set the phone app to 720p, keep it plugged in, lower `camera.max_width` to `640`, lower `recognition.max_fps` to `5`, or use `det_size: 320`. |
 | Face not recognized | Re-enroll with better light and 5+ samples; lower `threshold` slightly; get closer so the face is > 60 px. |
 | Someone else is recognized as you | Raise `threshold`, re-enroll with fewer blurry samples, and check the reported similarity in the terminal. |
 | Model download fails | The first run needs internet. Re-run `doctor.bat --download-model`. |
@@ -356,17 +375,20 @@ IP camera/
 
 ## 11. How it works
 
-1. A background thread reads the camera continuously and keeps only the newest
-   frame, so recognition can never build a lagging video queue.
-2. Every `process_every` frames, InsightFace detects faces and computes a
-   512-D normalized embedding for each.
+1. A background thread drains the MJPEG socket and keeps only the **newest**
+   complete JPEG; the camera thread decodes it and keeps only the newest frame.
+   A slow step therefore drops frames instead of queuing them, which is what
+   would otherwise make the video drift seconds behind the real world.
+2. A second thread analyses up to `recognition.max_fps` frames per second:
+   InsightFace detects faces and computes a 512-D normalized embedding for each.
+   The video loop only reads the latest result, so it never waits for the model.
 3. Each embedding is compared (cosine similarity) against every enrolled
    sample; the best match above `threshold` names the face.
 4. The gallery's `allow` flag decides whether that name may open the garage.
 5. The garage gate requires the same allowed name in `confirm_frames`
    consecutive recognition frames, then publishes `ON` once per cooldown.
-6. The annotated frame is JPEG-encoded and pushed to the local web page and to
-   `/stream.mjpg`.
+6. The annotated frame is JPEG-encoded at most `web.stream_fps` times per second
+   and pushed to the local web page and to `/stream.mjpg`.
 
 The MQTT command is exactly what the existing ESP32 sketch already handles:
 
