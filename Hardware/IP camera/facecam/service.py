@@ -65,15 +65,51 @@ class GarageGate:
         self.last_open = 0.0
         self.last_attempt = 0.0
         self.last_disabled_log = 0.0
+        # auto-close bookkeeping: only a door that FaceCam opened is ever closed by it
+        self.opened_by_face = False
+        self.last_allowed_seen = 0.0
+        self.last_close_attempt = 0.0
+        self.last_who = ("", 0.0)
+
+    def check_close(self, now: float, garage: GarageController | None) -> None:
+        """Close the garage once the allowed person has been gone for close_after_s.
+
+        Called on every loop turn (also while the camera is down), so a lost
+        camera never leaves a door that FaceCam opened standing open.
+        """
+
+        if not self.opened_by_face or garage is None or not self.cfg.auto_close:
+            return
+        if garage.door_state == "closed" and now - self.last_open > 3.0:
+            self.opened_by_face = False      # someone/something already closed it
+            return
+        if now - self.last_allowed_seen < self.cfg.close_after_s:
+            return
+        if now - self.last_close_attempt < self.cfg.retry_s:
+            return
+        self.last_close_attempt = now
+        name, similarity = self.last_who
+        sent, message = garage.close_door(name, similarity)
+        if sent:
+            self.opened_by_face = False
+            log(f"garage: CLOSE sent ({name} gone for {self.cfg.close_after_s:.0f}s)")
+            self.events.add("garage_close", name=name, topic=garage.command_topic)
+        else:
+            log(f"garage: close failed: {message}")
+            self.events.add("garage_error", name=name, error=f"close: {message}")
 
     def update(self, faces: list[FaceResult], now: float, garage: GarageController | None) -> None:
         allowed = [face for face in faces if face.known and face.allowed and face.name]
         if not allowed:
             self.candidate = None
             self.streak = 0
+            self.check_close(now, garage)
             return
 
         best = max(allowed, key=lambda face: face.similarity)
+        self.last_allowed_seen = now
+        self.last_who = (best.name, best.similarity)
+        self.check_close(now, garage)
         if best.name == self.candidate:
             self.streak += 1
         else:
@@ -83,7 +119,7 @@ class GarageGate:
         if self.streak < self.cfg.confirm_frames:
             return
 
-        if garage is None or not self.cfg.enabled:
+        if garage is None or not garage.enabled:
             if now - self.last_disabled_log < max(10.0, self.cfg.cooldown_s):
                 return
             self.last_disabled_log = now
@@ -108,6 +144,7 @@ class GarageGate:
         sent, message = garage.open(best.name, best.similarity)
         if sent:
             self.last_open = now
+            self.opened_by_face = True
             log(f"garage: OPEN sent for {best.name} ({best.similarity:.2f})")
             self.events.add(
                 "garage_open",
@@ -124,20 +161,6 @@ class GarageGate:
                 error=message,
             )
         self.streak = 0
-
-
-def _garage_disabled_status(cfg: GarageConfig) -> dict:
-    return {
-        "enabled": False,
-        "connected": False,
-        "broker": cfg.broker,
-        "port": cfg.port,
-        "topic": f"{cfg.prefix.rstrip('/')}/{cfg.command_topic.lstrip('/')}",
-        "event_topic": f"{cfg.prefix.rstrip('/')}/{cfg.event_topic.lstrip('/')}" if cfg.event_topic else "",
-        "last_open": None,
-        "last_error": "",
-        "cooldown_s": cfg.cooldown_s,
-    }
 
 
 def run(cfg: AppConfig, *, window: bool = False) -> int:
@@ -162,11 +185,13 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
 
     live = LiveState()
     hub = FrameHub()
-    garage = GarageController(cfg.garage, logger=log) if cfg.garage.enabled else None
-    if garage is not None:
+    # Always created so the web page can arm it later; it only connects to MQTT
+    # (and may only publish) once armed. Starts armed only if garage.enabled.
+    garage = GarageController(cfg.garage, logger=log)
+    if garage.armed:
         garage.start()
     else:
-        log("garage: DISABLED (safe default; recognition and preview still work)")
+        log("garage: DISARMED (safe default; recognition and preview still work)")
 
     started_at = time.time()
 
@@ -202,13 +227,21 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                 "faces": [face.to_dict() for face in faces],
                 "error": last_error,
             },
-            "garage": garage.status() if garage is not None else _garage_disabled_status(cfg.garage),
+            "garage": garage.status(),
             "gallery": gallery.public(),
             "events": events.recent(15),
         }
 
+    def set_armed(armed: bool) -> dict:
+        if armed:
+            garage.arm()
+        else:
+            garage.disarm()
+        events.add("garage_armed" if armed else "garage_disarmed")
+        return garage.status()
+
     try:
-        web = WebServer(cfg.web, hub, status, cfg.web_dir, logger=log)
+        web = WebServer(cfg.web, hub, status, cfg.web_dir, logger=log, set_armed=set_armed)
     except OSError as exc:
         raise SystemExit(
             f"Cannot start the web page on {cfg.web.host}:{cfg.web.port}: {exc}. "
@@ -234,6 +267,7 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
         while True:
             frame = camera.read()
             if frame is None:
+                gate.check_close(time.time(), garage)     # a lost camera must not leave the door open
                 if window_ok:
                     try:
                         key = cv2.waitKey(1) & 0xFF
@@ -292,9 +326,7 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                             faces=[face.to_dict() for face in last_results],
                         )
 
-            garage_status = (
-                garage.status() if garage is not None else _garage_disabled_status(cfg.garage)
-            )
+            garage_status = garage.status()
             if not garage_status["enabled"]:
                 garage_label = "GARAGE OFF"
             elif garage_status["connected"]:
@@ -337,8 +369,7 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
     finally:
         camera.stop()
         web.stop()
-        if garage is not None:
-            garage.close()
+        garage.close()
         cv2.destroyAllWindows()
 
     return 0

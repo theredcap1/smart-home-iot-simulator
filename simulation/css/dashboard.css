@@ -141,6 +141,11 @@ input[type=range]:disabled { opacity: .35; }
 .linkish[hidden] { display: none; }
 .access { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); transition: background .3s, border-color .3s; }
 .access-ic { font-size: 26px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #ffffff10; flex: none; }
+.real-garage { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); }
+.real-garage[hidden] { display: none; }
+.real-garage .rg-text { flex: 1 1 160px; min-width: 0; }
+.real-garage .primary-btn { padding: 8px 14px; }
+.real-garage .primary-btn[data-armed="true"] { background: transparent; color: var(--bad); border-color: var(--bad); }
 .access[data-kind="ok"] { background: #4cc38a1f; border-color: #4cc38a88; }
 .access[data-kind="ok"] b { color: var(--ok); }
 .access[data-kind="denied"] { background: #f06a6a1f; border-color: #f06a6a88; }

@@ -238,6 +238,49 @@ for `garage.cooldown_s` (30 s). If MQTT is offline the attempt is retried after
 The service also publishes a small JSON event to
 `houssem/smarthome/face/event` on each open (no image data).
 
+### Arm / disarm from the dashboard
+
+When the dashboard shows FaceCam's stream (`http://127.0.0.1:8090/stream.mjpg`,
+on `start.bat` or on the hosted site) a **Real garage (ESP32)** row appears
+with an **Arm / Disarm** button and the door state. FaceCam always starts
+*disarmed* unless `garage.enabled` is true; arming is a deliberate click and the
+MQTT connection is only opened the first time you arm. Only pages listed in
+`web.allowed_origins` (the web.app site and `localhost:8080` by default) can use
+the button; other websites are refused with 403.
+
+### Auto-close
+
+Off by default. With `garage.auto_close: true` (or `run.bat --auto-close`)
+FaceCam publishes `OFF` once the allowed person has been out of the picture for
+`garage.close_after_s` (20 s). It only closes a door **it** opened, also when the
+camera drops, and also if you disarmed in the meantime. If the ESP32 already
+reports the door closed, nothing is sent.
+
+The ESP32 reports its real state (retained `ON`/`OFF`) on
+`houssem/smarthome/garage`; FaceCam listens to it (`garage.state_topic`) and
+shows it as the door state.
+
+### Test without the ESP32
+
+`mock_esp32.bat` behaves like the sketch: it listens on `<prefix>/garage/set`
+(`ON`/`1`/`TRUE`/`OPEN` opens, anything else closes), prints
+`GARAGE OPEN (gate LED ON)` / `CLOSED`, and publishes the retained state.
+
+The default topic is on the public HiveMQ broker, so use a private prefix for
+tests (use the same one on both sides):
+
+```
+mock_esp32.bat --suggest-prefix                    # prints e.g. facecam-test/ab12cd34
+mock_esp32.bat --prefix facecam-test/ab12cd34
+run.bat --garage --auto-close --prefix facecam-test/ab12cd34
+```
+
+Show an enrolled, allowed face: the mock prints OPEN after 3 recognitions; leave
+the picture: it prints CLOSED after `close_after_s`. Unknown or denied faces do
+nothing. `test_gate.bat` runs the offline checks of that logic (no camera/MQTT).
+To see the 3D house follow it, turn the simulator's HiveMQ link on with the same
+prefix.
+
 ---
 
 ## 7. Tuning
@@ -254,6 +297,9 @@ All in `config.json`:
 | `recognition.model` | `buffalo_s` | `buffalo_l` is more accurate but slower and larger. |
 | `garage.confirm_frames` | `3` | Consecutive agreeing frames before opening. |
 | `garage.cooldown_s` | `30` | Minimum time between garage commands. |
+| `garage.auto_close` | `false` | Publish `OFF` after the allowed person has left the picture. |
+| `garage.close_after_s` | `20` | Seconds without an allowed face before closing. |
+| `web.allowed_origins` | web.app + localhost:8080 | Pages allowed to arm/disarm and read `/status.json` from a browser. |
 | `web.port` | `8090` | Live page port. |
 | `web.host` | `0.0.0.0` | `0.0.0.0` lets other devices on the LAN open the page. |
 
@@ -333,6 +379,8 @@ IP camera/
 ├─ probe.bat              find and test the camera URL
 ├─ doctor.bat             environment + camera + MQTT checks
 ├─ test_garage.bat        publish ON/OFF once (with confirmation)
+├─ mock_esp32.bat         fake ESP32 garage for testing without the board
+├─ test_gate.bat          offline checks of the garage gate / auto-close
 ├─ facecam/
 │  ├─ camera.py           MJPEG, OpenCV and snapshot readers + probe
 │  ├─ config.py           dataclasses + config.json loader
