@@ -55,10 +55,12 @@ async function poll() {
 // FaceCam decides and publishes; this row only arms/disarms it and shows the door state it reports.
 // Works from the hosted site too: FaceCam allows this page's origin (web.allowed_origins).
 let fcGarage = null;         // last garage status from FaceCam's /status.json, null = no FaceCam here
+let fcPresence = null;       // who is in front of the camera (FaceCam's smoothed answer)
 
 function faceCamBase() {
   if (bridge?.running && bridge.facecamPort) return `${location.protocol}//${location.hostname}:${bridge.facecamPort}`;
-  if (!bridge && isLoopbackUrl(cfg.url)) { try { return new URL(cfg.url).origin; } catch { /* bad url */ } }
+  // FaceCam started by hand (run.bat), also when the page is served by start.bat without it running there
+  if (isLoopbackUrl(cfg.url)) { try { return new URL(cfg.url).origin; } catch { /* bad url */ } }
   return null;
 }
 
@@ -70,14 +72,24 @@ function renderGarage() {
   let text, kind = '';
   if (!g.armed) text = 'Disarmed';
   else if (!g.connected) { text = 'Armed · connecting…'; kind = 'y'; }
+  else if (g.esp32 === 'offline') { text = 'Armed · ESP32 offline'; kind = 'r'; }
+  else if (g.esp32 === 'checking') { text = 'Armed · checking ESP32…'; kind = 'y'; }
   else if (g.door_state === 'open') { text = 'Armed · door OPEN'; kind = 'g'; }
   else if (g.door_state === 'closed') { text = 'Armed · door closed'; kind = 'g'; }
-  else { text = 'Armed · no ESP32 answer yet'; kind = 'y'; }
+  else { text = 'Armed · ESP32 online'; kind = 'g'; }
   setPill('realGarageState', text, kind);
-  $('realGarageSub').textContent = !g.armed
+  const p = fcPresence;
+  const who = p?.state === 'allowed' ? `${p.name} is in front of the camera (${Math.round(p.similarity * 100)} %). `
+    : p?.state === 'looking' ? 'A face is in view but not usable: face the camera. '
+    : p?.state === 'denied' ? `${p.name} is in front (not allowed). `
+    : p?.state === 'unknown' ? 'An unknown person is in front. ' : '';
+  let how = !g.armed
     ? 'Faces are recognised, but the garage will not open.'
     : g.auto_close ? `Opens for an allowed face, closes ${g.close_after_s} s after they leave the picture.`
       : 'Opens for an allowed face. Closing is manual.';
+  if (g.armed && g.esp32 === 'offline') how = 'The ESP32 has not been heard from: commands are sent but nothing will move.';
+  else if (g.armed && g.last_ack === 'none') how = 'The last command was sent, but the ESP32 did not confirm it.';
+  $('realGarageSub').textContent = who + how;
   const btn = $('realGarageBtn');
   btn.textContent = g.armed ? 'Disarm' : 'Arm';
   btn.dataset.armed = String(!!g.armed);
@@ -88,8 +100,10 @@ async function pollGarage() {
   if (!base) { fcGarage = null; renderGarage(); return; }
   try {
     const res = await fetch(`${base}/status.json`, { cache: 'no-store' });
-    fcGarage = (await res.json()).garage || null;
-  } catch { fcGarage = null; }
+    const st = await res.json();
+    fcGarage = st.garage || null;
+    fcPresence = st.presence || null;
+  } catch { fcGarage = null; fcPresence = null; }
   renderGarage();
 }
 

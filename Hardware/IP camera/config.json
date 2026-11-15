@@ -13,12 +13,23 @@
     "model": "buffalo_s",
     "model_root": ".models",
     "det_size": 640,
-    "det_thresh": 0.5,
+    "det_thresh": 0.6,
     "threshold": 0.45,
-    "min_face_px": 60,
+    "min_face_px": 80,
+    "max_yaw": 0.45,
+    "min_sharpness": 25.0,
+    "min_quality": 0.45,
     "max_faces": 5,
     "process_every": 2,
     "ctx_id": -1
+  },
+  "presence": {
+    "window_s": 2.5,
+    "confirm_hits": 3,
+    "min_ratio": 0.5,
+    "open_similarity": 0.5,
+    "smooth_n": 5,
+    "leave_grace_s": 2.0
   },
   "garage": {
     "enabled": false,
@@ -32,10 +43,11 @@
     "event_topic": "face/event",
     "open_payload": "ON",
     "cooldown_s": 30.0,
-    "confirm_frames": 3,
     "client_id": "facecam-garage",
     "retain_command": false,
-    "retry_s": 5.0
+    "retry_s": 5.0,
+    "auto_close": true,
+    "close_after_s": 10.0
   },
   "web": {
     "host": "0.0.0.0",

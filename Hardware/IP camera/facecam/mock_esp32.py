@@ -49,7 +49,19 @@ def main() -> int:
     command_topic = f"{prefix}/{cfg.command_topic.lstrip('/')}"
     state_topic = f"{prefix}/{cfg.state_topic.lstrip('/')}"
     event_topic = f"{prefix}/{cfg.event_topic.lstrip('/')}" if cfg.event_topic else ""
+    telemetry_topic = f"{prefix}/{cfg.telemetry_topic.lstrip('/')}" if cfg.telemetry_topic else ""
     state = {"open": False}
+
+    def publish_telemetry(client) -> None:
+        """Like the sketch: a non-retained reading (here: fixed numbers) so FaceCam sees a live board."""
+
+        if telemetry_topic:
+            client.publish(
+                telemetry_topic,
+                '{"temp":21.5,"hum":45.0,"brightness_pct":60,"motion":0,"garage_open":%s}' % ("true" if state["open"] else "false"),
+                qos=0,
+                retain=False,
+            )
 
     def publish_state(client) -> None:
         client.publish(state_topic, "ON" if state["open"] else "OFF", qos=1, retain=True)
@@ -64,6 +76,7 @@ def main() -> int:
         if event_topic:
             client.subscribe(event_topic, qos=0)
         publish_state(client)            # like the sketch on (re)connect
+        publish_telemetry(client)
         print(f"[{stamp()}] garage is CLOSED (waiting for a face)")
 
     def on_message(client, userdata, message):
@@ -99,9 +112,13 @@ def main() -> int:
     print(f"mock ESP32 garage - prefix {prefix!r} (Ctrl+C to stop)")
     client.connect_async(cfg.broker, cfg.port, keepalive=30)
     client.loop_start()
+    last_telemetry = time.time()
     try:
         while True:
             time.sleep(0.5)
+            if time.time() - last_telemetry >= 30 and client.is_connected():
+                publish_telemetry(client)       # the real board does this every 60 s
+                last_telemetry = time.time()
     except KeyboardInterrupt:
         print("\nstopping")
     finally:

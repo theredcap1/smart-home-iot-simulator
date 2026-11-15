@@ -1,9 +1,10 @@
-"""Main service: camera -> recognition -> overlay -> web page -> garage."""
+"""Main service: camera -> recognition -> presence -> overlay -> web page -> garage."""
 
 from __future__ import annotations
 
 import threading
 import time
+import warnings
 from datetime import datetime
 
 import cv2
@@ -14,8 +15,13 @@ from .events import EventLog
 from .garage import GarageController
 from .gallery import Gallery
 from .overlay import draw_overlay
+from .presence import ALLOWED, PresenceState, PresenceTracker
 from .recognizer import FaceResult, FaceRecognizer
 from .web import FrameHub, WebServer
+
+# insightface still calls a scikit-image API that is deprecated; harmless, but it
+# prints a multi-line warning in the middle of the log.
+warnings.filterwarnings("ignore", category=FutureWarning, module=r"insightface\..*")
 
 
 def log(message: str) -> None:
@@ -45,7 +51,9 @@ def face_summary(faces: list[FaceResult]) -> str:
         return "no face"
     parts: list[str] = []
     for face in faces:
-        if face.known and face.allowed:
+        if not face.usable:
+            parts.append(f"({face.reason or 'unusable'}) {face.similarity:.2f}")
+        elif face.known and face.allowed:
             parts.append(f"{face.name} {face.similarity:.2f} ALLOW")
         elif face.known:
             parts.append(f"{face.name} {face.similarity:.2f} DENY")
@@ -54,14 +62,24 @@ def face_summary(faces: list[FaceResult]) -> str:
     return " | ".join(parts)
 
 
+def presence_summary(p: PresenceState) -> str:
+    if p.state == "allowed":
+        return f"presence: ALLOWED {p.name} (similarity {p.similarity:.2f})"
+    if p.state == "denied":
+        return f"presence: DENIED {p.name} (similarity {p.similarity:.2f}) - never opens"
+    if p.state == "unknown":
+        return f"presence: unknown person (best similarity {p.similarity:.2f}) - never opens"
+    if p.state == "looking":
+        return "presence: a face is in view but not usable (turned away / blurred / too far)"
+    return "presence: nobody in view"
+
+
 class GarageGate:
-    """Debounce recognition and publish the garage command at most once per cooldown."""
+    """Turns the smoothed presence into garage commands: open once, close when they are gone."""
 
     def __init__(self, cfg: GarageConfig, events: EventLog):
         self.cfg = cfg
         self.events = events
-        self.candidate: str | None = None
-        self.streak = 0
         self.last_open = 0.0
         self.last_attempt = 0.0
         self.last_disabled_log = 0.0
@@ -98,41 +116,24 @@ class GarageGate:
             log(f"garage: close failed: {message}")
             self.events.add("garage_error", name=name, error=f"close: {message}")
 
-    def update(self, faces: list[FaceResult], now: float, garage: GarageController | None) -> None:
-        allowed = [face for face in faces if face.known and face.allowed and face.name]
-        if not allowed:
-            self.candidate = None
-            self.streak = 0
-            self.check_close(now, garage)
-            return
-
-        best = max(allowed, key=lambda face: face.similarity)
-        self.last_allowed_seen = now
-        self.last_who = (best.name, best.similarity)
+    def update(self, presence: PresenceState, now: float, garage: GarageController | None) -> None:
+        if presence.state == ALLOWED and presence.name:
+            self.last_allowed_seen = presence.last_allowed_at or now
+            self.last_who = (presence.name, presence.similarity)
         self.check_close(now, garage)
-        if best.name == self.candidate:
-            self.streak += 1
-        else:
-            self.candidate = best.name
-            self.streak = 1
-
-        if self.streak < self.cfg.confirm_frames:
+        if presence.state != ALLOWED or not presence.name:
             return
 
+        name, similarity = presence.name, presence.similarity
         if garage is None or not garage.enabled:
             if now - self.last_disabled_log < max(10.0, self.cfg.cooldown_s):
                 return
             self.last_disabled_log = now
             log(
-                f"garage: DISABLED - would open for {best.name} "
-                f"({best.similarity:.2f}); set garage.enabled=true to arm it"
+                f"garage: DISARMED - would open for {name} "
+                f"({similarity:.2f}); press Arm on the dashboard (or run with --garage)"
             )
-            self.events.add(
-                "garage_would_open",
-                name=best.name,
-                similarity=round(best.similarity, 3),
-            )
-            self.streak = 0
+            self.events.add("garage_would_open", name=name, similarity=round(similarity, 3))
             return
 
         if now - self.last_open < self.cfg.cooldown_s:
@@ -141,29 +142,18 @@ class GarageGate:
             return
         self.last_attempt = now
 
-        sent, message = garage.open(best.name, best.similarity)
+        sent, message = garage.open(name, similarity)
         if sent:
             self.last_open = now
             self.opened_by_face = True
-            log(f"garage: OPEN sent for {best.name} ({best.similarity:.2f})")
-            self.events.add(
-                "garage_open",
-                name=best.name,
-                similarity=round(best.similarity, 3),
-                topic=garage.command_topic,
-            )
+            log(f"garage: OPEN sent for {name} ({similarity:.2f})")
+            self.events.add("garage_open", name=name, similarity=round(similarity, 3), topic=garage.command_topic)
         else:
-            log(f"garage: open failed for {best.name}: {message}")
-            self.events.add(
-                "garage_error",
-                name=best.name,
-                similarity=round(best.similarity, 3),
-                error=message,
-            )
-        self.streak = 0
+            log(f"garage: open failed for {name}: {message}")
+            self.events.add("garage_error", name=name, similarity=round(similarity, 3), error=message)
 
 
-def run(cfg: AppConfig, *, window: bool = False) -> int:
+def run(cfg: AppConfig, *, window: bool = False, verbose: bool = False) -> int:
     validate_for_run(cfg)
 
     log("FaceCam starting")
@@ -176,6 +166,13 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
     log(f"gallery: {gallery.summary()}")
     if not gallery.entries():
         log("gallery: no faces yet - run enroll.bat --name <you> --allow")
+    else:
+        thin = [e.name for e in gallery.entries() if e.samples < 8]
+        if thin:
+            log(
+                f"gallery: {', '.join(thin)} has fewer than 8 samples - recognition will be shaky; "
+                "re-enroll with enroll.bat (10 samples, turn your head a little)"
+            )
 
     recognizer = FaceRecognizer(cfg.recognition, gallery, logger=log)
 
@@ -185,13 +182,18 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
 
     live = LiveState()
     hub = FrameHub()
+    presence = PresenceTracker(cfg.presence)
     # Always created so the web page can arm it later; it only connects to MQTT
     # (and may only publish) once armed. Starts armed only if garage.enabled.
     garage = GarageController(cfg.garage, logger=log)
+    garage.event_sink = events.add
     if garage.armed:
         garage.start()
     else:
         log("garage: DISARMED (safe default; recognition and preview still work)")
+    log(
+        f"garage: auto-close {'ON, ' + format(cfg.garage.close_after_s, '.0f') + ' s after the last allowed face' if cfg.garage.auto_close else 'OFF'}"
+    )
 
     started_at = time.time()
 
@@ -205,6 +207,7 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
             "ok": True,
             "title": cfg.web.title,
             "uptime_s": round(now - started_at, 1),
+            "server_time": now,
             "camera": {
                 "connected": camera.connected,
                 "url": redact_url(cfg.camera.url),
@@ -227,6 +230,8 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                 "faces": [face.to_dict() for face in faces],
                 "error": last_error,
             },
+            # the stable answer ("who is in front of the camera"): use this, not the raw faces
+            "presence": presence.snapshot(now).to_dict(now),
             "garage": garage.status(),
             "gallery": gallery.public(),
             "events": events.recent(15),
@@ -255,11 +260,30 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
     last_inference = 0.0
     last_label = ""
     last_log = 0.0
+    last_stats = time.time()
+    stats = {"frames": 0, "usable": 0, "allowed": 0}
+    last_presence = presence.snapshot(time.time())
     last_camera_connected = False
     process_counter = 0
     recog_mark = time.time()
     recog_count = 0
     window_ok = window
+
+    def on_presence(now: float, current: PresenceState) -> None:
+        """Log and record presence changes (not every frame)."""
+
+        nonlocal last_presence
+        if current.state != last_presence.state or (
+            current.state == ALLOWED and current.name != last_presence.name
+        ):
+            log(presence_summary(current))
+            events.add(
+                "presence",
+                state=current.state,
+                name=current.name,
+                similarity=round(current.similarity, 3),
+            )
+        last_presence = current
 
     log("ready - Ctrl+C to stop")
 
@@ -267,7 +291,15 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
         while True:
             frame = camera.read()
             if frame is None:
-                gate.check_close(time.time(), garage)     # a lost camera must not leave the door open
+                now = time.time()
+                # No picture (camera lost / stalled): nobody is "present" any more, and a
+                # door FaceCam opened must still close.
+                if last_results:
+                    last_results = []
+                    live.update([], 0.0)
+                current = presence.update([], now)
+                on_presence(now, current)
+                gate.update(current, now, garage)
                 if window_ok:
                     try:
                         key = cv2.waitKey(1) & 0xFF
@@ -275,7 +307,7 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                             break
                     except cv2.error:
                         window_ok = False
-                time.sleep(0.02)
+                time.sleep(0.05)
                 continue
 
             if camera.connected != last_camera_connected:
@@ -311,20 +343,29 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                     recog_mark = now
                     recog_count = 0
 
-                gate.update(last_results, now, garage)
+                current = presence.update(last_results, now)
+                on_presence(now, current)
+                gate.update(current, now, garage)
                 gallery.reload_if_changed()
 
-                label = face_summary(last_results)
-                if (label != last_label and last_results) or now - last_log > 5.0:
-                    log(label)
-                    last_label = label
-                    last_log = now
-                    if last_results:
-                        events.add(
-                            "face",
-                            label=label,
-                            faces=[face.to_dict() for face in last_results],
+                if last_results:
+                    stats["frames"] += 1
+                    stats["usable"] += sum(1 for face in last_results if face.usable)
+                    stats["allowed"] += sum(1 for face in last_results if face.usable and face.known and face.allowed)
+
+                if verbose:
+                    label = face_summary(last_results)
+                    if label != last_label and last_results:
+                        log(label)
+                        last_label = label
+                if now - last_stats >= 15.0:
+                    if stats["frames"]:
+                        log(
+                            f"stats: {stats['frames']} frames with a face, {stats['usable']} usable, "
+                            f"{stats['allowed']} matched an allowed person"
                         )
+                    last_stats = now
+                    stats = {"frames": 0, "usable": 0, "allowed": 0}
 
             garage_status = garage.status()
             if not garage_status["enabled"]:
@@ -335,6 +376,8 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                 garage_label = "GARAGE MQTT..."
             if garage_status.get("last_open"):
                 garage_label = f"OPEN {garage_status['last_open']}"
+            if garage_status["enabled"] and garage_status.get("esp32") == "offline":
+                garage_label += " (ESP32 OFFLINE)"
 
             annotated = draw_overlay(
                 frame.image,
@@ -343,8 +386,13 @@ def run(cfg: AppConfig, *, window: bool = False) -> int:
                 recognition_fps=live.recognition_fps,
                 inference_ms=last_inference,
                 garage_label=garage_label,
-                garage_ok=bool(garage_status["enabled"] and garage_status["connected"]),
+                garage_ok=bool(
+                    garage_status["enabled"]
+                    and garage_status["connected"]
+                    and garage_status.get("esp32") != "offline"
+                ),
                 title=cfg.web.title,
+                presence=last_presence,
             )
             ok, buffer = cv2.imencode(
                 ".jpg",

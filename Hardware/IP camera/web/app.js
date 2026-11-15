@@ -47,6 +47,7 @@
   }
 
   function faceBadge(face) {
+    if (face.usable === false) return '<span class="badge unknown">' + escapeHtml(face.reason || "not usable") + "</span>";
     if (face.known && face.allowed) return '<span class="badge allow">allow</span>';
     if (face.known) return '<span class="badge deny">deny</span>';
     return '<span class="badge unknown">unknown</span>';
@@ -70,6 +71,17 @@
     }).join("");
   }
 
+  function presenceText(presence) {
+    if (!presence) return "—";
+    switch (presence.state) {
+      case "allowed": return presence.name + " (" + Math.round(presence.similarity * 100) + " %)";
+      case "denied": return presence.name + " — not allowed";
+      case "unknown": return "unknown person";
+      case "looking": return "face not usable";
+      default: return "nobody";
+    }
+  }
+
   function renderGallery(gallery) {
     const list = $("gallery");
     if (!gallery || !gallery.names || gallery.names.length === 0) {
@@ -91,6 +103,20 @@
     switch (event.kind) {
       case "garage_open":
         return `Garage opened for ${event.name} (${Number(event.similarity).toFixed(2)})`;
+      case "presence":
+        return event.state === "allowed" ? `${event.name} is in front of the camera`
+          : event.state === "none" ? "Nobody in front of the camera"
+          : event.state === "looking" ? "Face in view but not usable (turned away / blurred)"
+          : event.state === "denied" ? `${event.name} is in front (not allowed)`
+          : "Unknown person in front";
+      case "garage_close":
+        return `Garage closed (${event.name || "nobody"} gone)`;
+      case "garage_unacked":
+        return `Command ${event.command} sent, but the ESP32 did not answer (${event.esp32})`;
+      case "garage_armed":
+        return "Garage armed";
+      case "garage_disarmed":
+        return "Garage disarmed";
       case "garage_would_open":
         return `Would open for ${event.name} (garage disabled)`;
       case "garage_error":
@@ -128,6 +154,7 @@
     $("stat-camera").textContent = camera.connected
       ? `${camera.width}×${camera.height} @ ${camera.fps} fps`
       : "offline";
+    $("stat-presence").textContent = presenceText(status.presence);
     $("stat-faces").textContent = String(faces.length);
     $("stat-inference").textContent = `${recognition.inference_ms || 0} ms @ ${recognition.fps || 0} fps`;
 
@@ -136,6 +163,8 @@
       garageText = "disabled";
     } else if (garage.connected) {
       garageText = garage.last_open ? `open ${garage.last_open}` : "armed";
+      if (garage.esp32 === "offline") garageText += " · ESP32 offline";
+      else if (garage.esp32 === "checking") garageText += " · checking ESP32";
     } else {
       garageText = "mqtt offline";
     }

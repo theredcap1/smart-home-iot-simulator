@@ -118,9 +118,9 @@ function renderAccess() {
   } else if (!state.settings.faceAccess) {
     sub = 'Face access is off: nobody is let in automatically.';
   } else {
-    sub = { watching: 'Watching: checks the camera every 5 seconds.',
-      starting: 'Camera starting…',
-      unavailable: 'Runs when the app is started with start.bat and a camera is connected.',
+    sub = { watching: 'Watching: FaceCam is checked every 2 seconds.',
+      starting: 'FaceCam is running, waiting for the camera picture…',
+      unavailable: 'FaceCam not reachable. Start run.bat on this computer (allow local-network access if the browser asks) and keep the 3D simulator open in another tab.',
       off: 'Connect a camera to let known people in automatically.' }[a.watching] || '';
   }
   if (el.dataset.kind !== kind) el.dataset.kind = kind;

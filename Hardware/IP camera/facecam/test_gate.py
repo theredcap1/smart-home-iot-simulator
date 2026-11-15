@@ -1,13 +1,18 @@
 """Offline checks for the garage gate (no camera, no MQTT, no models).
 
     test_gate.bat            (or: python -m facecam.test_gate)
+
+The gate receives the smoothed presence (see presence.py / test_presence.py) and
+turns it into open / close commands.
 """
 
 from __future__ import annotations
 
 from .config import GarageConfig
-from .recognizer import FaceResult
+from .presence import ALLOWED, DENIED, LOOKING, NONE, UNKNOWN, PresenceState
 from .service import GarageGate
+
+BASE = 1_000_000.0     # like time.time()
 
 
 class FakeEvents:
@@ -38,121 +43,132 @@ class FakeGarage:
         return True, "sent"
 
 
-def face(name: str | None, *, known=True, allowed=True, sim=0.8) -> FaceResult:
-    return FaceResult(bbox=(0, 0, 100, 100), det_score=0.9, name=name, similarity=sim, known=known, allowed=allowed)
-
-
-BASE = 1_000_000.0  # like time.time(): the gate's timers start at 0
-
-ALLOWED = lambda: [face("Alice")]          # noqa: E731
-DENIED = lambda: [face("Mallory", allowed=False)]   # noqa: E731
-UNKNOWN = lambda: [face(None, known=False, allowed=False, sim=0.1)]  # noqa: E731
+def presence(state: str, now: float, *, last_allowed: float | None = None, name: str = "Alice") -> PresenceState:
+    return PresenceState(
+        state=state,
+        name=name if state in (ALLOWED, DENIED) else None,
+        similarity=0.62,
+        since=now,
+        last_allowed_at=last_allowed if last_allowed is not None else (now if state == ALLOWED else 0.0),
+    )
 
 
 def make(**overrides):
-    cfg = GarageConfig(enabled=True, confirm_frames=3, cooldown_s=30, retry_s=1, auto_close=True, close_after_s=20)
+    cfg = GarageConfig(enabled=True, cooldown_s=30, retry_s=1, auto_close=True, close_after_s=10)
     for key, value in overrides.items():
         setattr(cfg, key, value)
     events = FakeEvents()
     return GarageGate(cfg, events), FakeGarage(), events
 
 
-def feed(gate, garage, faces_fn, start, seconds, step=0.5):
-    t = start
-    end = start + seconds
-    while t < end:
-        gate.update(faces_fn() if faces_fn else [], t, garage)
-        t += step
-    return t
+class Clock:
+    """Feeds the gate one presence state per 0.5 s and remembers when the person was last seen."""
+
+    def __init__(self, gate, garage, start=BASE):
+        self.gate, self.garage, self.t, self.last_allowed = gate, garage, start, None
+
+    def stay(self, state: str, seconds: float, step: float = 0.5, name: str = "Alice"):
+        end = self.t + seconds
+        while self.t < end:
+            if state == ALLOWED:
+                self.last_allowed = self.t
+            self.gate.update(presence(state, self.t, last_allowed=self.last_allowed, name=name), self.t, self.garage)
+            self.t += step
 
 
-def test_needs_confirm_frames():
+def test_allowed_presence_opens_once():
     gate, garage, _ = make()
-    gate.update(ALLOWED(), BASE, garage)
-    gate.update(ALLOWED(), BASE + 0.5, garage)
-    assert garage.calls == [], "must not open before 3 agreeing frames"
-    gate.update(ALLOWED(), BASE + 1.0, garage)
-    assert garage.calls == ["open"]
+    Clock(gate, garage).stay(ALLOWED, 10)
+    assert garage.calls == ["open"], "opens once, not every frame"
 
 
-def test_denied_and_unknown_never_open():
-    for faces_fn in (DENIED, UNKNOWN):
+def test_other_states_never_open():
+    for state in (NONE, LOOKING, DENIED, UNKNOWN):
         gate, garage, _ = make()
-        feed(gate, garage, faces_fn, BASE, 10)
-        assert garage.calls == [], f"{faces_fn.__name__ if hasattr(faces_fn, '__name__') else faces_fn} opened"
+        Clock(gate, garage).stay(state, 30)
+        assert garage.calls == [], f"{state} opened the garage"
 
 
 def test_disarmed_never_opens_but_logs():
     gate, garage, events = make()
     garage.enabled = False
-    feed(gate, garage, ALLOWED, BASE, 5)
+    Clock(gate, garage).stay(ALLOWED, 5)
     assert garage.calls == []
     assert "garage_would_open" in events.kinds()
 
 
-def test_cooldown_blocks_repeat():
+def test_cooldown_blocks_a_second_open():
     gate, garage, _ = make(cooldown_s=30)
-    feed(gate, garage, ALLOWED, BASE, 10)            # opens once, person still in front
+    clock = Clock(gate, garage)
+    clock.stay(ALLOWED, 3)
+    clock.stay(NONE, 5)
+    clock.stay(ALLOWED, 3)            # back within the cooldown
     assert garage.calls.count("open") == 1
 
 
 def test_auto_close_after_person_leaves():
-    gate, garage, events = make(close_after_s=20)
-    t = feed(gate, garage, ALLOWED, BASE, 3)
+    gate, garage, events = make(close_after_s=10)
+    clock = Clock(gate, garage)
+    clock.stay(ALLOWED, 3)
     assert garage.calls == ["open"]
-    t = feed(gate, garage, None, t, 19)           # 19 s gone: still open
+    clock.stay(NONE, 9)               # 9 s gone: still open
     assert "close" not in garage.calls
-    feed(gate, garage, None, t, 3)                # > 20 s gone: closes, once
+    clock.stay(NONE, 3)               # > 10 s gone: closes, once
     assert garage.calls == ["open", "close"]
-    feed(gate, garage, None, t + 3, 30)
+    clock.stay(NONE, 30)
     assert garage.calls == ["open", "close"], "must close only once"
     assert "garage_close" in events.kinds()
 
 
-def test_person_returning_keeps_it_open():
-    gate, garage, _ = make(close_after_s=20)
-    t = feed(gate, garage, ALLOWED, BASE, 3)
-    t = feed(gate, garage, None, t, 15)
-    t = feed(gate, garage, ALLOWED, t, 3)         # back before 20 s
-    t = feed(gate, garage, None, t, 15)
+def test_looking_away_does_not_close_early():
+    gate, garage, _ = make(close_after_s=10)
+    clock = Clock(gate, garage)
+    clock.stay(ALLOWED, 3)
+    clock.stay(LOOKING, 8)            # turned to the screen for 8 s
+    clock.stay(ALLOWED, 3)            # back
+    clock.stay(LOOKING, 8)
     assert "close" not in garage.calls
 
 
 def test_never_closes_a_door_it_did_not_open():
     gate, garage, _ = make()
-    feed(gate, garage, None, BASE, 100)
-    assert garage.calls == []
-    feed(gate, garage, DENIED, BASE + 100, 100)
+    clock = Clock(gate, garage)
+    clock.stay(NONE, 100)
+    clock.stay(DENIED, 100)
     assert garage.calls == []
 
 
-def test_auto_close_off_by_default():
+def test_auto_close_can_be_turned_off():
     gate, garage, _ = make(auto_close=False)
-    t = feed(gate, garage, ALLOWED, BASE, 3)
-    feed(gate, garage, None, t, 60)
+    clock = Clock(gate, garage)
+    clock.stay(ALLOWED, 3)
+    clock.stay(NONE, 60)
     assert garage.calls == ["open"]
 
 
 def test_closes_even_if_disarmed_meanwhile():
     gate, garage, _ = make()
-    t = feed(gate, garage, ALLOWED, BASE, 3)
-    garage.enabled = False                        # disarm while the door is open
-    feed(gate, garage, None, t, 25)
+    clock = Clock(gate, garage)
+    clock.stay(ALLOWED, 3)
+    garage.enabled = False            # disarm while the door is open
+    clock.stay(NONE, 15)
     assert garage.calls == ["open", "close"], "disarming must not leave the door stuck open"
 
 
 def test_door_already_closed_by_someone_else():
     gate, garage, _ = make()
-    t = feed(gate, garage, ALLOWED, BASE, 3)
-    garage.door_state = "closed"                  # ESP32 reports closed (manual close)
-    feed(gate, garage, None, t + 5, 40)
+    clock = Clock(gate, garage)
+    clock.stay(ALLOWED, 3)
+    garage.door_state = "closed"      # the ESP32 reports closed (manual close)
+    clock.stay(NONE, 40)
     assert garage.calls == ["open"], "no redundant close when the ESP32 already reports closed"
 
 
 def test_close_works_without_frames():
-    gate, garage, _ = make(close_after_s=20)
-    t = feed(gate, garage, ALLOWED, BASE, 3)
-    gate.check_close(t + 25, garage)              # camera lost: main loop calls check_close
+    gate, garage, _ = make(close_after_s=10)
+    clock = Clock(gate, garage)
+    clock.stay(ALLOWED, 3)
+    gate.check_close(clock.t + 15, garage)          # camera lost: the main loop still calls check_close
     assert garage.calls == ["open", "close"]
 
 

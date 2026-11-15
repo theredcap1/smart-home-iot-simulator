@@ -42,11 +42,17 @@ class RecognitionConfig:
     model: str = "buffalo_s"
     model_root: str = ".models"
     det_size: int = 640
-    det_thresh: float = 0.5
+    det_thresh: float = 0.6
     # Cosine similarity above which a face is considered a match.
     # 0.40-0.50 is a good starting point for ArcFace embeddings.
     threshold: float = 0.45
-    min_face_px: int = 60
+    min_face_px: int = 80
+    # Quality gate: a face that is turned away, blurred or too small is "unusable":
+    # it is neither a match nor a mismatch, so it can neither open the garage
+    # nor cancel a person who is already recognised (see presence.py).
+    max_yaw: float = 0.45         # |nose - eye midpoint| / eye distance (0 = frontal, ~0.5 = 45 degrees)
+    min_sharpness: float = 25.0   # variance of the Laplacian of the 96x96 face crop
+    min_quality: float = 0.45     # combined 0..1 score (detector confidence, pose, sharpness)
     max_faces: int = 5
     # Run recognition on every Nth camera frame (2 = about half the frame rate).
     process_every: int = 2
@@ -68,19 +74,44 @@ class GarageConfig:
     event_topic: str = "face/event"
     open_payload: str = "ON"
     cooldown_s: float = 30.0
-    # How many consecutive recognition frames must agree before opening.
+    # Deprecated: the debounce is now presence.confirm_hits (kept so old config.json loads).
     confirm_frames: int = 3
     client_id: str = "facecam-garage"
     retain_command: bool = False
     # Retry a failed publish (e.g. broker offline) after this many seconds.
     retry_s: float = 5.0
-    # Opt-in: close the garage (publish close_payload) once the allowed person has
-    # been out of the frame for close_after_s. Only closes what FaceCam opened.
-    auto_close: bool = False
+    # Close the garage (publish close_payload) once the allowed person has been out
+    # of the frame for close_after_s. Only closes what FaceCam opened. Closing is the
+    # safe direction, so it is on by default; opening still needs the garage armed.
+    auto_close: bool = True
     close_after_s: float = 10.0
     close_payload: str = "OFF"
-    # The ESP32 publishes its real state (ON/OFF, retained) on <prefix>/<state_topic>.
+    # The ESP32 publishes its real state (ON/OFF, retained) on <prefix>/<state_topic>
+    # and a non-retained telemetry message every 60 s (proof that it is alive).
     state_topic: str = "garage"
+    telemetry_topic: str = "telemetry"
+    # No message from the ESP32 for this long = offline (retained state is then stale).
+    esp32_timeout_s: float = 90.0
+    # After a command, wait this long for the ESP32 to echo its new state.
+    ack_timeout_s: float = 3.0
+
+
+@dataclass
+class PresenceConfig:
+    """Who is in front of the camera, smoothed over time (see presence.py)."""
+
+    # Look at this many seconds of recognition frames.
+    window_s: float = 2.5
+    # Usable matches of an allowed person needed in the window ...
+    confirm_hits: int = 3
+    # ... and at least this share of all usable frames in the window.
+    min_ratio: float = 0.5
+    # Mean similarity of those matches must reach this (a bit above the per-frame threshold).
+    open_similarity: float = 0.50
+    # Average the last N matches for the reported similarity.
+    smooth_n: int = 5
+    # An allowed person stays "present" this long after the last usable match.
+    leave_grace_s: float = 2.0
 
 
 @dataclass
@@ -113,6 +144,7 @@ class AppConfig:
     camera: CameraConfig = field(default_factory=CameraConfig)
     recognition: RecognitionConfig = field(default_factory=RecognitionConfig)
     garage: GarageConfig = field(default_factory=GarageConfig)
+    presence: PresenceConfig = field(default_factory=PresenceConfig)
     web: WebConfig = field(default_factory=WebConfig)
     storage: StorageConfig = field(default_factory=StorageConfig)
 
@@ -228,3 +260,12 @@ def validate_for_run(cfg: AppConfig) -> None:
         raise SystemExit("garage.cooldown_s must be >= 0")
     if cfg.garage.close_after_s < 1:
         raise SystemExit("garage.close_after_s must be >= 1")
+    p = cfg.presence
+    if p.window_s <= 0 or p.leave_grace_s < 0:
+        raise SystemExit("presence.window_s must be > 0 and presence.leave_grace_s >= 0")
+    if p.confirm_hits < 1 or p.smooth_n < 1:
+        raise SystemExit("presence.confirm_hits and presence.smooth_n must be >= 1")
+    if not 0.0 <= p.min_ratio <= 1.0:
+        raise SystemExit("presence.min_ratio must be between 0 and 1")
+    if not 0.0 < p.open_similarity < 1.0:
+        raise SystemExit("presence.open_similarity must be between 0 and 1")
