@@ -9,6 +9,7 @@ import { setSpeed, setPaused } from './core/clock.js';
 import { devices } from './devices/index.js';
 import { environmentLambda } from './cloud/lambdas/environmentLambda.js';
 import { thermostatLambda } from './cloud/lambdas/thermostatLambda.js';
+import { accessLambda } from './cloud/lambdas/accessLambda.js';
 import { publish } from './cloud/iotCore.js';
 import { TOPICS } from './config.js';
 import { startRain } from './world/weather.js';
@@ -16,6 +17,12 @@ import { setSoil } from './world/soil.js';
 import { setRemoteEnabled } from './net/hivemq.js';
 
 const { securityNode, lightNode, gardenNode, garageNode, soilNode, curtainNode } = devices;
+
+/** Ask the FaceAccess Lambda to open the garage blinds to `position` %: it opens only for an allowed face. */
+function requestOpen(position, source) {
+  const opened = accessLambda.onOpenRequest({ position, source });
+  if (!opened) changed();            // denied: put the slider back where the blinds are
+}
 
 // Thermostat limits, coldest first; each stays at least 1 °C above the previous one
 const THERMO_ORDER = ['heatOnBelowC', 'heatOffAtC', 'acOffAtC', 'acOnAboveC'];
@@ -91,8 +98,10 @@ export const actions = {
   openSoilControl: () => bus.emit('ui:soil'),
 
   // ---- Garage ----
-  toggleBlinds: () => garageNode.setBlinds(state.garage.target > 0 ? 0 : 1),
-  setBlindsPosition: pct => garageNode.setBlinds(pct / 100),
+  // Closing is free; opening (even partly) goes through face recognition (FaceAccess Lambda).
+  toggleBlinds: () => (state.garage.target > 0 ? garageNode.setBlinds(0) : requestOpen(100, 'click')),
+  setBlindsPosition: pct => (pct / 100 > state.garage.target + 0.005
+    ? requestOpen(pct, 'dashboard') : garageNode.setBlinds(pct / 100)),
   toggleFaceAccess() { state.settings.faceAccess = !state.settings.faceAccess; changed(); },
   toggleAutoBlinds() { state.settings.autoBlinds = !state.settings.autoBlinds; changed(); },
   setBlindsAutoClose(s) { state.settings.blindsAutoCloseS = s; changed(); },

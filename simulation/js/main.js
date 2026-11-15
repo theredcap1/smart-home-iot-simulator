@@ -74,7 +74,7 @@ startClock();
 const link = startHost({ actions, scene });
 // 8. Optional link to the real house on HiveMQ (🌐 button, off by default)
 initHiveMq();
-// 9. Garage camera: FaceCam's recognition every 5 s → home/garage/face → FaceAccess Lambda
+// 9. Garage camera: FaceCam's recognition every second → home/garage/face → FaceAccess Lambda (gates opening)
 startFaceWatch();
 
 // 10. Debug handle — type `app` in the browser console

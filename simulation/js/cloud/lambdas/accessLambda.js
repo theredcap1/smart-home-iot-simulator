@@ -1,59 +1,78 @@
-// Garage access by face — triggered by each home/garage/face message (the
-// camera reports the face it sees, every SIM.FACE_POLL_S seconds).
-//   allowed person  → {"blinds":"open"} to the garage + {"light":"on"} (LED lamp),
-//                     SNS "welcome", AccessEvents GRANTED
-//   denied / unknown → nothing opens, SNS "access denied", AccessEvents DENIED
-//   checkClose       every second: lowers the blinds SIM.FACE_CLOSE_S after the
-//                    allowed person was last seen (only if a face opened them)
-// The same decision for the same person is not repeated within SIM.FACE_REPEAT_S
-// (they are still standing in front of the camera). Turned off with settings.faceAccess.
+// Garage access by face. Face recognition runs all the time (net/faceWatch.js
+// publishes home/garage/face every SIM.FACE_POLL_S s while someone is in view);
+// the blinds only OPEN when someone asks for it AND the camera sees an allowed face.
+//   onFace         each home/garage/face message: remember who is in front of the camera
+//   onOpenRequest  a request to open the blinds (dashboard, 3D click, garage motion):
+//                    allowed person   → {"blinds":"open"} (or the asked position), SNS "welcome",
+//                                       AccessEvents GRANTED
+//                    denied / unknown → blinds stay closed, SNS "access denied", AccessEvents DENIED
+//                    nobody in view   → blinds stay closed (no face to check)
+// A face counts as "in view" for SIM.FACE_FRESH_S real seconds after it was last reported.
+// Closing is never checked. settings.faceAccess = false turns the check off (anyone can open).
 import { defineLambda } from './runtime.js';
 import { sns, dynamodb } from '../storage.js';
-import { state, changed } from '../../core/state.js';
-import { TOPICS, SIM } from '../../config.js';
+import { state, changed, currentFace } from '../../core/state.js';
+import { TOPICS } from '../../config.js';
 
 const pct = s => `${Math.round(Math.max(0, s) * 100)} %`;
 
 export const accessLambda = defineLambda('FaceAccess', {
-  onFace(event, ctx) {
-    const name = event.known ? event.name : 'Unknown person';
-    const allowed = !!(event.known && event.allowed);
-    if (allowed) ctx.mem.lastAllowedAt = state.t;
-
-    const last = ctx.mem.last;
-    if (last && last.name === name && last.allowed === allowed && state.t - last.at < SIM.FACE_REPEAT_S) return;
-    ctx.mem.last = { name, allowed, at: state.t };
-
-    if (!state.settings.faceAccess) {
-      ctx.log(`${name} seen, face access is off → nothing done`);
-      state.access.last = { name, allowed, similarity: event.similarity, at: state.t, action: 'face access off' };
-      changed();
-      return;
-    }
-
-    if (allowed) {
-      ctx.log(`${name} recognised (${pct(event.similarity)}) → {"blinds":"open"} + {"light":"on"}`);
-      if (state.garage.target < 1) ctx.command(TOPICS.BLINDS_CMD, { blinds: 'open', source: 'face' });
-      if (!state.room.light) ctx.command(TOPICS.LIGHT_CMD, { light: 'on', source: 'face' });
-      ctx.mem.openedByFace = true;
-      sns.notify('🙂 Welcome home', `${name} recognised (${pct(event.similarity)}) — garage opening, light on`);
-      dynamodb.putItem('AccessEvents', { type: 'GRANTED', detail: name });
-      state.access.last = { name, allowed, similarity: event.similarity, at: state.t, action: 'garage opened, light on' };
-    } else {
-      const why = event.known ? 'not allowed in' : 'not a known person';
-      ctx.log(`${name} (${why}) → access denied, garage stays closed`);
-      sns.notify('⛔ Access denied', `${name} at the garage — ${why}. Garage stays closed.`);
-      dynamodb.putItem('AccessEvents', { type: 'DENIED', detail: name });
-      state.access.last = { name, allowed, similarity: event.similarity, at: state.t, action: 'garage kept closed' };
-    }
-    changed();
+  onFace(event) {
+    const prev = state.access.seen;
+    state.access.seen = {
+      name: event.known ? event.name : 'Unknown person',
+      known: !!event.known,
+      allowed: !!(event.known && event.allowed),
+      similarity: event.similarity,
+      seenAt: Date.now(),
+    };
+    if (!prev || prev.name !== state.access.seen.name || prev.allowed !== state.access.seen.allowed) changed();
   },
 
-  checkClose(event, ctx) {
-    if (!ctx.mem.openedByFace || state.garage.target !== 1) return;
-    if (state.t - (ctx.mem.lastAllowedAt ?? -999) < SIM.FACE_CLOSE_S) return;
-    ctx.mem.openedByFace = false;
-    ctx.log(`nobody allowed seen for ${SIM.FACE_CLOSE_S}s → {"blinds":"close"}`);
-    ctx.command(TOPICS.BLINDS_CMD, { blinds: 'close', source: 'face' });
+  /** event: { position: 0–100, source: 'dashboard' | 'click' | 'motion' }. Returns true if it opens. */
+  onOpenRequest(event, ctx) {
+    const position = event.position ?? 100;
+    const cmd = position >= 100 ? { blinds: 'open', source: 'face' } : { position, source: 'face' };
+    const quietDeny = event.source === 'motion';     // a passer-by must not spam "access denied"
+
+    if (!state.settings.faceAccess) {
+      ctx.log(`open requested (${event.source}), face check is off → ${JSON.stringify(cmd)}`);
+      ctx.command(TOPICS.BLINDS_CMD, cmd);
+      return true;
+    }
+
+    const face = currentFace();
+    const decide = (allowed, name, action, similarity = 0) => {
+      state.access.last = { name, allowed, similarity, at: state.t, action };
+      changed();
+    };
+
+    if (!face) {
+      ctx.log(`open requested (${event.source}), nobody in front of the camera → blinds stay closed`);
+      if (!quietDeny) {
+        sns.notify('⛔ Access denied', 'Nobody in front of the garage camera. Garage stays closed.');
+        dynamodb.putItem('AccessEvents', { type: 'DENIED', detail: 'No face' });
+        decide(false, 'No face', 'garage kept closed');
+      }
+      return false;
+    }
+
+    if (face.allowed) {
+      ctx.log(`open requested (${event.source}), ${face.name} recognised (${pct(face.similarity)}) → ${JSON.stringify(cmd)}`);
+      ctx.command(TOPICS.BLINDS_CMD, cmd);
+      sns.notify('🙂 Welcome home', `${face.name} recognised (${pct(face.similarity)}) — garage opening`);
+      dynamodb.putItem('AccessEvents', { type: 'GRANTED', detail: face.name });
+      decide(true, face.name, 'garage opened', face.similarity);
+      return true;
+    }
+
+    const why = face.known ? 'not allowed in' : 'not a known person';
+    ctx.log(`open requested (${event.source}), ${face.name} (${why}) → access denied, garage stays closed`);
+    if (!quietDeny) {
+      sns.notify('⛔ Access denied', `${face.name} at the garage — ${why}. Garage stays closed.`);
+      dynamodb.putItem('AccessEvents', { type: 'DENIED', detail: face.name });
+      decide(false, face.name, 'garage kept closed', face.similarity);
+    }
+    return false;
   },
 });

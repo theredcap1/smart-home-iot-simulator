@@ -1,11 +1,11 @@
 // ============================================================================
-// Garage camera → MQTT, every SIM.FACE_POLL_S seconds.
+// Garage camera → MQTT, every SIM.FACE_POLL_S seconds (recognition runs all the time).
 // Reads FaceCam's live recognition (through the local camera bridge,
 // GET /api/camera, see tools/facecam_bridge.py) and publishes the face it sees
 // as the garage camera's telemetry:
 //   home/garage/face  {"name", "known", "allowed", "similarity"}
 // An allowed face wins over others in the frame. Nobody in view = no message.
-// The FaceAccess Lambda decides what happens (cloud/lambdas/accessLambda.js).
+// The FaceAccess Lambda remembers it and checks it when someone asks to open the blinds.
 //
 // Only active when the simulator is served by start.bat (http): the camera
 // bridge does not exist on the hosted site.

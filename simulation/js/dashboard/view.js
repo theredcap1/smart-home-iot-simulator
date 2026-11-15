@@ -3,7 +3,7 @@
 // percentage rings, status cards, control-centre tiles, sliders, sensor
 // summary and MQTT traffic. Read-only: controls.js sends the actions.
 // ============================================================================
-import { state, hasValue, lampLevel } from '../core/state.js';
+import { state, hasValue, lampLevel, currentFace } from '../core/state.js';
 import { fmtTime, escapeHtml } from '../core/format.js';
 import { $, setText, setPill } from '../ui/dom.js';
 import { hvacText, blindsText, remoteText } from '../ui/describe.js';
@@ -116,9 +116,14 @@ function renderAccess() {
     title = last.allowed ? `${last.name} — welcome` : `${last.name} — access denied`;
     sub = `${cap(last.action)} · ${Math.round(Math.max(0, last.similarity) * 100)} % match · ${ago} s ago`;
   } else if (!state.settings.faceAccess) {
-    sub = 'Face access is off: nobody is let in automatically.';
+    sub = 'Face check is off: anyone can open the garage blinds.';
+  } else if (currentFace()) {
+    const f = currentFace();
+    ic = f.allowed ? '🙂' : '👤';
+    title = `Sees ${f.name}`;
+    sub = f.allowed ? 'Allowed: the garage blinds open when you ask.' : `${f.known ? 'Not allowed' : 'Unknown'}: the garage blinds stay closed.`;
   } else {
-    sub = { watching: 'Watching: checks the camera every 5 seconds.',
+    sub = { watching: 'Watching: the garage blinds open only for an allowed face.',
       starting: 'Camera starting…',
       unavailable: 'Runs when the app is started with start.bat and a camera is connected.',
       off: 'Connect a camera to let known people in automatically.' }[a.watching] || '';
@@ -166,7 +171,7 @@ function renderControls() {
   cc('dThermoAuto', cfg.thermostatAuto, cfg.thermostatAuto ? 'on' : 'off');
   cc('dAutoWater', cfg.gardenAuto, cfg.gardenAuto ? 'on' : 'off');
   cc('dAutoBlinds', cfg.autoBlinds, cfg.autoBlinds ? 'on' : 'off');
-  cc('dFaceAccess', cfg.faceAccess, cfg.faceAccess ? 'opens for known faces' : 'off');
+  cc('dFaceAccess', cfg.faceAccess, cfg.faceAccess ? 'allowed faces only' : 'off');
   renderAccess();
   cc('dRain', state.weather.rain > 0, state.weather.rain > 0 ? `raining · ${state.weather.rain} s` : 'dry');
 
