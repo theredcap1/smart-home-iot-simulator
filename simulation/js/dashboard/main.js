@@ -14,6 +14,7 @@ import { link, connectLink } from './link.js';
 import { renderDashboard } from './view.js';
 import { bindDashboardControls } from './controls.js';
 import { initCctv } from './cctv.js';
+import { initPages } from './pages.js';
 import { firstTime } from './stats.js';
 
 const RANGE_KEY = 'smart-home:dashboard-range';
@@ -41,6 +42,7 @@ initConsoles();
 initNotifications();
 bindDashboardControls();
 initCctv();
+initPages(render);
 
 $('range').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(windowS)));
 bindSegment('range', v => {

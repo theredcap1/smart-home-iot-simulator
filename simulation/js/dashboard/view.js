@@ -16,6 +16,16 @@ const COLORS = { cold: '#5aa9e6', ok: '#4cc38a', warm: '#f2a65a', hot: '#f06a6a'
 const age = t => (t === null || t === undefined ? '—' : `${Math.max(0, state.t - t)} s ago`);
 const num = (v, d = 1) => (hasValue(v) ? (d ? v.toFixed(d) : String(Math.round(v))) : '—');
 const cap = s => s.replace(/^\w/, c => c.toUpperCase());
+// Shared status texts still carry emoji for the 3D view; the dashboard uses icons.
+const clean = s => s.replace(/[^\x20-\x7E·]/g, '').replace(/\s+/g, ' ').trim();
+
+const ACCESS_ICONS = { idle: 'i-camera', ok: 'i-smile', denied: 'i-block', person: 'i-user' };
+function setAccessIcon(kind) {
+  const el = $('accessIc');
+  if (el.dataset.icon === kind) return;
+  el.dataset.icon = kind;
+  el.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#${ACCESS_ICONS[kind] || 'i-camera'}"/></svg>`;
+}
 
 // ---------------- widgets (built once) ----------------
 let w = null;
@@ -70,20 +80,20 @@ function renderOverview(t0) {
   const curtainsMoving = Math.abs(room.curtains - room.curtainsTarget) > 0.01;
   W.curtains(Math.round(room.curtains * 100), curtainsMoving ? (room.curtainsTarget ? 'Opening…' : 'Closing…') : room.curtains > 0.5 ? 'Open' : 'Closed', '#9b8cf2');
 
-  statusCard('sHvac', hvac.mode === 'heat' ? '🔥 Heating' : hvac.mode === 'cool' ? '❄ Cooling' : 'Resting',
+  statusCard('sHvac', hvac.mode === 'heat' ? 'Heating' : hvac.mode === 'cool' ? 'Cooling' : 'Resting',
     hvac.override ? `You asked: ${hvac.override.reason.replace('_', ' ')} · ${Math.max(0, hvac.override.until - state.t)} s left`
       : cfg.thermostatAuto ? `Auto · heats below ${cfg.heatOnBelowC}°, cools above ${cfg.acOnAboveC}°` : 'Manual',
     hvac.mode === 'heat' ? 'o' : hvac.mode === 'cool' ? 'b' : '');
-  statusCard('sSec', sec.alarm ? '🚨 Intrusion!' : sec.armed ? 'Alarm on' : 'Alarm off',
+  statusCard('sSec', sec.alarm ? 'Intrusion!' : sec.armed ? 'Alarm on' : 'Alarm off',
     `Door ${sec.door ? 'open' : 'closed'} · window ${sec.window ? 'open' : 'closed'}`, sec.alarm ? 'r' : sec.armed ? 'y' : 'g');
 }
 
 function renderSensorTable(t0) {
   const rows = [
-    ['🌡 Temperature', 'temperature', '°C', 1, state.env.updatedAt],
-    ['💧 Humidity', 'humidity', '%', 0, state.env.updatedAt],
-    ['☀ Light', 'lux', 'lx', 0, state.room.luxUpdatedAt],
-    ['🌱 Garden soil', 'moisture', '%', 0, state.garden.updatedAt],
+    ['Temperature', 'temperature', '°C', 1, state.env.updatedAt],
+    ['Humidity', 'humidity', '%', 0, state.env.updatedAt],
+    ['Light', 'lux', 'lx', 0, state.room.luxUpdatedAt],
+    ['Garden soil', 'moisture', '%', 0, state.garden.updatedAt],
   ];
   $('sensorTable').tBodies[0].innerHTML = rows.map(([name, m, unit, d, updated]) => {
     const s = summary(m, t0);
@@ -109,17 +119,17 @@ function renderTraffic(t1) {
 function renderAccess() {
   const a = state.access, last = a.last, el = $('accessBanner');
   const ago = last ? Math.max(0, state.t - last.at) : null;
-  let kind = 'idle', ic = '📹', title = 'Garage access', sub;
+  let kind = 'idle', icon = 'idle', title = 'Garage access', sub;
   if (last && ago < 60) {
     kind = last.allowed ? 'ok' : 'denied';
-    ic = last.allowed ? '🙂' : '⛔';
+    icon = last.allowed ? 'ok' : 'denied';
     title = last.allowed ? `${last.name} — welcome` : `${last.name} — access denied`;
     sub = `${cap(last.action)} · ${Math.round(Math.max(0, last.similarity) * 100)} % match · ${ago} s ago`;
   } else if (!state.settings.faceAccess) {
     sub = 'Face check is off: anyone can open the garage blinds.';
   } else if (currentFace()) {
     const f = currentFace();
-    ic = f.allowed ? '🙂' : '👤';
+    icon = f.allowed ? 'ok' : 'person';
     title = `Sees ${f.name}`;
     sub = f.allowed ? 'Allowed: the garage blinds open for you.' : `${f.known ? 'Not allowed' : 'Unknown'}: the garage blinds stay closed.`;
   } else {
@@ -131,7 +141,7 @@ function renderAccess() {
       off: 'FaceCam is not running: start it (run.bat) so faces can open the blinds.' }[a.watching] || '';
   }
   if (el.dataset.kind !== kind) el.dataset.kind = kind;
-  setText('accessIc', ic);
+  setAccessIcon(icon);
   setText('accessTitle', title);
   setText('accessSub', sub);
 }
@@ -174,11 +184,24 @@ function renderControls() {
   cc('dAutoWater', cfg.gardenAuto, cfg.gardenAuto ? 'on' : 'off');
   cc('dAutoBlinds', cfg.autoBlinds, cfg.autoBlinds ? 'on' : 'off');
   cc('dFaceAccess', cfg.faceAccess, cfg.faceAccess ? 'allowed faces only' : 'off');
+
+  // garage: exactly the same toggle as the 3D home page tile
+  const garagePct = Math.round(garage.blinds * 100);
+  const garageMoving = Math.abs(garage.blinds - garage.target) > 0.01;
+  const garageOpen = garage.target > 0;
+  setText('dGarageState', garageMoving
+    ? (garage.target > garage.blinds ? 'opening…' : 'closing…')
+    : garagePct >= 100 ? 'open' : garagePct <= 0 ? 'closed' : `${garagePct} % open`);
+  setText('dGarageLabel', garageMoving
+    ? (garage.target > garage.blinds ? 'Opening…' : 'Closing…')
+    : garageOpen ? 'Close garage' : 'Open garage');
+  $('dGarage').classList.toggle('is-open', garageOpen);
+  $('dGarage').setAttribute('aria-pressed', garageOpen ? 'true' : 'false');
   renderAccess();
   cc('dRain', state.weather.rain > 0, state.weather.rain > 0 ? `raining · ${state.weather.rain} s` : 'dry');
 
   // heating & cooling
-  setPill('dHvacState', hvacText(state), hvac.mode === 'heat' ? 'r' : hvac.mode === 'cool' ? 'b' : '');
+  setPill('dHvacState', clean(hvacText(state)), hvac.mode === 'heat' ? 'r' : hvac.mode === 'cool' ? 'b' : '');
   setText('dOverride', hvac.override
     ? `Your request: ${hvac.override.reason.replace('_', ' ')} · ${Math.max(0, hvac.override.until - state.t)} s left`
     : cfg.thermostatAuto ? 'Following your temperatures' : 'Manual: stays as you set it');
@@ -222,7 +245,7 @@ function renderControls() {
 
   // real house
   const rm = state.remote;
-  setPill('dRemoteState', remoteText(rm).replace('🌐 Real house: ', '').replace(/^off$/, 'not connected'),
+  setPill('dRemoteState', clean(remoteText(rm).replace('Real house: ', '')).replace(/^off$/, 'not connected'),
     rm.status === 'connected' ? 'g' : rm.status === 'error' ? 'r' : rm.enabled ? 'y' : '');
   setText('dRemoteUrl', rm.url || '—');
   if (document.activeElement !== $('dRemotePrefix')) $('dRemotePrefix').value = rm.prefix || '';

@@ -35,7 +35,7 @@ const span = s => (s >= 120 ? `${Math.round(s / 60)} min` : `${s} s`);
 
 function grid(c, min, max, unit, decimals = 0) {
   const { ctx, w } = c;
-  ctx.strokeStyle = '#2a3340'; ctx.fillStyle = '#6e7681'; ctx.font = '10px system-ui'; ctx.lineWidth = 1;
+  ctx.strokeStyle = '#e7ddcf'; ctx.fillStyle = '#9a8f82'; ctx.font = '10px system-ui'; ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     const v = max - (max - min) * i / 4, y = c.y(v, min, max);
     ctx.beginPath(); ctx.moveTo(PAD_L, y); ctx.lineTo(w, y); ctx.stroke();
@@ -47,7 +47,7 @@ function grid(c, min, max, unit, decimals = 0) {
 
 function noData(c, text, sub) {
   const { ctx, w, h } = c;
-  ctx.fillStyle = '#8b98a8'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#8f8476'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
   ctx.fillText(text, (w + PAD_L) / 2, h / 2 - 6);
   ctx.font = '10px ui-monospace, Consolas, monospace';
   ctx.fillText(sub, (w + PAD_L) / 2, h / 2 + 10);

@@ -92,7 +92,7 @@ function renderFaces(st) {
   const names = gal?.names || [];
   $('galleryCount').textContent = names.length ? `${names.length}` : '';
   $('galleryList').innerHTML = names.length
-    ? names.map(n => `<span class="chip ${n.allow ? 'ok' : 'no'}">${n.allow ? '✓' : '✕'} ${escapeHtml(n.name)}</span>`).join('')
+    ? names.map(n => `<span class="chip ${n.allow ? 'ok' : 'no'}"><svg class="ic" aria-hidden="true"><use href="#${n.allow ? 'i-check' : 'i-x'}"/></svg>${escapeHtml(n.name)}</span>`).join('')
     : '<span class="muted small">Nobody yet — add people with <code>enroll.bat</code> (see the README).</span>';
 }
 

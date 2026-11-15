@@ -23,24 +23,24 @@ function flashNode(id, alert) {
   setTimeout(() => n.classList.remove('flash', 'a'), 450);
 }
 
-/** A DynamoDB event as a sentence: [icon, text, isAlarm]. */
+/** A DynamoDB event as a sentence: [kind, text, isAlarm]. */
 function describeEvent(table, item) {
   let detail = {};
   try { detail = JSON.parse(item.detail); } catch { /* plain text */ }
   if (table === 'ComfortRequests') {
     const what = { TOO_HOT: 'Someone was too hot', TOO_COLD: 'Someone was too cold', MODE: 'Heating / cooling set by hand' }[item.type] || item.type;
-    return ['🗣', `${what} ${item.detail}`, false];
+    return ['request', `${what} ${item.detail}`, false];
   }
   if (table === 'AccessEvents') {
-    return item.type === 'GRANTED' ? ['🙂', `${item.detail} recognised · garage opened, light on`, false]
-      : ['⛔', `${item.detail} at the garage · access denied`, true];
+    return item.type === 'GRANTED' ? ['access', `${item.detail} recognised · garage opened, light on`, false]
+      : ['denied', `${item.detail} at the garage · access denied`, true];
   }
   switch (item.type) {
-    case 'INTRUSION': return ['🚨', `Intrusion: ${item.detail}`, true];
-    case 'DOOR': return ['🚪', `Front door ${detail.door === 'open' ? 'opened' : 'closed'}`, false];
-    case 'WINDOW': return ['🪟', `Window ${detail.window === 'open' ? 'opened' : 'closed'}`, false];
-    case 'MODE': return ['🔒', detail.armed ? 'Alarm turned on' : 'Alarm turned off', false];
-    default: return ['•', `${item.type}: ${item.detail}`, false];
+    case 'INTRUSION': return ['intrusion', `Intrusion: ${item.detail}`, true];
+    case 'DOOR': return ['door', `Front door ${detail.door === 'open' ? 'opened' : 'closed'}`, false];
+    case 'WINDOW': return ['window', `Window ${detail.window === 'open' ? 'opened' : 'closed'}`, false];
+    case 'MODE': return ['alarm', detail.armed ? 'Alarm turned on' : 'Alarm turned off', false];
+    default: return ['other', `${item.type}: ${item.detail}`, false];
   }
 }
 
@@ -52,10 +52,13 @@ export function initNotifications() {
     const box = document.getElementById('secLog');     // event log: dashboard only
     if (!box || !['SecurityEvents', 'ComfortRequests', 'AccessEvents'].includes(table)) return;
     if (box.dataset.empty !== 'no') { box.innerHTML = ''; box.dataset.empty = 'no'; }
-    const [icon, text, alarm] = describeEvent(table, item);
+    const [kind, text, alarm] = describeEvent(table, item);
     const d = document.createElement('div');
-    d.textContent = `${fmtTime(item.t)}  ${icon} ${text}`;
     if (alarm) d.className = 'bad';
+    const dot = document.createElement('span');
+    dot.className = `ev-dot ev-${kind}`;
+    dot.setAttribute('aria-hidden', 'true');
+    d.append(dot, document.createTextNode(`${fmtTime(item.t)}  ${text}`));
     box.prepend(d);
     while (box.children.length > 60) box.lastChild.remove();
   });
