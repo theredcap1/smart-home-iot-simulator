@@ -1,17 +1,19 @@
 // ============================================================================
 // Garage camera → MQTT, every SIM.FACE_POLL_S seconds (recognition runs all the time).
-// Reads FaceCam's live recognition (through the local camera bridge,
-// GET /api/camera, see tools/facecam_bridge.py) and publishes the face it sees
-// as the garage camera's telemetry:
+// Reads what FaceCam sees through the local camera bridge (tools/serve.py, start.bat):
+//   GET /api/camera/face  → {facecam, connected, faces:[{name, known, allowed, similarity}]}
+// and publishes the face that matters as the garage camera's telemetry:
 //   home/garage/face  {"name", "known", "allowed", "similarity"}
 // An allowed face wins over others in the frame. Nobody in view = no message.
 // The FaceAccess Lambda remembers it and checks it when someone asks to open the blinds.
 //
-// Only active when the simulator is served by start.bat (http): the camera
-// bridge does not exist on the hosted site.
+// Works on the hosted https site too: it reads the bridge on this computer
+// (http://127.0.0.1:8080, loopback is allowed from https). The bridge also
+// finds a FaceCam started by hand (run.bat), so start.bat just has to be running.
+// Never gives up: if the bridge or FaceCam is down it keeps retrying.
 // ============================================================================
 import { state, changed } from '../core/state.js';
-import { every, clearEvery } from '../core/timers.js';
+import { every } from '../core/timers.js';
 import { publish } from '../cloud/iotCore.js';
 import { createLogger } from '../core/logger.js';
 import { TOPICS, SIM } from '../config.js';
@@ -24,32 +26,42 @@ export function pickFace(faces) {
   return [...faces].sort((a, b) => rank(b) - rank(a) || b.similarity - a.similarity)[0] || null;
 }
 
+/** Where the camera bridge lives: this server on http (start.bat), else this computer's bridge. */
+function bridgeUrl() {
+  const override = new URLSearchParams(location.search).get('bridge');
+  const base = override || (location.protocol === 'http:' ? '' : SIM.FACE_BRIDGE_URL);
+  return `${base.replace(/\/$/, '')}/api/camera/face`;
+}
+
+const setWatching = w => { if (state.access.watching !== w) { state.access.watching = w; changed(); } };
+
+let busy = false;
 async function poll() {
-  let res;
+  if (busy) return;                              // a slow answer must not pile up requests
+  busy = true;
   try {
-    res = await fetch('/api/camera', { cache: 'no-store' });
-  } catch {
-    return;                                    // server stopped: try again next time
+    let b;
+    try {
+      const res = await fetch(bridgeUrl(), { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      b = await res.json();
+    } catch {
+      setWatching('unavailable');                // start.bat is not running (yet): keep trying
+      return;
+    }
+    if (!b.facecam) return setWatching('off');   // bridge is up, FaceCam is not
+    if (!b.connected) return setWatching('starting');
+    setWatching('watching');
+    const face = pickFace(b.faces || []);
+    if (!face) return;
+    log(`${face.known ? face.name : 'unknown'} ${face.similarity}`);
+    publish(TOPICS.FACE, { name: face.name ?? '', known: !!face.known, allowed: !!face.allowed, similarity: face.similarity });
+  } finally {
+    busy = false;
   }
-  if (!res.ok) {                               // no camera bridge on this server: stop polling
-    state.access.watching = 'unavailable';
-    changed();
-    return 'stop';
-  }
-  const b = await res.json();
-  const cam = b.status?.camera;
-  const watching = b.running && cam?.connected ? 'watching' : b.running ? 'starting' : 'off';
-  if (state.access.watching !== watching) { state.access.watching = watching; changed(); }
-  if (watching !== 'watching') return;
-  const face = pickFace(b.status.recognition?.faces || []);
-  if (!face) return;
-  log(`${face.known ? face.name : 'unknown'} ${face.similarity}`);
-  publish(TOPICS.FACE, { name: face.name, known: !!face.known, allowed: !!face.allowed, similarity: face.similarity });
 }
 
 export function startFaceWatch() {
-  if (location.protocol !== 'http:') { state.access.watching = 'unavailable'; return; }
-  const tick = async () => { if (await poll() === 'stop') clearEvery(id); };
-  const id = every(SIM.FACE_POLL_S * 1000, tick);
-  tick();
+  every(SIM.FACE_POLL_S * 1000, poll);
+  poll();
 }

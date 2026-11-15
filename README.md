@@ -89,8 +89,9 @@ Opening `simulation/index.html` directly does **not** work: browsers block ES mo
 
 The simulated CCTV and the FaceCam face-recognition camera are one system: the
 dashboard's **Camera** section shows the simulated camera until you give it a
-real one. Face recognition runs on your computer, so this works when the app is
-started **locally** (`start.bat`), not from the Firebase site.
+real one. Face recognition runs on your computer, so `start.bat` must be running
+on the PC that has the camera. The Firebase site can then use it too (see below),
+but only in a browser on that same PC.
 
 **Once (first time only)**
 1. Install Python 3.10+ ("Add to PATH").
@@ -139,6 +140,13 @@ How it works: `tools/serve.py` includes a small camera bridge
 from this computer. It runs `Hardware/IP camera/.venv` → `python -m facecam --url <stream>`
 without modifying anything in `Hardware/`; FaceCam serves the annotated stream on
 `http://localhost:8090/stream.mjpg` and its live state on `/status.json`.
+
+Face control of the garage blinds works from the hosted site too: keep `start.bat` running on the same PC. The simulator polls `GET /api/camera/face` once a second (the bridge also finds a FaceCam you started by hand with `run.bat`, and allows reads from localhost, this project's Firebase site — `smart-home-iot-simulator.web.app`, `.firebaseapp.com` and its preview channels — and `*.github.io`). An allowed face that appears in front of the camera opens the garage blinds by itself; an unknown or not-allowed face keeps them closed.
+
+Browser notes for the hosted (https) site calling the bridge on `http://127.0.0.1:8080`:
+- **Chrome / Edge**: work; newer versions ask once to *access devices on your local network* — click **Allow**.
+- **Safari** blocks it (mixed content) and is not supported; **Firefox** may need you to allow it.
+- A phone or another PC opening the hosted site cannot see your camera.
 
 ## Deploy on Firebase Hosting
 
@@ -381,6 +389,7 @@ simulation/             the web app = the published site
 - Panel shows "—" / chart says "No data yet" → no telemetry received on that topic yet; publish one from the debug panel.
 - Camera says "No camera stream found" → phone app not started, phone on another Wi-Fi, wrong IP, or an unusual address (use *Advanced: exact stream URL*).
 - Camera says "needs start.bat" → you are on the hosted site; face recognition only runs when the app is started on your computer.
+- Garage access says "Camera bridge not reachable" on the hosted site → `start.bat` not running on this PC, the Chrome/Edge *local network access* prompt was blocked (re-allow it in the site settings), or you are using Safari.
 - Camera says "setup needed" → run `Hardware/IP camera/setup.bat` once.
 - Something looks wrong in 3D but the panels are right → `scene/<part>.js` `update()`.
 - Tuning (thresholds, periods, soil model, LDR model, pins) → `config.js`.

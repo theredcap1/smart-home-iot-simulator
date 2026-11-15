@@ -12,7 +12,8 @@ export const SIM = {
   SOIL_PERIOD_S: 3,          // soil probe publishes at least every N s…
   SOIL_CHANGE_PTS: 2,        // …and immediately when moisture moved by this many points
   FACE_POLL_S: 1,            // garage camera: read FaceCam's recognition every N s (real seconds)
-  FACE_FRESH_S: 5,           // a face counts as "in front of the camera" N real s after it was last reported
+  FACE_BRIDGE_URL: 'http://127.0.0.1:8080',   // camera bridge on this computer (start.bat), used when the site is not served by it
+  FACE_FRESH_S: 5,          // a face counts as "in front of the camera" N real s after it was last reported
 };
 
 // Simulated garden soil (world/soil.js), in moisture points per simulated second

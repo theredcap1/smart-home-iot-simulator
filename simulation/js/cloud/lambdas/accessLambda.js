@@ -1,8 +1,9 @@
 // Garage access by face. Face recognition runs all the time (net/faceWatch.js
 // publishes home/garage/face every SIM.FACE_POLL_S s while someone is in view);
-// the blinds only OPEN when someone asks for it AND the camera sees an allowed face.
-//   onFace         each home/garage/face message: remember who is in front of the camera
-//   onOpenRequest  a request to open the blinds (dashboard, 3D click, garage motion):
+// the blinds only OPEN for an allowed face: when one appears, or when someone asks while it is in view.
+//   onFace         each home/garage/face message: remember who is in front of the camera;
+//                  an allowed face that just appeared asks onOpenRequest({source:'face'})
+//   onOpenRequest  a request to open the blinds (face, dashboard, 3D click, garage motion):
 //                    allowed person   → {"blinds":"open"} (or the asked position), SNS "welcome",
 //                                       AccessEvents GRANTED
 //                    denied / unknown → blinds stay closed, SNS "access denied", AccessEvents DENIED
@@ -17,19 +18,28 @@ import { TOPICS } from '../../config.js';
 const pct = s => `${Math.round(Math.max(0, s) * 100)} %`;
 
 export const accessLambda = defineLambda('FaceAccess', {
-  onFace(event) {
+  onFace(event, ctx) {
     const prev = state.access.seen;
-    state.access.seen = {
+    const before = currentFace();                    // read BEFORE overwriting: was someone already in view?
+    const seen = state.access.seen = {
       name: event.known ? event.name : 'Unknown person',
       known: !!event.known,
       allowed: !!(event.known && event.allowed),
       similarity: event.similarity,
       seenAt: Date.now(),
     };
-    if (!prev || prev.name !== state.access.seen.name || prev.allowed !== state.access.seen.allowed) changed();
+    if (!prev || prev.name !== seen.name || prev.allowed !== seen.allowed) changed();
+
+    // An allowed face that just APPEARED opens the blinds by itself (once per appearance,
+    // not on every 1 s report, so closing them while you stand there keeps them closed).
+    const appeared = !before || before.name !== seen.name || !before.allowed;
+    if (seen.allowed && appeared && state.settings.faceAccess && state.garage.target < 1) {
+      ctx.log(`${seen.name} appeared at the garage → asks to open the blinds`);
+      accessLambda.onOpenRequest({ source: 'face' });
+    }
   },
 
-  /** event: { position: 0–100, source: 'dashboard' | 'click' | 'motion' }. Returns true if it opens. */
+  /** event: { position: 0–100, source: 'face' | 'dashboard' | 'click' | 'motion' }. Returns true if it opens. */
   onOpenRequest(event, ctx) {
     const position = event.position ?? 100;
     const cmd = position >= 100 ? { blinds: 'open', source: 'face' } : { position, source: 'face' };

@@ -43,6 +43,14 @@ COMMON_PATHS = [
     (4747, '/video'), (4747, '/mjpegfeed'), (8000, '/video'), (8000, '/stream'), (5000, '/video'),
     (8081, '/video'), (81, '/stream'), (81, '/'), (80, '/stream'), (80, '/'),
 ]
+# Pages allowed to read the camera state: this computer, the Firebase Hosting site of THIS project
+# (live + preview channels "smart-home-iot-simulator--<channel>.web.app") and the GitHub Pages site.
+# Pinned to the project so another *.web.app site cannot read who is in front of your camera.
+ORIGIN_RE = re.compile(
+    r'^(http://(localhost|127\.\d+\.\d+\.\d+)(:\d+)?'
+    r'|https://smart-home-iot-simulator(--[A-Za-z0-9-]+)?\.web\.app'
+    r'|https://smart-home-iot-simulator\.firebaseapp\.com'
+    r'|https://[A-Za-z0-9-]+\.github\.io)$')
 HOST_RE = re.compile(r'^[A-Za-z0-9.-]{1,253}(:\d{1,5})?$')
 
 
@@ -110,13 +118,21 @@ class FaceCamBridge:
         return self.proc is not None and self.proc.poll() is None
 
     def facecam_status(self) -> dict | None:
-        if not self.running():
-            return None
+        """FaceCam's /status.json — whether this bridge started it or it was started by hand (run.bat)."""
         try:
             with urllib.request.urlopen(f'http://127.0.0.1:{self.port}/status.json', timeout=1.5) as resp:
                 return json.loads(resp.read().decode('utf-8'))
         except (urllib.error.URLError, OSError, ValueError):
             return None
+
+    def faces(self) -> dict:
+        """What the garage camera sees right now (tiny payload for the simulator, which polls it every second)."""
+        st = self.facecam_status()
+        if st is None:
+            return {'ok': True, 'facecam': False, 'connected': False, 'faces': []}
+        faces = [{'name': f.get('name'), 'known': bool(f.get('known')), 'allowed': bool(f.get('allowed')),
+                  'similarity': f.get('similarity', 0)} for f in (st.get('recognition') or {}).get('faces', [])]
+        return {'ok': True, 'facecam': True, 'connected': bool((st.get('camera') or {}).get('connected')), 'faces': faces}
 
     def state(self) -> dict:
         running = self.running()
@@ -135,6 +151,7 @@ class FaceCamBridge:
             'error': self.error,
             'log': list(self.log),
             'status': self.facecam_status(),
+            'external': not running and self.facecam_status() is not None,
         }
 
     # ---------- actions ----------
@@ -226,14 +243,29 @@ def handle(handler, bridge: FaceCamBridge) -> bool:
     if not path.startswith('/api/camera'):
         return False
 
+    # The hosted site (https) and local pages may READ the camera state (CORS). Changing anything stays local-only.
+    origin = handler.headers.get('Origin') or ''
+    cors = bool(ORIGIN_RE.match(origin))
+
     def reply(obj, status=200):
         body = json.dumps(obj).encode('utf-8')
         handler.send_response(status)
         handler.send_header('Content-Type', 'application/json')
         handler.send_header('Content-Length', str(len(body)))
+        if cors and handler.command in ('GET', 'OPTIONS'):
+            handler.send_header('Access-Control-Allow-Origin', origin)
+            handler.send_header('Vary', 'Origin')
+            handler.send_header('Access-Control-Allow-Private-Network', 'true')
+            handler.send_header('Access-Control-Allow-Methods', 'GET')
         handler.end_headers()
         handler.wfile.write(body)
 
+    if handler.command == 'OPTIONS':                      # preflight (private network access)
+        reply({})
+        return True
+    if handler.command == 'GET' and path == '/api/camera/face':
+        reply(bridge.faces())
+        return True
     if handler.command == 'GET' and path == '/api/camera':
         reply(bridge.state())
         return True
