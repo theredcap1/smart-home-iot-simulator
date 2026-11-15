@@ -28,6 +28,16 @@ function setThermostatLimit(key, value) {
   thermostatLambda.reevaluate({}, { quiet: true });
 }
 
+/** A user move of the garage blinds; refuses to open them while Face access is on. */
+function moveBlinds(target) {
+  if (state.settings.faceAccess && target > state.garage.target) {
+    bus.emit('toast', { title: 'Face access is on', sub: 'Only an allowed face opens the garage. Turn Face access off to open the blinds yourself.', kind: 'info' });
+    changed();                                  // so a dashboard slider snaps back to the real position
+    return;
+  }
+  garageNode.setBlinds(target);
+}
+
 /** The user's comfort request goes over MQTT like it would from the phone app. */
 const comfort = payload => publish(TOPICS.COMFORT, { ...payload, from: 'app' });
 
@@ -91,8 +101,10 @@ export const actions = {
   openSoilControl: () => bus.emit('ui:soil'),
 
   // ---- Garage ----
-  toggleBlinds: () => garageNode.setBlinds(state.garage.target > 0 ? 0 : 1),
-  setBlindsPosition: pct => garageNode.setBlinds(pct / 100),
+  // While Face access is on, the user cannot raise the blinds by hand (3D click, panel,
+  // dashboard): only an allowed face opens them (accessLambda). Closing/lowering always works.
+  toggleBlinds: () => moveBlinds(state.garage.target > 0 ? 0 : 1),
+  setBlindsPosition: pct => moveBlinds(pct / 100),
   toggleFaceAccess() { state.settings.faceAccess = !state.settings.faceAccess; changed(); },
   toggleAutoBlinds() { state.settings.autoBlinds = !state.settings.autoBlinds; changed(); },
   setBlindsAutoClose(s) { state.settings.blindsAutoCloseS = s; changed(); },
