@@ -32,6 +32,8 @@ import { initScene } from './scene/index.js';
 import { startHost } from './net/host.js';
 import { initHiveMq } from './net/hivemq.js';
 import { startFaceWatch } from './net/faceWatch.js';
+import { initAwsTelemetry, awsStatus } from './net/awsTelemetry.js';
+import { setCommandTransport } from './net/deviceCommands.js';
 
 // 1. Cloud side: IoT rules subscribe to the broker
 installRules();
@@ -74,6 +76,7 @@ startClock();
 const link = startHost({ actions, scene });
 // 8. Optional link to the real house on HiveMQ (🌐 button, off by default)
 initHiveMq();
+initAwsTelemetry({ writeHistory: false });
 // 9. Garage camera: FaceCam's recognition every second → home/garage/face → FaceAccess Lambda (gates opening)
 startFaceWatch();
 
@@ -85,6 +88,8 @@ window.app = {
   lambdas: Object.fromEntries(lambdaRegistry.map(l => [l.name, l])),
   storage: { timestream, s3, dynamodb },
   link,
+  awsStatus,
+  setCommandTransport,
   step,
 };
 console.info('%cSmart Home simulator ready — type `app` to inspect, app.setDebug("*") for verbose logs', 'color:#4fa3ff');

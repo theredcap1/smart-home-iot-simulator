@@ -9,6 +9,7 @@ import { garageNode } from './garageNode.js';
 import { hvacNode } from './hvacNode.js';
 import { soilNode } from './soilNode.js';
 import { curtainNode } from './curtainNode.js';
+import { awsStatus } from '../net/awsTelemetry.js';
 
 export const devices = { securityNode, lightNode, ldrNode, gardenNode, garageNode, hvacNode, soilNode, curtainNode };
 
@@ -23,7 +24,7 @@ export function initDevices() {
 
 /** Once per simulated second: sample the sensors that watch the 3D world. */
 export function tickDevices(t) {
-  ldrNode.tick(t);
+  if (!awsStatus.live) ldrNode.tick(t);
   soilNode.tick(t);
 }
 

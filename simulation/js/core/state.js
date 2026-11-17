@@ -31,6 +31,7 @@ export const state = {
     window: false,
     lastRoomMotion: -999,
     lastGarageMotion: -999,
+    motion: false,
   },
   room: {
     light: false,     // living-room lamp (devices/lightNode.js)
@@ -38,6 +39,7 @@ export const state = {
     brightness: 100,  // % in manual mode
     ledPwm: 0,        // 0–255 in auto mode (real house: light/pwm, telemetry.led_pwm)
     ldrPct: null,     // real house LDR level % (telemetry.brightness_pct)
+    lightRaw: null,
     curtains: 0,      // window curtains: 0 = closed … 1 = open (devices/curtainNode.js)
     curtainsTarget: 0,
     lux: null,        // last LDR reading received on home/room/light/lux

@@ -7,6 +7,7 @@ import { $, bindSegment, setOn } from './dom.js';
 
 const CLICK = {
   armBtn: actions.toggleArmed,
+  alarmBtn: actions.toggleAlarm,
   doorBtn: actions.toggleDoor,
   winBtn: actions.toggleWindow,
   lightBtn: actions.toggleLight,

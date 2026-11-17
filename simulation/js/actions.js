@@ -15,6 +15,7 @@ import { TOPICS } from './config.js';
 import { startRain } from './world/weather.js';
 import { setSoil } from './world/soil.js';
 import { setRemoteEnabled } from './net/hivemq.js';
+import { sendDeviceCommand } from './net/deviceCommands.js';
 
 const { securityNode, lightNode, gardenNode, garageNode, soilNode, curtainNode } = devices;
 
@@ -40,15 +41,38 @@ const comfort = payload => publish(TOPICS.COMFORT, { ...payload, from: 'app' });
 
 export const actions = {
   // ---- Group 1: security ----
-  toggleArmed: () => securityNode.setArmed(!state.security.armed),
+  toggleArmed: () => {
+    const armed = !state.security.armed;
+    sendDeviceCommand('detector', armed, { action: 'toggleArmed' });
+    return securityNode.setArmed(armed);
+  },
   toggleDoor: () => securityNode.setDoor(!state.security.door),
   toggleWindow: () => securityNode.setWindow(!state.security.window),
+  setAlarm: active => {
+    sendDeviceCommand('alarm', active, { action: 'setAlarm' });
+    return securityNode.setRemoteAlarm(active);
+  },
+  toggleAlarm: () => actions.setAlarm(!state.security.alarm),
 
   // ---- living-room light ----
-  toggleLight: () => lightNode.setLight(!state.room.light),
-  setLampMode: mode => lightNode.setMode(mode),
-  setLampBrightness: pct => lightNode.setBrightness(pct),
-  toggleCurtains: () => curtainNode.setCurtains(state.room.curtainsTarget === 0),
+  toggleLight: () => {
+    const on = !state.room.light;
+    sendDeviceCommand('main_light', on, { action: 'toggleLight' });
+    return lightNode.setLight(on);
+  },
+  setLampMode: mode => {
+    sendDeviceCommand('auto_light', mode === 'auto', { action: 'setLampMode' });
+    return lightNode.setMode(mode);
+  },
+  setLampBrightness: pct => {
+    sendDeviceCommand('brightness', pct, { action: 'setLampBrightness' });
+    return lightNode.setBrightness(pct);
+  },
+  toggleCurtains: () => {
+    const open = state.room.curtainsTarget === 0;
+    sendDeviceCommand('curtains', open, { action: 'toggleCurtains' });
+    return curtainNode.setCurtains(open);
+  },
 
   // ---- Group 3: environment (alert limits; the values themselves come over MQTT) ----
   setTempHigh(c) { state.settings.tempHighC = c; environmentLambda.resetAlerts({}, { quiet: true }); changed(); },
@@ -99,9 +123,16 @@ export const actions = {
 
   // ---- Garage ----
   // Closing is free; opening (even partly) goes through face recognition (FaceAccess Lambda).
-  toggleBlinds: () => (state.garage.target > 0 ? garageNode.setBlinds(0) : requestOpen(100, 'click')),
-  setBlindsPosition: pct => (pct / 100 > state.garage.target + 0.005
-    ? requestOpen(pct, 'dashboard') : garageNode.setBlinds(pct / 100)),
+  toggleBlinds: () => {
+    const open = state.garage.target === 0;
+    sendDeviceCommand('garage', open, { action: 'toggleBlinds' });
+    return open ? requestOpen(100, 'click') : garageNode.setBlinds(0);
+  },
+  setBlindsPosition: pct => {
+    const raise = pct / 100 > state.garage.target + 0.005;
+    sendDeviceCommand('garage', pct > 0, { action: 'setBlindsPosition' });
+    return raise ? requestOpen(pct, 'dashboard') : garageNode.setBlinds(pct / 100);
+  },
   toggleFaceAccess() { state.settings.faceAccess = !state.settings.faceAccess; changed(); },
   toggleAutoBlinds() { state.settings.autoBlinds = !state.settings.autoBlinds; changed(); },
   setBlindsAutoClose(s) { state.settings.blindsAutoCloseS = s; changed(); },

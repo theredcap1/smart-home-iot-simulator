@@ -21,6 +21,7 @@
   <h1>Smart Home 3D — Cloud &amp; IoT Simulator<small>ESP32 · MQTT · AWS IoT · Lambda · Timestream</small></h1>
   <div class="hgroup">
     <span class="chip"><span class="dot"></span>MQTT/TLS connected</span>
+    <span class="chip" id="awsChip" title="AWS IoT telemetry / local simulator fallback"><span class="dot wait" id="awsDot"></span><span id="awsText">Connecting to AWS…</span><small id="awsTime">· —</small></span>
     <span class="chip" id="clock">Sim time 00:00</span>
     <div class="seg" id="daynight"><button data-v="day" class="on">☀ Day</button><button data-v="night">☾ Night</button></div>
     <div class="seg" id="speed"><button data-v="1" class="on">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div>
@@ -65,7 +66,8 @@
     <div class="card">
       <h2><span class="bar" style="background:var(--sec)"></span>Home <span class="state g" id="secState">OK</span></h2>
       <div class="tiles">
-        <button class="tile" id="armBtn"><span class="ic">🔒</span><span class="nm">Alarm</span><span class="st" id="armSt">off</span></button>
+        <button class="tile" id="armBtn"><span class="ic">🔒</span><span class="nm">Detector</span><span class="st" id="armSt">off</span></button>
+        <button class="tile" id="alarmBtn"><span class="ic">🚨</span><span class="nm">Alarm siren</span><span class="st" id="alarmSt">silent</span></button>
         <button class="tile" id="doorBtn"><span class="ic">🚪</span><span class="nm">Front door</span><span class="st" id="doorSt">closed</span></button>
         <button class="tile" id="winBtn"><span class="ic">🪟</span><span class="nm">Window</span><span class="st" id="winSt">closed</span></button>
         <button class="tile" id="lightBtn"><span class="ic">💡</span><span class="nm">Lamp</span><span class="st" id="lightSt">off</span></button>

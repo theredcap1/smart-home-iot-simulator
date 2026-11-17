@@ -79,6 +79,7 @@
       </div>
       <div class="hgroup">
         <span class="chip" id="linkChip" title="Connection to the 3D simulator tab"><span class="dot off" id="linkDot"></span><span id="linkText">Connecting…</span></span>
+        <span class="chip" id="awsChip" title="AWS IoT telemetry / local simulator fallback"><span class="dot wait" id="awsDot"></span><span id="awsText">Connecting to AWS…</span><small id="awsTime">· —</small></span>
         <span class="chip" title="Simulated time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span id="clock">Sim time —</span></span>
         <a class="btn btn-soft" href="#camera" id="camOpenTop"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span>Camera</span></a>
         <a class="btn" href="index.html" target="smart-home-sim"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg><span>3D view</span></a>
@@ -126,7 +127,8 @@
           <div class="cc-grid" aria-label="Quick controls">
             <button class="cc" id="dLight" aria-pressed="false"><span class="cc-ic"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg></span><span class="cc-name">Lamp</span><span class="cc-st" id="dLightSt">off</span></button>
             <button class="cc" id="dCurtains" aria-pressed="false"><span class="cc-ic"><svg class="ic" aria-hidden="true"><use href="#i-curtain"/></svg></span><span class="cc-name">Curtains</span><span class="cc-st" id="dCurtainsSt">closed</span></button>
-            <button class="cc" id="dArm" aria-pressed="false"><span class="cc-ic"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span><span class="cc-name">Alarm</span><span class="cc-st" id="dArmSt">off</span></button>
+            <button class="cc" id="dArm" aria-pressed="false"><span class="cc-ic"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span><span class="cc-name">Detector</span><span class="cc-st" id="dArmSt">off</span></button>
+            <button class="cc" id="dAlarm" aria-pressed="false"><span class="cc-ic"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="cc-name">Alarm siren</span><span class="cc-st" id="dAlarmSt">silent</span></button>
             <button class="cc" id="dDoor" aria-pressed="false"><span class="cc-ic"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg></span><span class="cc-name">Front door</span><span class="cc-st" id="dDoorSt">closed</span></button>
             <button class="cc" id="dWindow" aria-pressed="false"><span class="cc-ic"><svg class="ic" aria-hidden="true"><use href="#i-window"/></svg></span><span class="cc-name">Window</span><span class="cc-st" id="dWindowSt">closed</span></button>
             <button class="cc" id="dValve" aria-pressed="false"><span class="cc-ic"><svg class="ic" aria-hidden="true"><use href="#i-water"/></svg></span><span class="cc-name">Sprinkler</span><span class="cc-st" id="dValveSt">off</span></button>

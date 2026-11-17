@@ -16,6 +16,8 @@ import { bindDashboardControls } from './controls.js';
 import { initCctv } from './cctv.js';
 import { initPages } from './pages.js';
 import { firstTime } from './stats.js';
+import { initAwsTelemetry, loadAwsHistory, renderAwsStatus, awsStatus } from '../net/awsTelemetry.js';
+import { setCommandTransport } from '../net/deviceCommands.js';
 
 const RANGE_KEY = 'smart-home:dashboard-range';
 let windowS = 300;
@@ -29,6 +31,7 @@ function render() {
   // "All" spans from the first stored reading to now
   drawCharts(windowS === 'all' ? Math.max(60, state.t - first) : windowS);
   $('rangeTag').textContent = rangeLabel();
+  renderAwsStatus();
 }
 
 function showStatus(online) {
@@ -48,11 +51,14 @@ $('range').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.da
 bindSegment('range', v => {
   windowS = v === 'all' ? 'all' : +v;
   try { localStorage.setItem(RANGE_KEY, String(windowS)); } catch { /* ignore */ }
+  loadAwsHistory();
   render();
 });
 
-bus.on('link:reset', () => { clearConsoles(); clearSecurityLog(); });
+bus.on('link:reset', () => { clearConsoles(); clearSecurityLog(); loadAwsHistory({ force: true }); });
 bus.on('link:status', showStatus);
+bus.on('aws:history', render);
+bus.on('aws:status', renderAwsStatus);
 $('linkDot').className = 'dot wait';                 // "Connecting…" until the first answer
 setTimeout(() => { if (!link.online) showStatus(false); }, 2500);
 
@@ -64,8 +70,9 @@ bus.on('state:changed', () => {
   setTimeout(() => { queued = false; render(); }, 250);
 });
 window.addEventListener('resize', render);
+initAwsTelemetry({ writeHistory: true });
 connectLink();
 render();
 
-window.dashboard = { link, render };
+window.dashboard = { link, render, awsStatus, setCommandTransport };
 console.info('%cSmart Home dashboard — waiting for the simulator tab (index.html)', 'color:#4fa3ff');

@@ -2,6 +2,19 @@
 // Central configuration. Tune behaviour here instead of inside the modules.
 // ============================================================================
 
+export const AWS_API = {
+  baseUrl: 'https://34-224-11-214.sslip.io',
+  latestPath: '/latest',
+  historyPath: '/history',
+  commandPath: '/command',
+  pollMs: 3000,
+  timeoutMs: 6000,
+  historyMinutes: 60,
+  enabled: true,
+};
+
+export const API_URL = AWS_API.baseUrl;
+
 export const SIM = {
   HISTORY_POINTS: 3000,      // rows kept per measure in Timestream (dashboard statistics)
   CHART_WINDOW_S: 180,       // time span shown by the Grafana-like charts

@@ -7,6 +7,7 @@ import { state, hasValue, lampLevel } from '../core/state.js';
 import { fmtTime } from '../core/format.js';
 import { $, setText, setPill, setOn } from './dom.js';
 import { hvacText, blindsText, remoteText } from './describe.js';
+import { renderAwsStatus } from '../net/awsTelemetry.js';
 
 /** Quick-control tile: highlighted when on, small state text under the name. */
 function tile(id, stId, on, text) {
@@ -20,10 +21,13 @@ export function renderPanels() {
   setText('clock', 'Sim time ' + fmtTime(state.t) + (state.paused ? ' ⏸' : ''));
   $('alarmBanner').style.display = sec.alarm ? 'block' : 'none';
   setText('pause', state.paused ? '▶ Resume' : '⏸ Pause');
+  renderAwsStatus();
 
   // ---- security & lamp ----
-  setPill('secState', sec.alarm ? 'INTRUSION' : sec.armed ? 'Armed' : 'OK', sec.alarm ? 'r' : sec.armed ? 'y' : 'g');
+  const secLabel = sec.alarm ? 'INTRUSION' : sec.armed ? (sec.motion ? 'Armed · motion' : 'Armed') : sec.motion ? 'Motion' : 'OK';
+  setPill('secState', secLabel, sec.alarm ? 'r' : sec.armed || sec.motion ? 'y' : 'g');
   tile('armBtn', 'armSt', sec.armed, sec.alarm ? 'INTRUSION!' : sec.armed ? 'on' : 'off');
+  tile('alarmBtn', 'alarmSt', sec.alarm, sec.alarm ? 'ringing' : 'silent');
   tile('doorBtn', 'doorSt', sec.door, sec.door ? 'open' : 'closed');
   tile('winBtn', 'winSt', sec.window, sec.window ? 'open' : 'closed');
   tile('lightBtn', 'lightSt', room.light, room.light ? `on · ${Math.round(lampLevel(state) * 100)} %` : 'off');
@@ -44,7 +48,7 @@ export function renderPanels() {
   $('tV').style.color = hasT && env.temp > cfg.tempHighC ? 'var(--bad)' : hasT && env.temp < cfg.tempLowC ? 'var(--water)' : '';
   setText('hV', hasH ? Math.round(env.hum) + ' %' : '—');
   $('hV').style.color = hasH && env.hum > cfg.humidityHighPct ? 'var(--warn)' : '';
-  setText('luxV', hasValue(room.lux) ? `${room.lux} lx` : '—');
+  setText('luxV', hasValue(room.lux) ? `${room.lux} lx${hasValue(room.lightRaw) ? ` · raw ${Math.round(room.lightRaw)}` : ''}` : '—');
   setPill('hvacState', hvacText(state), hvac.mode === 'heat' ? 'r' : hvac.mode === 'cool' ? 'b' : '');
   setText('envAge', env.updatedAt === null
     ? 'No temperature reading yet (real sensor, or 🐞 Debug → Publish)'

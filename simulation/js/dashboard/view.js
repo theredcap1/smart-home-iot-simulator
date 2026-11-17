@@ -69,13 +69,15 @@ function renderOverview(t0) {
     !hasValue(h) ? WAIT : h > cfg.humidityHighPct ? 'Too humid' : h < 30 ? 'Dry air' : 'Pleasant');
 
   const lx = room.lux;
+  const rawText = hasValue(room.lightRaw) ? ` · raw ${Math.round(room.lightRaw)}` : '';
   W.lux(lx, [{ to: 50, color: COLORS.dim }, { to: 150, color: '#b9a35a' }, { to: 800, color: COLORS.light }],
-    !hasValue(lx) ? WAIT : `${lx < 10 ? 'Dark' : lx < 150 ? 'Dim' : 'Bright'} · average ${num(lS.avg, 0)} lx`);
+    !hasValue(lx) ? WAIT : `${lx < 10 ? 'Dark' : lx < 150 ? 'Dim' : 'Bright'} · average ${num(lS.avg, 0)} lx${rawText}`);
 
   const m = garden.moisture, dry = hasValue(m) && m < cfg.moistureThreshold;
   W.soil(hasValue(m) ? m : null, !hasValue(m) ? WAIT : garden.valve ? 'Watering now' : dry ? 'Dry · watering soon' : 'Moist enough',
     dry ? COLORS.dry : COLORS.wet);
-  W.lamp(Math.round(lampLevel(state) * 100), room.light ? (room.lampMode === 'auto' ? 'On · automatic' : 'On') : 'Off', COLORS.light);
+  const ldrText = hasValue(room.ldrPct) ? ` · LDR ${Math.round(room.ldrPct)} %` : '';
+  W.lamp(Math.round(lampLevel(state) * 100), room.light ? (room.lampMode === 'auto' ? `On · automatic${ldrText}` : 'On') : 'Off', COLORS.light);
   W.blinds(Math.round(garage.blinds * 100), cap(blindsText(garage).toLowerCase()), '#6ea8fe');
   const curtainsMoving = Math.abs(room.curtains - room.curtainsTarget) > 0.01;
   W.curtains(Math.round(room.curtains * 100), curtainsMoving ? (room.curtainsTarget ? 'Opening…' : 'Closing…') : room.curtains > 0.5 ? 'Open' : 'Closed', '#9b8cf2');
@@ -85,7 +87,8 @@ function renderOverview(t0) {
       : cfg.thermostatAuto ? `Auto · heats below ${cfg.heatOnBelowC}°, cools above ${cfg.acOnAboveC}°` : 'Manual',
     hvac.mode === 'heat' ? 'o' : hvac.mode === 'cool' ? 'b' : '');
   statusCard('sSec', sec.alarm ? 'Intrusion!' : sec.armed ? 'Alarm on' : 'Alarm off',
-    `Door ${sec.door ? 'open' : 'closed'} · window ${sec.window ? 'open' : 'closed'}`, sec.alarm ? 'r' : sec.armed ? 'y' : 'g');
+    `Door ${sec.door ? 'open' : 'closed'} · window ${sec.window ? 'open' : 'closed'}${sec.motion ? ' · motion' : ''}`,
+    sec.alarm ? 'r' : sec.armed || sec.motion ? 'y' : 'g');
 }
 
 function renderSensorTable(t0) {
@@ -175,6 +178,8 @@ function renderControls() {
   cc('dCurtains', room.curtainsTarget > 0, curtainsMoving ? (room.curtainsTarget ? 'opening…' : 'closing…') : room.curtains > 0.5 ? 'open' : 'closed');
   cc('dArm', sec.armed, sec.alarm ? 'intrusion!' : sec.armed ? 'on' : 'off');
   $('dArm').classList.toggle('alert', sec.alarm);
+  cc('dAlarm', sec.alarm, sec.alarm ? 'ringing' : 'silent');
+  $('dAlarm').classList.toggle('alert', sec.alarm);
   cc('dDoor', sec.door, sec.door ? 'open' : 'closed');
   cc('dWindow', sec.window, sec.window ? 'open' : 'closed');
   cc('dValve', garden.valve, garden.valve ? 'watering' : cfg.gardenAuto ? 'off · auto' : 'off');
