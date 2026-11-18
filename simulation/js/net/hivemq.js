@@ -20,6 +20,7 @@ import { publish, subscribe } from '../cloud/iotCore.js';
 import { createLogger } from '../core/logger.js';
 import { devices } from '../devices/index.js';
 import { REMOTE, TOPICS } from '../config.js';
+import { links, setLink } from './links.js';
 
 const log = createLogger('net:hivemq');
 const STORE_KEY = 'smart-home:hivemq';
@@ -130,6 +131,7 @@ async function connect() {
     return;
   }
   if (!r.enabled) return;                      // switched off while loading
+  r.url = links.brokerUrl;
   for (const k of Object.keys(known)) delete known[k];
   const c = mqtt.connect(r.url, {
     clientId: 'SmartHome3D_' + Math.random().toString(16).slice(2, 8),
@@ -156,20 +158,38 @@ function disconnect(updateStatus = true) {
 }
 
 /** Turn the real-house link on / off (remembered in this browser). */
-export function setRemoteEnabled(on, prefix) {
+export function setRemoteEnabled(on, prefix, url) {
+  let reconnect = r.enabled !== !!on;
   if (prefix !== undefined) {
     const p = validPrefix(prefix);
     if (!p) { bus.emit('toast', { title: 'Invalid topic prefix', sub: 'Example: houssem/smarthome (no #, + or spaces)', kind: 'info' }); return; }
+    reconnect = reconnect || p !== r.prefix;
     r.prefix = p;
+  }
+  if (url !== undefined && url !== null && String(url).trim()) {
+    const next = setLink('brokerUrl', url);
+    if (!next) {
+      bus.emit('toast', { title: 'Invalid broker link', sub: 'Use ws:// or wss://… (MQTT over WebSocket)', kind: 'error' });
+      return;
+    }
+    reconnect = reconnect || next !== r.url;
+    r.url = next;
   }
   r.enabled = !!on;
   save();
-  if (r.enabled) connect(); else disconnect();
+  if (r.enabled && (reconnect || !client)) connect(); else if (!r.enabled) disconnect();
   changed();
 }
 
+// A link edited in the other tab (or by "Use defaults") takes effect here too.
+bus.on('links:changed', ({ kind }) => {
+  if (kind !== 'brokerUrl' || links.brokerUrl === r.url) return;
+  r.url = links.brokerUrl;
+  if (r.enabled) connect(); else changed();
+});
+
 export function initHiveMq() {
-  r.url = REMOTE.url;
+  r.url = links.brokerUrl;
   r.prefix = REMOTE.prefix;
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { /* ignore */ }

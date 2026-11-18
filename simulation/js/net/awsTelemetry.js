@@ -4,6 +4,7 @@ import { every, clearEvery } from '../core/timers.js';
 import { createLogger } from '../core/logger.js';
 import { timestream } from '../cloud/storage.js';
 import { AWS_API } from '../config.js';
+import { links } from './links.js';
 
 const log = createLogger('net:aws');
 const ADC_MAX = 4095;
@@ -66,7 +67,7 @@ export function renderAwsStatus() {
   if (text && text.textContent !== label) text.textContent = label;
   if (dot) dot.className = 'dot' + (awsStatus.mode === 'live' ? '' : awsStatus.mode === 'fallback' ? ' off' : ' wait');
   if (time) time.textContent = awsStatus.lastAt ? '· ' + stamp(awsStatus.lastAt) : '· —';
-  const api = `${AWS_API.baseUrl}${AWS_API.latestPath}`;
+  const api = `${links.apiUrl}${AWS_API.latestPath}`;
   chip.title = `${label}${awsStatus.error ? ' · ' + awsStatus.error : ''} · ${api}`;
 }
 
@@ -188,7 +189,7 @@ async function fetchJson(path) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), AWS_API.timeoutMs);
   try {
-    const res = await fetch(`${AWS_API.baseUrl}${path}`, {
+    const res = await fetch(`${links.apiUrl}${path}`, {
       cache: 'no-store',
       signal: controller.signal,
       headers: { Accept: 'application/json' },
@@ -259,3 +260,13 @@ export function stopAwsTelemetry() {
   clearEvery(timerId);
   timerId = null;
 }
+
+// The HTTP link can be changed from the dashboard: re-point the poller at once.
+bus.on('links:changed', ({ kind }) => {
+  if (kind !== 'apiUrl' || timerId === null) return;
+  awsStatus.error = null;
+  awsStatus.lastAt = null;
+  setMode('connecting');
+  pollLatest();
+  if (writeHistory) loadAwsHistory({ force: true });
+});

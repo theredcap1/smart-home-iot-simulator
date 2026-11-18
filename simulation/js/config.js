@@ -3,6 +3,7 @@
 // ============================================================================
 
 export const AWS_API = {
+  // Default only — change it from the dashboard's Connection links at runtime.
   baseUrl: 'https://34-224-11-214.sslip.io',
   latestPath: '/latest',
   historyPath: '/history',
@@ -59,6 +60,8 @@ export const CCTV = {
 };
 
 // Real house on a public MQTT broker (HiveMQ), reached over a WebSocket.
+// Defaults only: the dashboard's Security → Real house → Connection links can
+// override these URLs at runtime (saved in localStorage).
 // When connected (🌐 button, opt-in), the 3D house mirrors the retained states
 // published under `prefix/…` and user actions publish to `prefix/<topic>/set`.
 // Remote topics (payloads are plain strings unless noted):

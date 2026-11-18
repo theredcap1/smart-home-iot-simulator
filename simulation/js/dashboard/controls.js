@@ -3,9 +3,11 @@
 // Sliders send on release; brightness is debounced ~250 ms while dragging.
 // ============================================================================
 import { $ } from '../ui/dom.js';
+import { bus } from '../core/bus.js';
 import { state } from '../core/state.js';
 import { act, link } from './link.js';
 import { sendActionCommand } from '../net/deviceCommands.js';
+import { links, setLink, resetLinks, normalizeLink } from '../net/links.js';
 
 function dispatch(action, ...args) {
   if (!link.online) sendActionCommand(action, ...args);
@@ -84,6 +86,41 @@ export function bindDashboardControls() {
     e.preventDefault();
     if (state.remote.enabled) act('setRemote', false);
     else act('setRemote', true, $('dRemotePrefix').value.trim());
+  });
+
+  // connection links: edit the broker / HTTP API here instead of in config.js
+  for (const id of ['dBrokerUrl', 'dApiUrl']) {
+    $(id).addEventListener('input', () => { $(id).dataset.dirty = '1'; });
+  }
+  $('linkForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const broker = normalizeLink('brokerUrl', $('dBrokerUrl').value);
+    const api = normalizeLink('apiUrl', $('dApiUrl').value);
+    if (!broker || !api) {
+      $('dLinkErr').textContent = 'Broker must be ws:// or wss:// and the API must be http:// or https://.';
+      return;
+    }
+    $('dLinkErr').textContent = '';
+    delete $('dBrokerUrl').dataset.dirty;
+    delete $('dApiUrl').dataset.dirty;
+    setLink('brokerUrl', broker);
+    setLink('apiUrl', api);
+    act('setRemote', state.remote.enabled, $('dRemotePrefix').value.trim() || state.remote.prefix, broker);
+    act('setApiUrl', api);
+    bus.emit('toast', {
+      title: 'Connection links saved',
+      sub: link.online ? `${broker} · ${api}` : 'Saved here — open the simulator to apply the broker',
+      kind: 'ok',
+    });
+  });
+
+  $('dLinkDefaults').addEventListener('click', () => {
+    resetLinks();
+    act('resetLinks');
+    act('setRemote', state.remote.enabled, state.remote.prefix, links.brokerUrl);
+    delete $('dBrokerUrl').dataset.dirty;
+    delete $('dApiUrl').dataset.dirty;
+    $('dLinkErr').textContent = '';
   });
 
   for (const [id, fn] of Object.entries(SEGMENTS)) {

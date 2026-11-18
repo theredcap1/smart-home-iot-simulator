@@ -365,6 +365,18 @@ html { scroll-behavior: smooth; }
 .remote-meta .sub.muted { padding-top: 8px; border-top: 1px dashed var(--line); }
 .small-code { color: #7c5a43; font: 11.5px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 
+/* dynamic connection links (broker / HTTP API) */
+.link-settings { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line); }
+.link-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.link-head b { font-size: 13.5px; }
+.link-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.link-form label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.link-form input { width: 100%; font: 13px ui-monospace, Consolas, monospace; }
+.link-btns { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+.link-btns .primary-btn { white-space: nowrap; }
+.link-settings .err { margin-top: 7px; color: var(--bad); font-size: 12.5px; }
+.link-settings .err:empty { display: none; }
+
 /* 8. camera — the picture is the hero: full width on top, settings below */
 .cam-card { display: grid; gap: 18px; padding: 22px; }
 .cam-left, .cam-right { width: 100%; max-width: 1160px; margin: 0 auto; }
