@@ -4,7 +4,8 @@ import { API_URL, AWS_API } from '../config.js';
 import { awsStatus } from './awsTelemetry.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-let transport = null;
+const transports = [];   // AWS bridge + HiveMQ bridge can both receive a command
+const names = [];        // same index, for an honest "sent via …" toast
 
 export const commandUrl = `${API_URL}${AWS_API.commandPath}`;
 
@@ -84,27 +85,52 @@ function isLive() {
 }
 
 function dispatchTransport(payload, message) {
-  const request = transport
-    ? transport(payload, message)
-    : (isLive() ? postCommand(payload) : null);
-  if (!request || typeof request.then !== 'function') return;
-  request.then(result => {
+  const live = transports.map((fn, i) => ({ name: names[i], request: fn(payload, message) }))
+    .filter(c => c.request && typeof c.request.then === 'function');
+  if (!live.length && isLive()) live.push({ name: 'AWS API', request: postCommand(payload) });
+
+  if (!live.length) {
+    // Only warn when the user believes a real house is linked — otherwise the
+    // simulator is intentionally standalone and silence is correct.
+    if (state.remote.enabled || state.hive.enabled) {
+      bus.emit('toast', {
+        title: 'Command not sent — no broker connected',
+        sub: `${payload.target}: AWS ${state.remote.status}, HiveMQ ${state.hive.status}`,
+        kind: 'warn',
+      });
+    }
+    return;
+  }
+
+  Promise.allSettled(live.map(c => c.request)).then(results => {
+    const failed = results.map((r, i) => ({ ...r, name: live[i].name })).filter(r => r.status === 'rejected');
+    if (failed.length) {
+      bus.emit('toast', {
+        title: 'Command failed',
+        sub: `${payload.target} via ${failed.map(f => f.name).join(', ')}: ${
+          failed[0].reason && failed[0].reason.message ? failed[0].reason.message : 'request failed'}`,
+        kind: 'error',
+      });
+      return;
+    }
+    const sent = results.map((r, i) => `${live[i].name} → ${r.value && r.value.topic || 'sent'}`).join(' · ');
     bus.emit('toast', {
       title: `${LABELS[payload.target] || payload.target} command sent`,
-      sub: `${payload.target} = ${payload.value}${result && result.topic ? ` · ${result.topic}` : ''}`,
+      sub: `${payload.target} = ${payload.value} via ${sent}`,
       kind: 'ok',
-    });
-  }).catch(error => {
-    bus.emit('toast', {
-      title: 'Command failed',
-      sub: `${payload.target}: ${error && error.message ? error.message : 'request failed'}`,
-      kind: 'error',
     });
   });
 }
 
-export function setCommandTransport(fn) {
-  transport = typeof fn === 'function' ? fn : null;
+export function setCommandTransport(fn, name = 'AWS') {
+  transports.length = 0;
+  names.length = 0;
+  if (typeof fn === 'function') { transports.push(fn); names.push(name); }
+}
+
+/** Add another command destination (the HiveMQ bridge) without replacing AWS. */
+export function addCommandTransport(fn, name = 'MQTT') {
+  if (typeof fn === 'function') { transports.push(fn); names.push(name); }
 }
 
 export function sendDeviceCommand(name, value, meta = {}) {

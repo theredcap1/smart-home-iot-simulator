@@ -10,7 +10,7 @@
 // simulated (garden.actual, world/soil.js) and read by the soil probe, which
 // reports it over MQTT like any sensor (garden.moisture = last report).
 // ============================================================================
-import { DEFAULTS, SOIL_MODEL, SIM } from '../config.js';
+import { DEFAULTS, SOIL_MODEL, SIM, HIVE } from '../config.js';
 import { bus } from './bus.js';
 
 export const state = {
@@ -81,6 +81,15 @@ export const state = {
     messages: 0,      // messages received from the real house
     lastAt: null,     // sim time of the last one
     lastTelemetryAt: null,
+    error: null,
+  },
+
+  hive: {             // second link: HiveMQ (Sinric / Google Home side), runs alongside AWS
+    enabled: false,
+    status: 'off',    // off | connecting | connected | error
+    url: HIVE.url,
+    prefix: HIVE.prefix,
+    messages: 0,
     error: null,
   },
 

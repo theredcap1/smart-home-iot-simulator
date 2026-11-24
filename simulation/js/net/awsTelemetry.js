@@ -184,12 +184,19 @@ function applyTelemetry(data, ts, { updateState = true, record = true, merge = t
   return applied;
 }
 
-export function applyMqttTelemetry(data) {
+/**
+ * Feed telemetry from a real broker into the simulator's state/history.
+ * markAws = false is used by the HiveMQ bridge: the data is identical, but it
+ * arrived on the *other* link, so it must not make AWS look connected.
+ */
+export function applyMqttTelemetry(data, { markAws = true } = {}) {
   const ts = Date.now();
   const applied = applyTelemetry(data, ts, { updateState: true, record: true, merge: true });
-  awsStatus.lastTs = Math.round(ts);
-  awsStatus.lastAt = Math.round(ts);
-  setMode('live');
+  if (markAws) {
+    awsStatus.lastTs = Math.round(ts);
+    awsStatus.lastAt = Math.round(ts);
+    setMode('live');
+  }
   return applied;
 }
 

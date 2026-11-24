@@ -265,20 +265,21 @@
               <div class="remote-title">
                 <span class="ic-badge"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg></span>
                 <div>
-                  <h2>Real house <span class="tag">AWS IoT Core</span></h2>
-                  <div class="sub">Mirror the real devices in the 3D view and control them from here.</div>
+                  <h2>Real house <span class="tag">AWS + HiveMQ</span></h2>
+                  <div class="sub">Two live links: telemetry from AWS IoT Core, states and commands through HiveMQ (shared with Google Home).</div>
                 </div>
               </div>
               <div class="now"><span class="state" id="dRemoteState">off</span></div>
             </div>
             <div class="remote-grid">
               <form id="remoteForm" class="remote-form" autocomplete="off">
-                <label>Topic root<input id="dRemotePrefix" placeholder="home" spellcheck="false"></label>
                 <div class="btns"><button type="submit" id="dRemoteBtn">Connect</button></div>
               </form>
               <div class="remote-meta">
-                <div class="sub" id="dRemoteInfo">Lamp, garage, curtains, alarm and the temperature sensor follow the real house; your changes are sent back to it.</div>
-                <div class="sub muted">Broker: <code class="small-code" id="dRemoteUrl">—</code></div>
+                <div class="sub" id="dRemoteInfo">Real ESP32 telemetry arrives here through AWS IoT Core. Control of the real devices goes through Google Home → HiveMQ.</div>
+                <div class="sub muted">AWS: <code class="small-code" id="dRemoteUrl">—</code></div>
+                <div class="sub muted">HiveMQ: <code class="small-code" id="dHiveInfo">—</code></div>
+                <div class="sub muted">Telemetry topic: <code class="small-code">home/telemetry</code></div>
               </div>
             </div>
           </div>

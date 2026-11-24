@@ -127,7 +127,7 @@ export function initAwsBridge() {
   try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { saved = {}; }
   const param = new URLSearchParams(location.search).get('aws');
   r.enabled = param !== null ? param === '1' : (typeof saved.enabled === 'boolean' ? saved.enabled : AWS_IOT.autoConnect);
-  setCommandTransport(command => sendCommand(command));
+  setCommandTransport(command => sendCommand(command), 'AWS');
   if (r.enabled) connect(); else setAwsTelemetryError('MQTT bridge off');
   window.addEventListener('pagehide', () => disconnect(false));
 }

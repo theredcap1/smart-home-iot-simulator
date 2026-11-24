@@ -39,8 +39,8 @@ export function renderPanels() {
   setText('remoteBtn', remoteText(state.remote));
   setOn('remoteBtn', state.remote.status === 'connected');
   $('remoteBtn').title = state.remote.enabled
-    ? `${state.remote.url} · ${state.remote.prefix}/telemetry${state.remote.error ? ' · ' + state.remote.error : ''} (click to disconnect)`
-    : 'Mirror the real house on AWS IoT Core (MQTT over WebSocket)';
+    ? `AWS ${state.remote.url} · ${state.remote.prefix}/telemetry · HiveMQ ${state.hive.status} ${state.hive.prefix}/# (click to disconnect both)`
+    : 'Connect to the real house on AWS IoT Core + HiveMQ (MQTT over WebSocket)';
 
   // ---- climate (DHT11 + LDR readings over MQTT, radiators / AC) ----
   const hasT = hasValue(env.temp), hasH = hasValue(env.hum);

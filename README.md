@@ -41,15 +41,21 @@ or the 🐞 Debug panel's samples).
 | **TV** | The living-room TV shows a live mini dashboard (status pills, readings, sparklines). |
 | **Simulation** | Day / Night, speed 1× / 3× / 8×, pause, 🐞 Debug panel. The house keeps running while its tab is in the background. |
 
-## Real house on HiveMQ (digital twin)
+## Real house: AWS IoT Core **and** HiveMQ at the same time
 
-The 3D house can mirror a **real** ESP32 house that publishes on the public
-HiveMQ broker, over MQTT on a WebSocket (`wss://broker.hivemq.com:8884/mqtt`).
+The 3D house keeps **two independent MQTT links** to the same real ESP32:
+
+| Link | Broker / WebSocket | What it carries |
+|---|---|---|
+| AWS IoT Core | `wss://a12fkugdpokbuw-ats.iot.us-east-1.amazonaws.com/mqtt` | ESP32 telemetry on `home/telemetry` → simulation state, charts, alerts, thermostat |
+| HiveMQ | `wss://broker.hivemq.com:8884/mqtt` | the same telemetry on `houssem/smarthome/telemetry`, plus retained device states and `/set` commands shared with Sinric / Google Home |
+
 Click **🌐 Real house** in the simulator header (or *Connect* in the dashboard's
-*Real house* card). It is off by default and remembered in this browser;
-`?hivemq=1` / `?hivemq=0` in the URL forces it on or off.
+*Real house* card) to turn **both** links on or off together. They are on by
+default and remembered in this browser. `?aws=1` / `?aws=0` and
+`?hive=1` / `?hive=0` in the URL force each link individually.
 
-| Real-house topic (`houssem/smarthome/…`) | Payload | In the 3D house |
+| HiveMQ topic (`houssem/smarthome/…`) | Payload | In the 3D house |
 |---|---|---|
 | `light/power` | `ON` / `OFF` | living-room lamp |
 | `light/mode` | `AUTO` / `MANUAL` | lamp mode: LED PWM from the LDR controller, or fixed brightness |
@@ -59,15 +65,16 @@ Click **🌐 Real house** in the simulator header (or *Connect* in the dashboard
 | `curtains` | `ON` / `OFF` | living-room window curtains open / closed |
 | `alarm` | `TRIGGERED` / `STOPPED` | alarm, beacon, SNS intrusion notification |
 | `detector` | `ON` / `OFF` | alarm system armed / disarmed |
-| `telemetry` | `{"temp", "hum", "brightness_pct", "led_pwm"}` | becomes DHT11 telemetry (`home/env/telemetry`): panels, charts, alerts **and the thermostat**; LDR % and PWM shown on the dashboard |
+| `telemetry` | `{"temp", "hum", "brightness_pct", "led_pwm"}` | becomes DHT11 telemetry (`home/env/telemetry`): panels, charts, alerts **and the thermostat** |
 
-The retained states arrive as soon as you connect, so the scene matches the
-real house. **Your own actions** (lamp, mode, brightness, garage blinds,
-curtains, arm / disarm — from the 3D view, the panel or the dashboard) are
-published to the same topic + `/set`, e.g. `houssem/smarthome/garage/set` `ON`.
-Simulated automations (garage PIR, Lambdas) never move the real devices, and
-states received from the real house are never echoed back. The topic prefix can
-be changed on the dashboard. HiveMQ traffic appears in the MQTT log as
+The retained HiveMQ states arrive as soon as you connect, so the scene matches
+the real house. **Your own actions** (lamp, mode, brightness, garage blinds,
+curtains, arm / disarm — from the 3D view, the panel or the dashboard) are sent
+to **both** brokers: AWS `home/cmd/<target>` and HiveMQ
+`houssem/smarthome/<device>/set` (e.g. `houssem/smarthome/garage/set` `ON`), so
+Google Home and the simulation stay in sync. Simulated automations (garage PIR,
+Lambdas) never move the real devices, and states received from the real house
+are never echoed back. Broker traffic appears in the MQTT log as
 `🌐 IN` / `🌐 SET`.
 
 ## Run it locally
@@ -328,7 +335,9 @@ simulation/             the web app = the published site
     net/
       protocol.js       simulator ↔ dashboard message types
       host.js           simulator side: forwards events, runs actions, streams the CCTV
-      hivemq.js         real house on HiveMQ (MQTT over WebSocket): mirror + …/set commands
+      hivemq.js         real-house link 1: AWS IoT Core — telemetry (home/telemetry) + commands
+      hiveBridge.js     real-house link 2: HiveMQ — states + …/set commands (Sinric / Google Home)
+      awsTelemetry.js   applies real telemetry to state / history honestly per link
     scene/              Three.js (only READS the state)
       index.js          builds the parts, render loop, scene API (captureCctv…)
       setup.js          renderer, camera, controls, lights

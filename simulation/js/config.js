@@ -72,6 +72,14 @@ export const AWS_IOT = {
   autoConnect: true,
 };
 
+// HiveMQ — the second, independent link to the real ESP32 (the Sinric / Google
+// Home side). It runs alongside the AWS IoT Core bridge, never instead of it.
+export const HIVE = {
+  url: 'wss://broker.hivemq.com:8884/mqtt',
+  prefix: 'houssem/smarthome',
+  reconnectS: 5,
+};
+
 // Initial values of the user-adjustable settings (also the Lambda "environment variables")
 export const DEFAULTS = {
   tempHighC: 30,             // "too hot" alert above

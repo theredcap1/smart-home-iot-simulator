@@ -31,6 +31,7 @@ import { $ } from './ui/dom.js';
 import { initScene } from './scene/index.js';
 import { startHost } from './net/host.js';
 import { initAwsBridge } from './net/hivemq.js';
+import { initHiveBridge } from './net/hiveBridge.js';
 import { startFaceWatch } from './net/faceWatch.js';
 import { initAwsTelemetry, awsStatus } from './net/awsTelemetry.js';
 import { setCommandTransport } from './net/deviceCommands.js';
@@ -74,8 +75,10 @@ startClock();
 
 // 7. Dashboard link: dashboard.html (same site) connects over a BroadcastChannel
 const link = startHost({ actions, scene });
-// 8. Live link to the real house on AWS IoT Core (🌐 button can turn it off)
+// 8. Two live links to the real house: AWS IoT Core (telemetry) and HiveMQ
+//    (Sinric / Google Home states + commands), both running at the same time.
 initAwsBridge();
+initHiveBridge();
 initAwsTelemetry({ writeHistory: false });
 // 9. Garage camera: FaceCam's recognition every second → home/garage/face → FaceAccess Lambda (gates opening)
 startFaceWatch();

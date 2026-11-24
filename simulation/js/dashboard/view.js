@@ -253,8 +253,11 @@ function renderControls() {
   setPill('dRemoteState', clean(remoteText(rm).replace('AWS IoT: ', '')).replace(/^off$/, 'not connected'),
     rm.status === 'connected' ? 'g' : rm.status === 'error' ? 'r' : rm.enabled ? 'y' : '');
   setText('dRemoteUrl', rm.url || '—');
-  if (document.activeElement !== $('dRemotePrefix')) $('dRemotePrefix').value = rm.prefix || '';
-  $('dRemotePrefix').disabled = rm.enabled;
+  const h = state.hive;
+  setText('dHiveInfo', !h.enabled ? 'off'
+    : h.status === 'connected' ? `${h.messages} msg · ${h.prefix}/#`
+      : h.status === 'error' ? `error: ${h.error || ''}`
+        : 'connecting…');
   setText('dRemoteBtn', rm.enabled ? 'Disconnect' : 'Connect');
   if (rm.enabled) {
     const parts = [rm.error || (rm.status === 'connected' ? `${rm.messages} message(s), last ${age(rm.lastAt)}` : 'connecting…'),

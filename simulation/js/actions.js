@@ -15,6 +15,7 @@ import { TOPICS } from './config.js';
 import { startRain } from './world/weather.js';
 import { setSoil } from './world/soil.js';
 import { setRemoteEnabled } from './net/hivemq.js';
+import { setHiveEnabled } from './net/hiveBridge.js';
 import { sendDeviceCommand } from './net/deviceCommands.js';
 
 const { securityNode, lightNode, gardenNode, garageNode, soilNode, curtainNode } = devices;
@@ -23,6 +24,7 @@ const { securityNode, lightNode, gardenNode, garageNode, soilNode, curtainNode }
 function requestOpen(position, source) {
   const opened = accessLambda.onOpenRequest({ position, source });
   if (!opened) changed();            // denied: put the slider back where the blinds are
+  return !!opened;
 }
 
 // Thermostat limits, coldest first; each stays at least 1 °C above the previous one
@@ -125,21 +127,30 @@ export const actions = {
   // Closing is free; opening (even partly) goes through face recognition (FaceAccess Lambda).
   toggleBlinds: () => {
     const open = state.garage.target === 0;
-    sendDeviceCommand('garage', open, { action: 'toggleBlinds' });
-    return open ? requestOpen(100, 'click') : garageNode.setBlinds(0);
+    if (!open) {                       // closing is never gated
+      sendDeviceCommand('garage', false, { action: 'toggleBlinds' });
+      return garageNode.setBlinds(0);
+    }
+    // Check the face FIRST: publishing the HiveMQ command before the decision
+    // would open the real ESP32, whose state then mirrors back into the 3D house.
+    if (!requestOpen(100, 'click')) return false;
+    sendDeviceCommand('garage', true, { action: 'toggleBlinds' });
+    return true;
   },
   setBlindsPosition: pct => {
     const raise = pct / 100 > state.garage.target + 0.005;
+    if (raise && !requestOpen(pct, 'dashboard')) return false;
     sendDeviceCommand('garage', pct > 0, { action: 'setBlindsPosition' });
-    return raise ? requestOpen(pct, 'dashboard') : garageNode.setBlinds(pct / 100);
+    if (!raise) garageNode.setBlinds(pct / 100);
+    return true;
   },
   toggleFaceAccess() { state.settings.faceAccess = !state.settings.faceAccess; changed(); },
   toggleAutoBlinds() { state.settings.autoBlinds = !state.settings.autoBlinds; changed(); },
   setBlindsAutoClose(s) { state.settings.blindsAutoCloseS = s; changed(); },
 
-  // ---- real house on HiveMQ ----
-  setRemote: (on, prefix) => setRemoteEnabled(on, prefix),
-  toggleRemote: () => setRemoteEnabled(!state.remote.enabled),
+  // ---- real house: both bridges together (AWS IoT Core + HiveMQ) ----
+  setRemote: on => { setRemoteEnabled(on); setHiveEnabled(on); },
+  toggleRemote: () => actions.setRemote(!state.remote.enabled),
 
   // ---- simulation ----
   setNight(night) { state.night = night; changed(); },

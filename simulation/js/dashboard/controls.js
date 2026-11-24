@@ -79,11 +79,10 @@ export function bindDashboardControls() {
   brightness.addEventListener('change', () => { brightness.dataset.dragging = ''; });
   brightness.addEventListener('blur', () => { brightness.dataset.dragging = ''; });
 
-  // real house: Connect uses the prefix typed in the form, Disconnect keeps it
+  // real house: fixed AWS IoT Core link — the button only toggles it
   $('remoteForm').addEventListener('submit', e => {
     e.preventDefault();
-    if (state.remote.enabled) act('setRemote', false);
-    else act('setRemote', true, $('dRemotePrefix').value.trim());
+    act('setRemote', !state.remote.enabled);
   });
 
   for (const [id, fn] of Object.entries(SEGMENTS)) {
