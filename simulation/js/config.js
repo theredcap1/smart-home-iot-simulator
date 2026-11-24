@@ -3,7 +3,6 @@
 // ============================================================================
 
 export const AWS_API = {
-  // Default only — change it from the dashboard's Connection links at runtime.
   baseUrl: 'https://34-224-11-214.sslip.io',
   latestPath: '/latest',
   historyPath: '/history',
@@ -11,7 +10,7 @@ export const AWS_API = {
   pollMs: 3000,
   timeoutMs: 6000,
   historyMinutes: 60,
-  enabled: true,
+  enabled: false,
 };
 
 export const API_URL = AWS_API.baseUrl;
@@ -59,19 +58,18 @@ export const CCTV = {
   width: 640, height: 360,   // simulated frame size
 };
 
-// Real house on a public MQTT broker (HiveMQ), reached over a WebSocket.
-// Defaults only: the dashboard's Security → Real house → Connection links can
-// override these URLs at runtime (saved in localStorage).
-// When connected (🌐 button, opt-in), the 3D house mirrors the retained states
-// published under `prefix/…` and user actions publish to `prefix/<topic>/set`.
-// Remote topics (payloads are plain strings unless noted):
-//   light/power ON|OFF   light/mode AUTO|MANUAL   light/brightness 0–100   light/pwm 0–255
-//   garage ON|OFF (blinds open)   curtains ON|OFF (open)   alarm TRIGGERED|STOPPED
-//   detector ON|OFF (armed)       telemetry {"temp","hum","brightness_pct","led_pwm"} (JSON)
-export const REMOTE = {
-  url: 'wss://broker.hivemq.com:8884/mqtt',
-  prefix: 'houssem/smarthome',
+// Real house on AWS IoT Core, reached over Secure WebSockets with a custom authorizer.
+// The Wokwi ESP32 publishes one JSON object to `home/telemetry`; the webapp
+// publishes user commands to `home/cmd/<target>` (see net/deviceCommands.js).
+export const AWS_IOT = {
+  url: 'wss://a12fkugdpokbuw-ats.iot.us-east-1.amazonaws.com/mqtt?x-amz-customauthorizer-name=WebappAuthorizer',
+  protocolVersion: 4,
+  username: 'webapp',
+  password: 'smarthome-web-2026',
+  telemetryTopic: 'home/telemetry',
+  commandPrefix: 'home/cmd',
   reconnectS: 5,
+  autoConnect: true,
 };
 
 // Initial values of the user-adjustable settings (also the Lambda "environment variables")

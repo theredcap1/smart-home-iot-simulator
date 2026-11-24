@@ -1,13 +1,12 @@
 import { state, changed } from '../core/state.js';
 import { bus } from '../core/bus.js';
-import { AWS_API } from '../config.js';
+import { API_URL, AWS_API } from '../config.js';
 import { awsStatus } from './awsTelemetry.js';
-import { links } from './links.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 let transport = null;
 
-export const commandUrl = () => `${links.apiUrl}${AWS_API.commandPath}`;
+export const commandUrl = `${API_URL}${AWS_API.commandPath}`;
 
 const LABELS = {
   main_light: 'Main light',
@@ -65,7 +64,7 @@ async function postCommand(payload) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AWS_API.timeoutMs);
   try {
-    const response = await fetch(commandUrl(), {
+    const response = await fetch(commandUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

@@ -8,12 +8,12 @@ export function hvacText(s) {
   return mode === 'off' ? (s.settings.thermostatAuto ? 'OFF · auto' : 'OFF · manual') : `${name} · ${source.replace('_', ' ')}`;
 }
 
-/** Header button / dashboard status of the HiveMQ link. */
+/** Header button / dashboard status of the AWS IoT Core link. */
 export function remoteText(r) {
-  if (!r.enabled) return '🌐 Real house: off';
-  if (r.status === 'connected') return `🌐 Real house: live · ${r.messages} msg`;
-  if (r.status === 'error') return '🌐 Real house: error';
-  return '🌐 Real house: connecting…';
+  if (!r.enabled) return '🌐 AWS IoT: off';
+  if (r.status === 'connected') return `🌐 AWS IoT: live · ${r.messages} msg`;
+  if (r.status === 'error') return '🌐 AWS IoT: error';
+  return '🌐 AWS IoT: connecting…';
 }
 
 /** "RAISING… 40 %" / "OPEN" / "CLOSED" / "45 % open". */

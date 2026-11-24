@@ -265,7 +265,7 @@
               <div class="remote-title">
                 <span class="ic-badge"><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg></span>
                 <div>
-                  <h2>Real house <span class="tag" id="dRemoteTag">HiveMQ</span></h2>
+                  <h2>Real house <span class="tag">AWS IoT Core</span></h2>
                   <div class="sub">Mirror the real devices in the 3D view and control them from here.</div>
                 </div>
               </div>
@@ -273,32 +273,13 @@
             </div>
             <div class="remote-grid">
               <form id="remoteForm" class="remote-form" autocomplete="off">
-                <label>Topic prefix<input id="dRemotePrefix" placeholder="houssem/smarthome" spellcheck="false"></label>
+                <label>Topic root<input id="dRemotePrefix" placeholder="home" spellcheck="false"></label>
                 <div class="btns"><button type="submit" id="dRemoteBtn">Connect</button></div>
               </form>
               <div class="remote-meta">
                 <div class="sub" id="dRemoteInfo">Lamp, garage, curtains, alarm and the temperature sensor follow the real house; your changes are sent back to it.</div>
                 <div class="sub muted">Broker: <code class="small-code" id="dRemoteUrl">—</code></div>
               </div>
-            </div>
-            <div class="link-settings">
-              <div class="link-head">
-                <b>Connection links</b>
-                <span class="muted small">Change the broker or the HTTP API without editing code. Saved in this browser.</span>
-              </div>
-              <form id="linkForm" class="link-form" autocomplete="off">
-                <label>MQTT broker (WebSocket)
-                  <input id="dBrokerUrl" placeholder="wss://broker.hivemq.com:8884/mqtt" spellcheck="false">
-                </label>
-                <label>HTTP API base URL
-                  <input id="dApiUrl" placeholder="https://34-224-11-214.sslip.io" spellcheck="false">
-                </label>
-                <div class="link-btns">
-                  <button type="submit" id="dLinkApply" class="primary-btn">Save &amp; apply</button>
-                  <button type="button" id="dLinkDefaults" class="linkish">Use defaults</button>
-                </div>
-              </form>
-              <div class="err" id="dLinkErr"></div>
             </div>
           </div>
         </section>

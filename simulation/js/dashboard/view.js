@@ -8,7 +8,6 @@ import { fmtTime, escapeHtml } from '../core/format.js';
 import { $, setText, setPill } from '../ui/dom.js';
 import { hvacText, blindsText, remoteText } from '../ui/describe.js';
 import { link } from './link.js';
-import { links, linkLabel } from '../net/links.js';
 import { summary } from './stats.js';
 import { createGauge, createRing } from './widgets.js';
 
@@ -251,12 +250,9 @@ function renderControls() {
 
   // real house
   const rm = state.remote;
-  setPill('dRemoteState', clean(remoteText(rm).replace('Real house: ', '')).replace(/^off$/, 'not connected'),
+  setPill('dRemoteState', clean(remoteText(rm).replace('AWS IoT: ', '')).replace(/^off$/, 'not connected'),
     rm.status === 'connected' ? 'g' : rm.status === 'error' ? 'r' : rm.enabled ? 'y' : '');
-  setText('dRemoteTag', linkLabel(links.brokerUrl));
-  setText('dRemoteUrl', rm.url || links.brokerUrl || '—');
-  if (!$('dBrokerUrl').dataset.dirty) $('dBrokerUrl').value = links.brokerUrl || '';
-  if (!$('dApiUrl').dataset.dirty) $('dApiUrl').value = links.apiUrl || '';
+  setText('dRemoteUrl', rm.url || '—');
   if (document.activeElement !== $('dRemotePrefix')) $('dRemotePrefix').value = rm.prefix || '';
   $('dRemotePrefix').disabled = rm.enabled;
   setText('dRemoteBtn', rm.enabled ? 'Disconnect' : 'Connect');

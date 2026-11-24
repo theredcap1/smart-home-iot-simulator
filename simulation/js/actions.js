@@ -15,7 +15,6 @@ import { TOPICS } from './config.js';
 import { startRain } from './world/weather.js';
 import { setSoil } from './world/soil.js';
 import { setRemoteEnabled } from './net/hivemq.js';
-import { setLink, resetLinks } from './net/links.js';
 import { sendDeviceCommand } from './net/deviceCommands.js';
 
 const { securityNode, lightNode, gardenNode, garageNode, soilNode, curtainNode } = devices;
@@ -138,11 +137,9 @@ export const actions = {
   toggleAutoBlinds() { state.settings.autoBlinds = !state.settings.autoBlinds; changed(); },
   setBlindsAutoClose(s) { state.settings.blindsAutoCloseS = s; changed(); },
 
-  // ---- real house / connection links ----
-  setRemote: (on, prefix, url) => setRemoteEnabled(on, prefix, url),
+  // ---- real house on HiveMQ ----
+  setRemote: (on, prefix) => setRemoteEnabled(on, prefix),
   toggleRemote: () => setRemoteEnabled(!state.remote.enabled),
-  setApiUrl: url => setLink('apiUrl', url),
-  resetLinks,
 
   // ---- simulation ----
   setNight(night) { state.night = night; changed(); },
