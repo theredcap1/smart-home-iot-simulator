@@ -141,6 +141,7 @@ function drawSoil(canvas, windowS) {
 function drawLux(canvas, windowS) {
   const c = setup(canvas, windowS);
   if (!c) return;
+  bands(c, 'light_on', '#ffd54f33');   // shaded while the lamp is on
   const rows = c.visible(timestream.series('lux'));
   const max = Math.max(100, ...rows.map(r => Math.ceil(r.v / 100) * 100));
   grid(c, 0, max, '');

@@ -22,8 +22,7 @@ def _check_packages() -> bool:
     modules = [
         ("cv2", "opencv-python"),
         ("numpy", "numpy"),
-        ("insightface", "insightface"),
-        ("onnxruntime", "onnxruntime"),
+        ("boto3", "boto3"),
         ("paho.mqtt.client", "paho-mqtt"),
         ("requests", "requests"),
     ]
@@ -101,12 +100,15 @@ def main() -> int:
         print(f"{WARN} no faces enrolled yet; run: python -m facecam.enroll --name <you> --allow")
     print()
 
-    model_dir = cfg.model_root_path / "models" / cfg.recognition.model
-    if model_dir.is_dir() and any(model_dir.glob("*.onnx")):
-        print(f"{OK} model cache: {model_dir}")
+    if cfg.recognition.model == "aws-rekognition":
+        print(f"{OK} model: AWS Rekognition (no local face model to download)")
     else:
-        print(f"{WARN} model not downloaded yet; first run downloads about 125 MB")
-        print(f"     cache will be: {model_dir}")
+        model_dir = cfg.model_root_path / "models" / cfg.recognition.model
+        if model_dir.is_dir() and any(model_dir.glob("*.onnx")):
+            print(f"{OK} model cache: {model_dir}")
+        else:
+            print(f"{WARN} model not downloaded yet; first run downloads about 125 MB")
+            print(f"     cache will be: {model_dir}")
 
     if args.download_model:
         from .recognizer import FaceRecognizer

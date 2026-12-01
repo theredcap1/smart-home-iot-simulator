@@ -80,6 +80,8 @@ export const RULES = [
   { name: 'StoreLight', topic: T.LUX, sql: `SELECT lux FROM '${T.LUX}'`,
     validate: hasAny(['lux']),
     action: storeTelemetry([['lux', 'lux']]) },
+  { name: 'StoreLightOn', topic: T.LIGHT_STATE, sql: `SELECT light FROM '${T.LIGHT_STATE}'`,
+    action: storeTelemetry([['light_on', p => (p?.light === 'on' ? 1 : 0)]]) },
   { name: 'StoreEnvironment', topic: T.ENV, sql: `SELECT * FROM '${T.ENV}'`,
     validate: hasAny(['temperature', 'humidity']),
     action: storeTelemetry([['temperature', 'temperature'], ['humidity', 'humidity']]) },

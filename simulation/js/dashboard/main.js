@@ -70,7 +70,9 @@ bus.on('state:changed', () => {
   setTimeout(() => { queued = false; render(); }, 250);
 });
 window.addEventListener('resize', render);
-initAwsTelemetry({ writeHistory: true });
+// Live points come from the simulator over the dashboard link (including
+// HiveMQ/AWS MQTT telemetry); this page only adds the REST history.
+initAwsTelemetry({ writeHistory: true, localRecording: false });
 connectLink();
 render();
 

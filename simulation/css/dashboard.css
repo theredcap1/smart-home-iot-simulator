@@ -454,6 +454,31 @@ html { scroll-behavior: smooth; }
 .chips .chip.ok { border-color: #bcd8c4; background: #eff7f1; color: #3f7357; }
 .chips .chip.no { border-color: #e6cfa5; background: #fdf5e6; color: #9a6a24; }
 .chips .chip .ic { width: 13px; height: 13px; }
+
+/* face enrollment / Rekognition gallery editing */
+.name-face { margin-left: auto; white-space: nowrap; font-size: 12px; }
+.enroll-form {
+  display: grid; gap: 10px; margin: 0 0 12px; padding: 13px 14px;
+  border: 1px solid #e6c9ae; border-radius: 14px; background: #fff8ef;
+}
+.enroll-form[hidden] { display: none; }
+.enroll-title { font-size: 13px; font-weight: 700; color: #8a4b2f; }
+.enroll-form label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12.5px; }
+.enroll-form input { width: 100%; font-size: 14px; }
+.enroll-access { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; }
+.enroll-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.enroll-actions .primary-btn { padding: 9px 15px; }
+.enroll-form .err { color: var(--bad); font-size: 12.5px; }
+.enroll-form .err:empty { display: none; }
+.face-gallery { display: flex; flex-direction: column; gap: 7px; }
+.face-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid #eee2d2; border-radius: 12px; background: #fffdf9; }
+.face-edit { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.face-row input.face-name { min-width: 0; padding: 7px 9px; font-size: 13px; }
+.face-row input.face-image { width: 100%; max-width: 230px; font-size: 10.5px; color: var(--muted); }
+.face-row .state-btn { min-width: 76px; padding: 6px 9px; border: 1px solid #e3b3a9; border-radius: 9px; background: #fbece8; color: #a9453a; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.face-row .state-btn.on { border-color: #bcd8c4; background: #eff7f1; color: #3f7357; }
+.face-row .linkish { white-space: nowrap; }
+.face-row .danger { color: #a9453a; }
 .cam-log { max-height: 190px; margin: 8px 0 0; padding: 10px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: #fffdf9; color: #5a5148; font: 11px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
 
 /* 9. history, logs, data path, toasts */
@@ -585,6 +610,7 @@ html { scroll-behavior: smooth; }
   .remote-form .btns { grid-column: auto; }
   .remote-form button { width: 100%; }
   .cam-right { grid-template-columns: 1fr; }
+  .face-row { grid-template-columns: minmax(0, 1fr) auto; }
   .cam-ip, .cam-right .access, .cam-right .faces { grid-column: auto; grid-row: auto; }
   .cam-right .faces { padding: 13px 0 0; border-top: 1px dashed var(--line); border-left: 0; }
   .cam-bar { flex-direction: column; align-items: stretch; }

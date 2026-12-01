@@ -17,6 +17,7 @@ const FIELDS = [
 const recordedTs = new Set();
 const lastData = {};
 let writeHistory = false;
+let recordLocal = true;   // this page writes telemetry into its own Timestream
 let timerId = null;
 let historyBusy = false;
 
@@ -90,12 +91,17 @@ function recordTelemetry(data, ts) {
   if (recordedTs.has(key)) return false;
   recordedTs.add(key);
   if (recordedTs.size > 5000) recordedTs.delete(recordedTs.values().next().value);
-  if (!writeHistory) return true;
   const pointT = state.t + (t - Date.now()) / 1000;
   const temp = num(data.temp), hum = num(data.hum), raw = num(data.light_raw);
+  const pct = num(data.brightness_pct), moisture = num(data.moisture);
+  const lightOn = bool(data.main_light_on);
   if (temp !== null) timestream.write('temperature', temp, pointT);
   if (hum !== null) timestream.write('humidity', hum, pointT);
-  if (raw !== null && raw >= 0) timestream.write('lux', rawToLux(raw), pointT);
+  if (lightOn !== null) timestream.write('light_on', lightOn ? 1 : 0, pointT);
+  // HiveMQ's ESP32 sends brightness_pct instead of the ADC raw value.
+  const luxRaw = raw !== null ? raw : (pct !== null ? pct / 100 * ADC_MAX : null);
+  if (luxRaw !== null && luxRaw >= 0) timestream.write('lux', rawToLux(luxRaw), pointT);
+  if (moisture !== null) timestream.write('moisture', clamp(moisture, 0, 100), pointT);
   return true;
 }
 
@@ -227,7 +233,7 @@ async function pollLatest() {
     const data = json && json.data;
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('no telemetry data');
     const ts = num(json.ts) ?? Date.now();
-    applyTelemetry(data, ts, { updateState: true, record: true, merge: true });
+    applyTelemetry(data, ts, { updateState: true, record: recordLocal, merge: true });
     awsStatus.lastTs = Math.round(ts);
     awsStatus.lastAt = Math.round(ts);
     setMode('live');
@@ -262,9 +268,10 @@ export async function loadAwsHistory({ force = false } = {}) {
   }
 }
 
-export function initAwsTelemetry({ writeHistory: history = false } = {}) {
+export function initAwsTelemetry({ writeHistory: history = false, localRecording = true } = {}) {
   if (timerId !== null) return;
   writeHistory = !!history;
+  recordLocal = !!localRecording;
   renderAwsStatus();
   if (!AWS_API.enabled) return;
   pollLatest();

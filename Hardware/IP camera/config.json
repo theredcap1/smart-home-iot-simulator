@@ -1,6 +1,6 @@
 {
   "camera": {
-    "url": "http://192.168.100.66:8080/video",
+    "url": "http://192.168.100.65:8080/video",
     "mode": "auto",
     "max_width": 960,
     "reconnect_delay_s": 2.0,
@@ -10,18 +10,18 @@
     "password": ""
   },
   "recognition": {
-    "model": "buffalo_s",
+    "model": "aws-rekognition",
     "model_root": ".models",
     "det_size": 640,
     "det_thresh": 0.5,
-    "threshold": 0.45,
+    "threshold": 0.9,
     "min_face_px": 60,
     "max_faces": 5,
-    "max_fps": 10.0,
+    "max_fps": 2.0,
     "ctx_id": -1
   },
   "garage": {
-    "enabled": false,
+    "enabled": true,
     "broker": "broker.hivemq.com",
     "port": 1883,
     "tls": false,
@@ -32,8 +32,8 @@
     "event_topic": "face/event",
     "open_payload": "ON",
     "cooldown_s": 30.0,
-    "confirm_frames": 3,
-    "client_id": "facecam-garage",
+    "confirm_frames": 2,
+    "client_id": "facecam-rekognition-garage",
     "retain_command": false,
     "retry_s": 5.0
   },
@@ -42,7 +42,7 @@
     "port": 8090,
     "jpeg_quality": 80,
     "stream_fps": 20.0,
-    "title": "Garage Face Camera"
+    "title": "Garage Face Camera (AWS Rekognition)"
   },
   "storage": {
     "gallery": "data/gallery.json",

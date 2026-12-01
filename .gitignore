@@ -24,3 +24,6 @@ firebase-debug.*.log
 # Python bytecode from tools/*.py
 __pycache__/
 *.py[cod]
+
+# local AWS credentials / session files — never commit
+important/

@@ -252,8 +252,24 @@
               <div class="faces">
                 <div class="faces-head"><b>Who's in front of the camera</b><span class="muted small" id="faceStats"></span></div>
                 <div id="faceList" class="face-list"><div class="muted small">Face recognition starts when a real camera is connected.</div></div>
-                <div class="faces-head"><b>Known people</b><span class="muted small" id="galleryCount"></span></div>
-                <div id="galleryList" class="chips"></div>
+                <form id="enrollForm" class="enroll-form" hidden autocomplete="off">
+                  <div class="enroll-title">Name this person</div>
+                  <label>Name<input id="enrollName" placeholder="e.g. Houssem" spellcheck="false"></label>
+                  <label>Photo (optional — uses the live camera if empty)<input id="enrollImage" type="file" accept="image/*"></label>
+                  <div class="enroll-access">
+                    <span>Garage access</span>
+                    <div class="seg pills" id="enrollAllow">
+                      <button type="button" data-v="1" class="on">Allowed</button><button type="button" data-v="0">Denied</button>
+                    </div>
+                  </div>
+                  <div class="enroll-actions">
+                    <button type="submit" id="enrollSave" class="primary-btn">Enroll in Rekognition</button>
+                    <button type="button" id="enrollCancel" class="linkish">Cancel</button>
+                  </div>
+                  <div class="err" id="enrollErr"></div>
+                </form>
+                <div class="faces-head"><b>Known people in AWS Rekognition</b><span class="muted small" id="galleryCount"></span><button type="button" class="linkish" id="gallerySync">↻ Refresh from AWS</button><button type="button" class="linkish" id="enrollOpen">＋ Enroll from camera</button></div>
+                <div id="galleryList" class="face-gallery"></div>
               </div>
             </div>
           </div>
@@ -312,7 +328,7 @@
               <canvas class="chart" id="cSoil"></canvas>
             </div>
             <div class="card">
-              <div class="chart-head"><b><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Light in the room (lux)</b><span class="k"><span style="--c:#d9a93a">light level</span></span></div>
+              <div class="chart-head"><b><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Light in the room (lux)</b><span class="k"><span style="--c:#d9a93a">light level</span><span style="--c:#ffd54f88">lamp on</span></span></div>
               <canvas class="chart" id="cLux"></canvas>
             </div>
           </div>

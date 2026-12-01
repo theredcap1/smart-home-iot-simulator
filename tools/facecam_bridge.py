@@ -13,6 +13,13 @@ and passes it the camera URL on the command line:
     POST /api/camera/stop   stop FaceCam and forget the camera
     GET  /api/camera        state of the bridge + FaceCam's /status.json
                             (live faces, gallery, camera fps, events)
+    POST /api/camera/enroll {"name", "allow", "image_base64"?}
+    POST /api/camera/faces/remove   {"name"}
+    POST /api/camera/faces/allow    {"name", "allow"}
+    POST /api/camera/faces/rename   {"name", "new_name", "image_base64"?}
+    POST /api/camera/faces/sync     reload faces added directly in AWS
+
+These face commands are forwarded to FaceCam, which calls AWS Rekognition.
 
 FaceCam then serves the annotated video (face boxes + names) on
 http://<this PC>:<web.port>/stream.mjpg, which the dashboard shows.
@@ -124,6 +131,25 @@ class FaceCamBridge:
                 return json.loads(resp.read().decode('utf-8'))
         except (urllib.error.URLError, OSError, ValueError):
             return None
+
+    def api(self, path: str, payload: dict) -> dict:
+        """Forward a face/gallery command to FaceCam's local HTTP API."""
+        try:
+            req = urllib.request.Request(
+                f'http://127.0.0.1:{self.port}{path}',
+                data=json.dumps(payload).encode('utf-8'),
+                headers={'Content-Type': 'application/json'},
+                method='POST',
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                return json.loads(resp.read().decode('utf-8'))
+        except urllib.error.HTTPError as exc:
+            try:
+                return json.loads(exc.read().decode('utf-8'))
+            except (ValueError, OSError):
+                return {'ok': False, 'error': f'FaceCam HTTP {exc.code}'}
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            return {'ok': False, 'error': f'FaceCam unreachable: {exc}'}
 
     def faces(self) -> dict:
         """What the garage camera sees right now (tiny payload for the simulator, which polls it every second)."""
@@ -252,11 +278,12 @@ def handle(handler, bridge: FaceCamBridge) -> bool:
         handler.send_response(status)
         handler.send_header('Content-Type', 'application/json')
         handler.send_header('Content-Length', str(len(body)))
-        if cors and handler.command in ('GET', 'OPTIONS'):
+        if cors and handler.command in ('GET', 'POST', 'OPTIONS'):
             handler.send_header('Access-Control-Allow-Origin', origin)
             handler.send_header('Vary', 'Origin')
             handler.send_header('Access-Control-Allow-Private-Network', 'true')
-            handler.send_header('Access-Control-Allow-Methods', 'GET')
+            handler.send_header('Access-Control-Allow-Methods', 'GET, POST')
+            handler.send_header('Access-Control-Allow-Headers', 'Content-Type')
         handler.end_headers()
         handler.wfile.write(body)
 
@@ -277,13 +304,26 @@ def handle(handler, bridge: FaceCamBridge) -> bool:
         return True
     try:
         length = int(handler.headers.get('Content-Length') or 0)
-        data = json.loads(handler.rfile.read(min(length, 4096)) or b'{}')
+        if length > 15 * 1024 * 1024:
+            reply({'ok': False, 'error': 'Payload too large (max 15 MB)'}, 413)
+            return True
+        data = json.loads(handler.rfile.read(length) or b'{}')
     except ValueError:
         data = {}
     if path == '/api/camera':
         reply(bridge.connect(ip=data.get('ip'), url=data.get('url')))
     elif path == '/api/camera/stop':
         reply(bridge.stop())
+    elif path == '/api/camera/enroll':
+        reply(bridge.api('/api/enroll', data))
+    elif path == '/api/camera/faces/remove':
+        reply(bridge.api('/api/gallery/remove', data))
+    elif path == '/api/camera/faces/allow':
+        reply(bridge.api('/api/gallery/allow', data))
+    elif path == '/api/camera/faces/rename':
+        reply(bridge.api('/api/gallery/rename', data))
+    elif path == '/api/camera/faces/sync':
+        reply(bridge.api('/api/gallery/sync', data))
     else:
         reply({'ok': False, 'error': 'not found'}, 404)
     return True
