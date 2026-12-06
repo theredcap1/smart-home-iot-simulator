@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, clickable } from './builders.js';
 import { LAYOUT } from './layout.js';
+import { grass, soil as soilDirt, concrete, woodDark, brushedMetal, tilePlaneUV } from './textures.js';
 import { state, hasValue } from '../core/state.js';
 import { actions } from '../actions.js';
 
@@ -18,19 +19,24 @@ export function createGarden(scene) {
   const garden = new THREE.Group();
   scene.add(garden);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 90), mat(0x5fa84a));
+  const groundMat = grass(0x5fa84a);
+  const groundGeo = new THREE.PlaneGeometry(120, 90);
+  tilePlaneUV(groundGeo, 120, 90, groundMat.userData.tileSize);
+  const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  for (let i = 0; i < 4; i++) box(scene, 0.7, 0.04, 0.5, 0xbdb3a3, -4.9 - i * 0.9, 0.02, 0.9 + (i % 2) * 0.15); // path stones
+  const stone = concrete(0xbdb3a3);
+  for (let i = 0; i < 4; i++) box(scene, 0.7, 0.04, 0.5, stone, -4.9 - i * 0.9, 0.02, 0.9 + (i % 2) * 0.15); // path stones
 
   // soil bed + border
-  const soil = mat(0x8d6e63);
+  const soil = soilDirt(0x8d6e63);
   clickable(box(garden, 8, 0.25, 6, soil, -10.5, 0.12, 0.5), 'Garden soil — set moisture', actions.openSoilControl);
-  box(garden, 8.3, 0.3, 0.15, 0x9e9e9e, -10.5, 0.15, 3.55);
-  box(garden, 8.3, 0.3, 0.15, 0x9e9e9e, -10.5, 0.15, -2.55);
-  box(garden, 0.15, 0.3, 6.2, 0x9e9e9e, -14.6, 0.15, 0.5);
-  box(garden, 0.15, 0.3, 6.2, 0x9e9e9e, -6.4, 0.15, 0.5);
+  const curb = concrete(0x9e9e9e);
+  box(garden, 8.3, 0.3, 0.15, curb, -10.5, 0.15, 3.55);
+  box(garden, 8.3, 0.3, 0.15, curb, -10.5, 0.15, -2.55);
+  box(garden, 0.15, 0.3, 6.2, curb, -14.6, 0.15, 0.5);
+  box(garden, 0.15, 0.3, 6.2, curb, -6.4, 0.15, 0.5);
 
   // plants
   const plants = [];
@@ -47,13 +53,13 @@ export function createGarden(scene) {
   }
 
   // tree
-  cyl(garden, 0.25, 0.35, 3, 0x6d4c41, -15, 1.5, -4.5);
+  cyl(garden, 0.25, 0.35, 3, woodDark(0x6d4c41), -15, 1.5, -4.5);
   sphere(garden, 1.6, 0x388e3c, -15, 3.8, -4.5);
   sphere(garden, 1.1, 0x43a047, -14, 3.2, -3.8);
   sphere(garden, 1.1, 0x2e7d32, -16, 3.3, -3.8);
 
   // fence
-  const wood = mat(0xd7b98e);
+  const wood = woodDark(0xd7b98e);
   for (let x = -17; x <= -4.5; x += 1.25) box(garden, 0.1, 1.1, 0.1, wood, x, 0.55, -6.5);
   box(garden, 12.6, 0.08, 0.06, wood, -10.75, 0.85, -6.5);
   box(garden, 12.6, 0.08, 0.06, wood, -10.75, 0.45, -6.5);
@@ -62,7 +68,7 @@ export function createGarden(scene) {
   box(garden, 0.06, 0.08, 13.5, wood, -17, 0.45, 0.25);
 
   // pipe: house wall → valve → sprinkler
-  const pipe = mat(0x78909c, { metalness: 0.4, roughness: 0.5 });
+  const pipe = brushedMetal(0x78909c, 0.5);
   cyl(garden, 0.06, 0.06, 6.0, pipe, -7.1, 0.3, -2.0).rotation.z = Math.PI / 2;
   cyl(garden, 0.06, 0.06, 2.5, pipe, -10.1, 0.3, -0.75).rotation.x = Math.PI / 2;
   const [sx, , sz] = LAYOUT.sprinkler;

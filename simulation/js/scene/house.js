@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, pirCone, clickable } from './builders.js';
 import { LAYOUT } from './layout.js';
+import { plaster, woodFloor, woodDark, roofTiles, fabric, rug, flipV } from './textures.js';
 import { state, lampLevel } from '../core/state.js';
 import { actions } from '../actions.js';
 
@@ -13,11 +14,12 @@ export function createHouse(scene) {
   const house = new THREE.Group();
   scene.add(house);
   const WH = 3, T = 0.18;
-  const wallOut = mat(0xe8d5b5);
+  const wallOut = plaster(0xe8d5b5);
+  const woodMid = woodDark(0x8d6e63), woodBrown = woodDark(0x6d4c41), woodDeep = woodDark(0x5d4037);
 
   // ---- floor & walls ----
-  box(house, 10.3, 0.2, 8.3, 0x8b6b4a, 1, 0.1, 0);
-  box(house, 4, 0.02, 2.6, 0x7e57c2, 0.5, 0.21, 0.6);                    // rug
+  box(house, 10.3, 0.2, 8.3, woodFloor(0xa07a54), 1, 0.1, 0);
+  box(house, 4, 0.02, 2.6, rug(0x7e57c2), 0.5, 0.21, 0.6);               // rug
   // back wall (z = -4) with a window hole x 2..3.6, y 1..2.2
   box(house, 6, WH, T, wallOut, -1, WH / 2, -4);
   box(house, 2.4, WH, T, wallOut, 4.8, WH / 2, -4);
@@ -36,17 +38,19 @@ export function createHouse(scene) {
   glass.position.set(1, 1.8, 4);
   glass.raycast = () => {};
   house.add(glass);
-  for (const x of [-4, -1.5, 1, 3.5, 6]) box(house, 0.08, 2.4, 0.08, 0x5d4037, x, 1.8, 4);
-  box(house, 10.2, 0.08, 0.08, 0x5d4037, 1, 3, 4);
-  box(house, 10, 0.18, 0.25, 0x6d4c41, 1, 3.0, 0);                        // ceiling beam
+  for (const x of [-4, -1.5, 1, 3.5, 6]) box(house, 0.08, 2.4, 0.08, woodDeep, x, 1.8, 4);
+  box(house, 10.2, 0.08, 0.08, woodDeep, 1, 3, 4);
+  box(house, 10, 0.18, 0.25, woodBrown, 1, 3.0, 0);                       // ceiling beam
 
   // ---- roof (toggleable) ----
   const roof = new THREE.Group();
   house.add(roof);
-  const roofMat = mat(0xb5483b);
+  const roofMat = roofTiles(0xc65a4a);
   const slope = Math.atan2(1.8, 4.5), len = Math.hypot(4.5, 1.8) + 0.1;
   box(roof, 10.8, 0.15, len, roofMat, 1, 3.95, 2.2).rotation.x = slope;
-  box(roof, 10.8, 0.15, len, roofMat, 1, 3.95, -2.2).rotation.x = -slope;
+  const backSlope = box(roof, 10.8, 0.15, len, roofMat, 1, 3.95, -2.2);
+  backSlope.rotation.x = -slope;
+  flipV(backSlope.geometry);                                              // tile overlap must point down this slope too
   const gable = new THREE.Shape([new THREE.Vector2(-4.1, 0), new THREE.Vector2(4.1, 0), new THREE.Vector2(0, 1.75)]);
   for (const x of [-4, 6]) {
     const g = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: T, bevelEnabled: false }), wallOut);
@@ -55,13 +59,13 @@ export function createHouse(scene) {
     g.castShadow = true;
     roof.add(g);
   }
-  box(roof, 0.6, 1.4, 0.6, 0x8d6e63, 4.2, 4.6, -1.5);                     // chimney
+  box(roof, 0.6, 1.4, 0.6, plaster(0x9a6a58), 4.2, 4.6, -1.5);            // chimney
 
   // ---- door (hinge at x=-4, z=0.4) + opening sensor ----
   const doorPivot = new THREE.Group();
   doorPivot.position.set(-4, LAYOUT.floorY, 0.4);
   house.add(doorPivot);
-  clickable(box(doorPivot, 0.07, 2.05, 1, 0x6d4c41, 0, 1.03, 0.5), 'Front door + opening sensor', actions.toggleDoor);
+  clickable(box(doorPivot, 0.07, 2.05, 1, woodBrown, 0, 1.03, 0.5), 'Front door + opening sensor', actions.toggleDoor);
   sphere(doorPivot, 0.05, 0xd4af37, 0.08, 1.0, 0.85);
   const doorLed = ledMat(0x3fb950);
   sphere(house, 0.06, doorLed, -3.85, 2.35, 0.9);
@@ -89,17 +93,17 @@ export function createHouse(scene) {
   box(house, 1.6, 1.2, 0.02, new THREE.MeshBasicMaterial({ color: 0x9fd3ff }), 2.8, 1.6, -4.12); // outdoor view
 
   // ---- furniture ----
-  const sofa = mat(0x3f51b5);
+  const sofa = fabric(0x3f51b5);
   box(house, 2.6, 0.45, 0.95, sofa, 0.5, 0.45, 2.2);
   box(house, 2.6, 0.75, 0.25, sofa, 0.5, 0.75, 2.6);
   box(house, 0.25, 0.65, 0.95, sofa, -0.85, 0.55, 2.2);
   box(house, 0.25, 0.65, 0.95, sofa, 1.85, 0.55, 2.2);
-  box(house, 1.4, 0.08, 0.7, 0x8d6e63, 0.5, 0.6, 0.6);                     // coffee table
-  for (const [x, z] of [[-0.1, 0.35], [1.1, 0.35], [-0.1, 0.85], [1.1, 0.85]]) box(house, 0.06, 0.4, 0.06, 0x5d4037, x, 0.4, z);
-  box(house, 2.4, 0.5, 0.45, 0x5d4037, -1.6, 0.45, -3.6);                 // TV cabinet
+  box(house, 1.4, 0.08, 0.7, woodMid, 0.5, 0.6, 0.6);                      // coffee table
+  for (const [x, z] of [[-0.1, 0.35], [1.1, 0.35], [-0.1, 0.85], [1.1, 0.85]]) box(house, 0.06, 0.4, 0.06, woodDeep, x, 0.4, z);
+  box(house, 2.4, 0.5, 0.45, woodDeep, -1.6, 0.45, -3.6);                 // TV cabinet
   box(house, 1.9, 1.05, 0.06, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 }), -1.6, 1.5, -3.85); // TV bezel (screen: tvDashboard.js)
-  box(house, 0.7, 1.9, 0.5, 0x8d6e63, 5.4, 1.15, 2.8);                    // shelf
-  for (let i = 0; i < 3; i++) box(house, 0.6, 0.05, 0.45, 0x6d4c41, 5.4, 0.6 + i * 0.6, 2.8);
+  box(house, 0.7, 1.9, 0.5, woodMid, 5.4, 1.15, 2.8);                     // shelf
+  for (let i = 0; i < 3; i++) box(house, 0.6, 0.05, 0.45, woodBrown, 5.4, 0.6 + i * 0.6, 2.8);
   cyl(house, 0.22, 0.18, 0.4, 0xe0e0e0, -3.4, 0.4, 3.4);
   sphere(house, 0.4, 0x2e7d32, -3.4, 0.95, 3.4);
 

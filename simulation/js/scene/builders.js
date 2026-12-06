@@ -1,6 +1,7 @@
 // Small helpers to build meshes, plus the registry of clickable objects.
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { tileBoxUV } from './textures.js';
 
 export const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...opts });
 const asMat = m => (typeof m === 'number' ? mat(m) : m);
@@ -13,8 +14,13 @@ function place(mesh, x, y, z, parent) {
   return mesh;
 }
 
-export const box = (parent, w, h, d, m, x = 0, y = 0, z = 0) =>
-  place(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), asMat(m)), x, y, z, parent);
+export const box = (parent, w, h, d, m, x = 0, y = 0, z = 0) => {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const material = asMat(m);
+  // textured materials (textures.js) tile in metres, so rescale the face UVs
+  if (material.userData.tileSize) tileBoxUV(geo, w, h, d, material.userData.tileSize);
+  return place(new THREE.Mesh(geo, material), x, y, z, parent);
+};
 
 export const cyl = (parent, rTop, rBottom, h, m, x = 0, y = 0, z = 0, seg = 20) =>
   place(new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, h, seg), asMat(m)), x, y, z, parent);

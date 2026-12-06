@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { setEnvironment } from './textures.js';
 
 export function createStage(container, labelsEl) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -10,6 +12,11 @@ export function createStage(container, labelsEl) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   container.prepend(renderer.domElement);
+
+  // Procedural room environment: gives the textured materials something to reflect (no HDRI file).
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  setEnvironment(pmrem.fromScene(new RoomEnvironment(), 0.04).texture);
+  pmrem.dispose();
 
   const labelRenderer = new CSS2DRenderer({ element: labelsEl });
 
@@ -36,6 +43,7 @@ export function createStage(container, labelsEl) {
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 18, bottom: -18, near: 1, far: 70 });
   sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.02;     // avoids shadow acne on normal-mapped surfaces
   scene.add(sun);
 
   function resize() {

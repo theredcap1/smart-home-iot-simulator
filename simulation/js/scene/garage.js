@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { box, cyl, sphere, mat, ledMat, setLed, pirCone, clickable } from './builders.js';
 import { LAYOUT } from './layout.js';
+import { plaster, concrete, brushedMetal, carPaint } from './textures.js';
 import { state } from '../core/state.js';
 import { actions } from '../actions.js';
 
@@ -32,28 +33,28 @@ function blindsPose(p) {
 export function createGarage(scene) {
   const garage = new THREE.Group();
   scene.add(garage);
-  const T = 0.18, wall = mat(0xcfd8dc);
+  const T = 0.18, wall = plaster(0xcfd8dc);
 
   // ground, driveway, sidewalk
-  box(scene, 5.2, 0.02, 9, 0x9aa0a6, 9.3, 0.01, 8.5);
-  box(scene, 40, 0.03, 2, 0xb0b0b0, 0, 0.015, 14);
+  box(scene, 5.2, 0.02, 9, concrete(0x9aa0a6), 9.3, 0.01, 8.5);
+  box(scene, 40, 0.03, 2, concrete(0xb0b0b0), 0, 0.015, 14);
 
   // walls
-  box(garage, 5.8, 0.12, 6.8, 0x8f969c, 9.3, 0.06, 0.5);
+  box(garage, 5.8, 0.12, 6.8, concrete(0x8f969c), 9.3, 0.06, 0.5);
   box(garage, 6, 2.8, T, wall, 9.3, 1.4, -3);
   box(garage, T, 2.8, 7, wall, 12.3, 1.4, 0.5);
   box(garage, T, 2.8, 7, wall, 6.3, 1.4, 0.5);
   box(garage, 0.7, 2.8, T, wall, 6.65, 1.4, 4);
   box(garage, 0.7, 2.8, T, wall, 11.95, 1.4, 4);
   box(garage, 4.6, 0.5, T, wall, 9.3, 2.55, 4);
-  const roof = box(garage, 6.5, 0.15, 7.6, 0x78909c, 9.3, 2.95, 0.5);
+  const roof = box(garage, 6.5, 0.15, 7.6, brushedMetal(0x78909c, 0.6), 9.3, 2.95, 0.5);
   roof.rotation.x = 0.06;
 
   // car
   const car = new THREE.Group();
   car.position.set(9.3, 0.12, 0.6);
   garage.add(car);
-  const paint = mat(0xd32f2f, { roughness: 0.35, metalness: 0.3 });
+  const paint = carPaint(0xd32f2f);
   box(car, 1.8, 0.6, 4, paint, 0, 0.55, 0);
   box(car, 1.55, 0.55, 2.1, paint, 0, 1.1, -0.2);
   box(car, 1.5, 0.45, 0.04, new THREE.MeshStandardMaterial({ color: 0x90caf9, roughness: 0.1 }), 0, 1.1, 0.86).rotation.x = -0.4;
@@ -65,7 +66,7 @@ export function createGarage(scene) {
   box(garage, OPENING.width + 0.1, 0.1, 0.14, 0xeceff1, OPENING.x, TOP + 0.05, z);                  // headrail
   const motorLed = ledMat(0x37474f);
   box(garage, 0.04, 0.03, 0.01, motorLed, OPENING.x + OPENING.width / 2 - 0.15, TOP + 0.05, z + 0.075).castShadow = false;
-  const slatMat = mat(0xcfd8dc, { roughness: 0.45, metalness: 0.35, side: THREE.DoubleSide });
+  const slatMat = brushedMetal(0xcfd8dc, 0.6);
   const slats = [];
   for (let i = 0; i < BLINDS.slats; i++) {
     const s = box(garage, slatW, 0.01, BLINDS.slatDepth, slatMat, OPENING.x, TOP - PITCH * (i + 1), z);

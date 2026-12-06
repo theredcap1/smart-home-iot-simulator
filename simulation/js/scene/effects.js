@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { cyl, sphere, canvasTexture } from './builders.js';
 import { LAYOUT } from './layout.js';
+import { setDaylight } from './textures.js';
 import { state } from '../core/state.js';
 import { bus } from '../core/bus.js';
 
@@ -98,6 +99,7 @@ export function createEffects(stage) {
     sun.intensity = SUN_POWER * (1 - nightK) * (raining ? 0.5 : 1) + 0.15;
     sun.color.set(nightK > 0.5 ? SUN_NIGHT : SUN_DAY);
     hemi.intensity = 1.0 - nightK * 0.85;
+    setDaylight(1 - nightK * 0.9);     // reflections on the textured materials fade with the daylight
     stars.material.opacity = nightK;
     moon.visible = nightK > 0.3;
     cloudMat.opacity = 0.9 * (1 - nightK * 0.8);
