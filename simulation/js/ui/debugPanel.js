@@ -1,5 +1,5 @@
 // ============================================================================
-// 🐞 Debug panel (button in the header, or press the ` key).
+// Debug panel (button in the header, or press the ` key).
 // Shows live: state (device shadow), Lambda memory, MQTT subscriptions,
 // IoT rules, schedules, Timestream sizes. Lets you pause + step one second,
 // publish any MQTT message by hand, and switch console log namespaces.
@@ -22,17 +22,17 @@ let open = false;
 // through messages like these (or a real DHT11 publishing the same topic).
 // Soil moisture is simulated: change it by clicking the soil bed in 3D.
 const PRESETS = [
-  { name: '🌡 Comfortable room (23 °C, 50 %)', topic: TOPICS.ENV, payload: { temperature: 23, humidity: 50 }, from: 'device' },
-  { name: '🥵 Hot & humid (33 °C, 82 %)', topic: TOPICS.ENV, payload: { temperature: 33, humidity: 82 }, from: 'device' },
-  { name: '🥶 Cold room (11 °C, 35 %)', topic: TOPICS.ENV, payload: { temperature: 11, humidity: 35 }, from: 'device' },
-  { name: '🌡 Chilly room (16 °C) → radiators', topic: TOPICS.ENV, payload: { temperature: 16, humidity: 45 }, from: 'device' },
-  { name: '🌡 Warm room (29 °C) → AC', topic: TOPICS.ENV, payload: { temperature: 29, humidity: 60 }, from: 'device' },
-  { name: '👁 Motion in the living room', topic: TOPICS.ROOM_MOTION, payload: { motion: true }, from: 'device' },
-  { name: '👁 Motion at the garage (raises the blinds)', topic: TOPICS.GARAGE_MOTION, payload: { motion: true }, from: 'device' },
-  { name: '🙂 Allowed face at the garage (opens the blinds)', topic: TOPICS.FACE, payload: { name: 'Redouane', known: true, allowed: true, similarity: 0.72 }, from: 'device' },
-  { name: '⛔ Unknown face at the garage (opening denied)', topic: TOPICS.FACE, payload: { name: 'Unknown', known: false, allowed: false, similarity: 0.12 }, from: 'device' },
-  { name: '☀ LDR reading (500 lx)', topic: TOPICS.LUX, payload: { lux: 500, raw: 3150 }, from: 'device' },
-  { name: '🚰 Command: open valve', topic: TOPICS.VALVE_CMD, payload: { valve: 'open' }, from: 'cloud' },
+  { name: 'Comfortable room (23 °C, 50 %)', topic: TOPICS.ENV, payload: { temperature: 23, humidity: 50 }, from: 'device' },
+  { name: 'Hot & humid (33 °C, 82 %)', topic: TOPICS.ENV, payload: { temperature: 33, humidity: 82 }, from: 'device' },
+  { name: 'Cold room (11 °C, 35 %)', topic: TOPICS.ENV, payload: { temperature: 11, humidity: 35 }, from: 'device' },
+  { name: 'Chilly room (16 °C) → radiators', topic: TOPICS.ENV, payload: { temperature: 16, humidity: 45 }, from: 'device' },
+  { name: 'Warm room (29 °C) → AC', topic: TOPICS.ENV, payload: { temperature: 29, humidity: 60 }, from: 'device' },
+  { name: 'Motion in the living room', topic: TOPICS.ROOM_MOTION, payload: { motion: true }, from: 'device' },
+  { name: 'Motion at the garage (raises the blinds)', topic: TOPICS.GARAGE_MOTION, payload: { motion: true }, from: 'device' },
+  { name: 'Allowed face at the garage (opens the blinds)', topic: TOPICS.FACE, payload: { name: 'Redouane', known: true, allowed: true, similarity: 0.72 }, from: 'device' },
+  { name: 'Unknown face at the garage (opening denied)', topic: TOPICS.FACE, payload: { name: 'Unknown', known: false, allowed: false, similarity: 0.12 }, from: 'device' },
+  { name: 'LDR reading (500 lx)', topic: TOPICS.LUX, payload: { lux: 500, raw: 3150 }, from: 'device' },
+  { name: 'Command: open valve', topic: TOPICS.VALVE_CMD, payload: { valve: 'open' }, from: 'cloud' },
 ];
 
 function render() {

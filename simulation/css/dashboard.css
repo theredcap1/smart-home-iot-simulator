@@ -63,6 +63,8 @@ html { scroll-behavior: smooth; }
 .small { font-size: 12px; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ic { width: 20px; height: 20px; flex: none; display: inline-block; vertical-align: -.15em; }
+/* line icons built from JS (js/ui/icons.js): toasts, labels */
+.ico { width: 1.15em; height: 1.15em; vertical-align: -.2em; flex: none; display: inline-block; }
 .dash .card {
   position: relative;
   background: linear-gradient(160deg, rgba(255, 253, 249, .96), rgba(250, 244, 236, .9));

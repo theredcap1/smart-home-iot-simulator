@@ -11,11 +11,11 @@ import { state, hasValue } from '../../core/state.js';
 import { TOPICS } from '../../config.js';
 
 const ALERTS = [
-  { key: 'hot', title: '🥵 High temperature', unit: '°C', margin: 0.5,
+  { key: 'hot', title: 'High temperature', icon: 'temp-up', unit: '°C', margin: 0.5,
     value: e => e.temperature, limit: s => s.tempHighC, breached: (v, l) => v > l, normal: (v, l, m) => v < l - m },
-  { key: 'cold', title: '🥶 Low temperature', unit: '°C', margin: 0.5,
+  { key: 'cold', title: 'Low temperature', icon: 'temp-down', unit: '°C', margin: 0.5,
     value: e => e.temperature, limit: s => s.tempLowC, breached: (v, l) => v < l, normal: (v, l, m) => v > l + m },
-  { key: 'humid', title: '💧 High humidity', unit: '%', margin: 2,
+  { key: 'humid', title: 'High humidity', icon: 'droplet', unit: '%', margin: 2,
     value: e => e.humidity, limit: s => s.humidityHighPct, breached: (v, l) => v > l, normal: (v, l, m) => v < l - m },
 ];
 
@@ -30,7 +30,7 @@ export const environmentLambda = defineLambda('EnvironmentAlerts', {
         alerted[a.key] = true;
         const text = `${value} ${a.unit} (limit ${limit} ${a.unit})`;
         ctx.log(`${a.key}: ${text} → SNS`);
-        sns.notify(a.title, text);
+        sns.notify(a.title, text, a.icon);
         ctx.command(TOPICS.ENV_ALERT, { alert: a.key, value, limit });
       } else if (alerted[a.key] && a.normal(value, limit, a.margin)) {
         alerted[a.key] = false;

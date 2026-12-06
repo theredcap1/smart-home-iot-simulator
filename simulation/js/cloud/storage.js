@@ -58,8 +58,8 @@ export const dynamodb = {
 
 // ---------------- Amazon SNS ----------------
 export const sns = {
-  notify(subject, message) {
+  notify(subject, message, icon = '') {
     bus.emit('flow', { nodes: ['sns'], alert: true, delay: 800 });
-    bus.emit('sns', { subject, message, t: state.t });
+    bus.emit('sns', { subject, message, t: state.t, icon });
   },
 };

@@ -11,7 +11,7 @@ import { AWS_IOT } from '../config.js';
 import { DEVICE_COMMANDS, setCommandTransport } from './deviceCommands.js';
 import { applyMqttTelemetry, setAwsTelemetryError } from './awsTelemetry.js';
 
-const log = createLogger('net:hivemq');
+const log = createLogger('net:aws');
 const STORE_KEY = 'smart-home:aws-iot';
 const r = state.remote;
 const COMMANDS = new Set(Object.keys(DEVICE_COMMANDS));

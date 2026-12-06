@@ -40,7 +40,7 @@ export const securityNode = {
 
   /** The real house's alarm (HiveMQ "alarm" topic): TRIGGERED / STOPPED. */
   setRemoteAlarm(active) {
-    const source = 'real house alarm (HiveMQ)';
+    const source = 'real house alarm';
     if (active && !s.alarmSources.includes(source)) {
       s.alarmSources.push(source);
       s.alarm = true;

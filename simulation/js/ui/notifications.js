@@ -4,12 +4,15 @@
 import { bus } from '../core/bus.js';
 import { fmtTime } from '../core/format.js';
 import { $ } from './dom.js';
+import { iconNode } from './icons.js';
 
-function toast(title, sub, kind = '') {
+function toast(title, sub, kind = '', icon = '') {
   const d = document.createElement('div');
   d.className = 'toast ' + kind;
   d.innerHTML = '<b></b><small></small>';
-  d.querySelector('b').textContent = title;
+  const b = d.querySelector('b');
+  if (icon) b.append(iconNode(icon), ' ');
+  b.append(title);
   d.querySelector('small').textContent = sub;
   $('toasts').appendChild(d);
   setTimeout(() => d.remove(), 5000);
@@ -45,8 +48,8 @@ function describeEvent(table, item) {
 }
 
 export function initNotifications() {
-  bus.on('sns', ({ subject, message, t }) => toast(subject, `${message} · ${fmtTime(t)}`));
-  bus.on('toast', ({ title, sub, kind }) => toast(title, sub, kind));
+  bus.on('sns', ({ subject, message, t, icon }) => toast(subject, `${message} · ${fmtTime(t)}`, '', icon));
+  bus.on('toast', ({ title, sub, kind, icon }) => toast(title, sub, kind, icon));
 
   bus.on('dynamodb:put', ({ table, item }) => {
     const box = document.getElementById('secLog');     // event log: dashboard only

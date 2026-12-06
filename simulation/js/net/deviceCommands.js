@@ -95,7 +95,7 @@ function dispatchTransport(payload, message) {
     if (state.remote.enabled || state.hive.enabled) {
       bus.emit('toast', {
         title: 'Command not sent — no broker connected',
-        sub: `${payload.target}: AWS ${state.remote.status}, HiveMQ ${state.hive.status}`,
+        sub: `${payload.target}: AWS ${state.remote.status}, Google Home link ${state.hive.status}`,
         kind: 'warn',
       });
     }

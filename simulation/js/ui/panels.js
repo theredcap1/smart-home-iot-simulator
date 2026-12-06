@@ -5,7 +5,7 @@
 // ============================================================================
 import { state, hasValue, lampLevel } from '../core/state.js';
 import { fmtTime } from '../core/format.js';
-import { $, setText, setPill, setOn } from './dom.js';
+import { $, setText, setIcon, setPill, setOn } from './dom.js';
 import { hvacText, blindsText, remoteText } from './describe.js';
 import { renderAwsStatus } from '../net/awsTelemetry.js';
 
@@ -18,9 +18,9 @@ function tile(id, stId, on, text) {
 export function renderPanels() {
   const { security: sec, room, env, garden, garage, hvac, settings: cfg } = state;
 
-  setText('clock', 'Sim time ' + fmtTime(state.t) + (state.paused ? ' ⏸' : ''));
+  setText('clock', 'Sim time ' + fmtTime(state.t) + (state.paused ? ' · paused' : ''));
   $('alarmBanner').style.display = sec.alarm ? 'block' : 'none';
-  setText('pause', state.paused ? '▶ Resume' : '⏸ Pause');
+  setIcon('pause', state.paused ? 'play' : 'pause', state.paused ? 'Resume' : 'Pause');
   renderAwsStatus();
 
   // ---- security & lamp ----
@@ -36,11 +36,11 @@ export function renderPanels() {
     curtainsMoving ? (room.curtainsTarget ? 'opening…' : 'closing…') : room.curtains > 0.5 ? 'open' : 'closed');
 
   // ---- real house link ----
-  setText('remoteBtn', remoteText(state.remote));
+  setIcon('remoteBtn', 'globe', remoteText(state.remote));
   setOn('remoteBtn', state.remote.status === 'connected');
   $('remoteBtn').title = state.remote.enabled
-    ? `AWS ${state.remote.url} · ${state.remote.prefix}/telemetry · HiveMQ ${state.hive.status} ${state.hive.prefix}/# (click to disconnect both)`
-    : 'Connect to the real house on AWS IoT Core + HiveMQ (MQTT over WebSocket)';
+    ? `AWS ${state.remote.url} · ${state.remote.prefix}/telemetry · home link ${state.hive.status} (click to disconnect both)`
+    : 'Connect to the real house (MQTT over WebSocket)';
 
   // ---- climate (DHT11 + LDR readings over MQTT, radiators / AC) ----
   const hasT = hasValue(env.temp), hasH = hasValue(env.hum);
@@ -51,7 +51,7 @@ export function renderPanels() {
   setText('luxV', hasValue(room.lux) ? `${room.lux} lx${hasValue(room.lightRaw) ? ` · raw ${Math.round(room.lightRaw)}` : ''}` : '—');
   setPill('hvacState', hvacText(state), hvac.mode === 'heat' ? 'r' : hvac.mode === 'cool' ? 'b' : '');
   setText('envAge', env.updatedAt === null
-    ? 'No temperature reading yet (real sensor, or 🐞 Debug → Publish)'
+    ? 'No temperature reading yet (real sensor, or Debug → Publish)'
     : `Temperature sensor read ${Math.max(0, state.t - env.updatedAt)} s ago`);
 
   // ---- garden (last soil-probe reading) ----

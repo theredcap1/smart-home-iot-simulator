@@ -23,12 +23,12 @@
     <span class="chip"><span class="dot"></span>MQTT/TLS connected</span>
     <span class="chip" id="awsChip" title="AWS IoT telemetry / local simulator fallback"><span class="dot wait" id="awsDot"></span><span id="awsText">Connecting to AWS…</span><small id="awsTime">· —</small></span>
     <span class="chip" id="clock">Sim time 00:00</span>
-    <div class="seg" id="daynight"><button data-v="day" class="on">☀ Day</button><button data-v="night">☾ Night</button></div>
+    <div class="seg" id="daynight"><button data-v="day" class="on"><svg class="ico"><use href="#ico-sun"/></svg> Day</button><button data-v="night"><svg class="ico"><use href="#ico-moon"/></svg> Night</button></div>
     <div class="seg" id="speed"><button data-v="1" class="on">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div>
-    <button id="pause">⏸ Pause</button>
-    <button id="remoteBtn" title="Mirror the real house on HiveMQ (MQTT over WebSocket)">🌐 Real house: off</button>
-    <button id="debugBtn" title="Debug panel (` key)">🐞 Debug</button>
-    <a class="btn primary" href="dashboard.html" target="smart-home-dashboard" title="Detailed statistics, automations, CCTV — opens in a new tab">📊 Dashboard</a>
+    <button id="pause"><svg class="ico"><use href="#ico-pause"/></svg> Pause</button>
+    <button id="remoteBtn" title="Mirror the real house (MQTT over WebSocket)"><svg class="ico"><use href="#ico-globe"/></svg> Real house: off</button>
+    <button id="debugBtn" title="Debug panel (` key)"><svg class="ico"><use href="#ico-bug"/></svg> Debug</button>
+    <a class="btn primary" href="dashboard.html" target="smart-home-dashboard" title="Detailed statistics, automations, CCTV — opens in a new tab"><svg class="ico"><use href="#ico-chart"/></svg> Dashboard</a>
   </div>
 </header>
 
@@ -36,25 +36,25 @@
   <!-- ===================== 3D VIEW ===================== -->
   <section class="card" id="view">
     <div id="labels"></div>
-    <div class="alarm-banner" id="alarmBanner">🚨 Intrusion detected — alert sent</div>
+    <div class="alarm-banner" id="alarmBanner"><svg class="ico"><use href="#ico-siren"/></svg> Intrusion detected — alert sent</div>
     <div class="overlay seg" id="camBar">
-      <button data-v="overview" class="on">🏠 Overview</button>
-      <button data-v="garden">🌱 Garden</button>
-      <button data-v="room">🛋 Room</button>
-      <button data-v="garage">🚗 Garage</button>
+      <button data-v="overview" class="on"><svg class="ico"><use href="#ico-home"/></svg> Overview</button>
+      <button data-v="garden"><svg class="ico"><use href="#ico-leaf"/></svg> Garden</button>
+      <button data-v="room"><svg class="ico"><use href="#ico-sofa"/></svg> Room</button>
+      <button data-v="garage"><svg class="ico"><use href="#ico-car"/></svg> Garage</button>
     </div>
     <div class="overlay" id="viewBar">
       <button id="roofBtn" class="on">Roof</button>
       <button id="lblBtn" class="on">Labels</button>
       <button id="rotBtn">Auto-rotate</button>
     </div>
-    <div id="hint"><button id="hintClose" title="Hide">✕</button>🖱 Drag to turn · scroll to zoom · ⌨ arrows / WASD to move · <b>click things in the house to use them</b></div>
+    <div id="hint"><button id="hintClose" title="Hide"><svg class="ico"><use href="#ico-close"/></svg></button><svg class="ico"><use href="#ico-mouse"/></svg> Drag to turn · scroll to zoom · <svg class="ico"><use href="#ico-keyboard"/></svg> arrows / WASD to move · <b>click things in the house to use them</b></div>
     <div id="tip"></div>
     <div id="soilPop" hidden>
-      <div class="pop-head"><b>🌱 Garden soil</b><button id="soilPopClose" title="Close">✕</button></div>
+      <div class="pop-head"><b><svg class="ico"><use href="#ico-leaf"/></svg> Garden soil</b><button id="soilPopClose" title="Close"><svg class="ico"><use href="#ico-close"/></svg></button></div>
       <div class="row"><span class="lbl">Water content</span><b id="soilPopV">—</b></div>
       <input id="soilSlider" type="range" min="0" max="100" value="45" aria-label="Soil moisture">
-      <div class="btns"><button id="soilDry">☀ Dry out −15</button><button id="soilWet">💧 Soak +15</button></div>
+      <div class="btns"><button id="soilDry"><svg class="ico"><use href="#ico-sun"/></svg> Dry out −15</button><button id="soilWet"><svg class="ico"><use href="#ico-droplet"/></svg> Soak +15</button></div>
       <div class="sub" id="soilPopSub">The probe reports it on <code>home/garden/soil</code>.</div>
     </div>
     <div id="loadErr">The 3D view could not start (Three.js is loaded from cdn.jsdelivr.net).<br>
@@ -66,13 +66,13 @@
     <div class="card">
       <h2><span class="bar" style="background:var(--sec)"></span>Home <span class="state g" id="secState">OK</span></h2>
       <div class="tiles">
-        <button class="tile" id="armBtn"><span class="ic">🔒</span><span class="nm">Detector</span><span class="st" id="armSt">off</span></button>
-        <button class="tile" id="alarmBtn"><span class="ic">🚨</span><span class="nm">Alarm siren</span><span class="st" id="alarmSt">silent</span></button>
-        <button class="tile" id="doorBtn"><span class="ic">🚪</span><span class="nm">Front door</span><span class="st" id="doorSt">closed</span></button>
-        <button class="tile" id="winBtn"><span class="ic">🪟</span><span class="nm">Window</span><span class="st" id="winSt">closed</span></button>
-        <button class="tile" id="lightBtn"><span class="ic">💡</span><span class="nm">Lamp</span><span class="st" id="lightSt">off</span></button>
-        <button class="tile" id="curtainsBtn"><span class="ic">🎭</span><span class="nm">Curtains</span><span class="st" id="curtainsSt">closed</span></button>
-        <button class="tile" id="blindsBtn"><span class="ic">🚗</span><span class="nm">Garage blinds</span><span class="st" id="blindsState">closed</span></button>
+        <button class="tile" id="armBtn"><span class="ic"><svg class="ico"><use href="#ico-lock"/></svg></span><span class="nm">Detector</span><span class="st" id="armSt">off</span></button>
+        <button class="tile" id="alarmBtn"><span class="ic"><svg class="ico"><use href="#ico-siren"/></svg></span><span class="nm">Alarm siren</span><span class="st" id="alarmSt">silent</span></button>
+        <button class="tile" id="doorBtn"><span class="ic"><svg class="ico"><use href="#ico-door"/></svg></span><span class="nm">Front door</span><span class="st" id="doorSt">closed</span></button>
+        <button class="tile" id="winBtn"><span class="ic"><svg class="ico"><use href="#ico-window"/></svg></span><span class="nm">Window</span><span class="st" id="winSt">closed</span></button>
+        <button class="tile" id="lightBtn"><span class="ic"><svg class="ico"><use href="#ico-bulb"/></svg></span><span class="nm">Lamp</span><span class="st" id="lightSt">off</span></button>
+        <button class="tile" id="curtainsBtn"><span class="ic"><svg class="ico"><use href="#ico-curtain"/></svg></span><span class="nm">Curtains</span><span class="st" id="curtainsSt">closed</span></button>
+        <button class="tile" id="blindsBtn"><span class="ic"><svg class="ico"><use href="#ico-car"/></svg></span><span class="nm">Garage blinds</span><span class="st" id="blindsState">closed</span></button>
       </div>
     </div>
 
@@ -84,7 +84,7 @@
         <div class="stat"><div class="lbl">Light</div><div class="v" id="luxV">—</div></div>
       </div>
       <div class="row"><span class="lbl">Heating &amp; cooling</span><span class="state" id="hvacState">OFF</span></div>
-      <div class="big-btns"><button id="tooHotBtn" title="Turns the air conditioning on">🥵 I'm too hot</button><button id="tooColdBtn" title="Turns the radiators on">🥶 I'm too cold</button></div>
+      <div class="big-btns"><button id="tooHotBtn" title="Turns the air conditioning on"><svg class="ico"><use href="#ico-temp-up"/></svg> I'm too hot</button><button id="tooColdBtn" title="Turns the radiators on"><svg class="ico"><use href="#ico-temp-down"/></svg> I'm too cold</button></div>
       <div class="sub" id="envAge">No temperature reading yet</div>
     </div>
 
@@ -92,11 +92,11 @@
       <h2><span class="bar" style="background:var(--water)"></span>Garden <span class="state" id="valveState">valve closed</span></h2>
       <div class="row"><span class="lbl">Soil moisture</span><span class="big small" id="mV">—</span></div>
       <div class="row"><div class="meter"><div id="mBar" style="width:0%"></div></div></div>
-      <div class="row"><span class="sub">Tip: click the soil in the 3D view to change it</span><button id="rainBtn">🌧 Rain</button></div>
+      <div class="row"><span class="sub">Tip: click the soil in the 3D view to change it</span><button id="rainBtn"><svg class="ico"><use href="#ico-rain"/></svg> Rain</button></div>
     </div>
 
     <a class="card more" href="dashboard.html" target="smart-home-dashboard">
-      <b>📊 Open the dashboard →</b>
+      <b><svg class="ico"><use href="#ico-chart"/></svg> Open the dashboard →</b>
       <span>Charts and history, all settings, the security camera</span>
     </a>
   </aside>
@@ -105,9 +105,9 @@
 <!-- ===================== DEBUG PANEL ===================== -->
 <aside id="debugPanel" hidden>
   <div class="dbg-head">
-    <b>🐞 Debug</b>
-    <button id="dbgStep" title="Pause and advance exactly one simulated second">⏭ Step 1 s</button>
-    <button id="dbgClose">✕</button>
+    <b><svg class="ico"><use href="#ico-bug"/></svg> Debug</b>
+    <button id="dbgStep" title="Pause and advance exactly one simulated second"><svg class="ico"><use href="#ico-step"/></svg> Step 1 s</button>
+    <button id="dbgClose"><svg class="ico"><use href="#ico-close"/></svg></button>
   </div>
   <details open><summary>State (device shadow)</summary><pre id="dbgState"></pre></details>
   <details open><summary>Lambda memory</summary><pre id="dbgLambdas"></pre></details>

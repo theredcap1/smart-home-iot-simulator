@@ -80,7 +80,7 @@ export function createCctv(stage) {
   function update({ now }) {
     const live = now - lastCapture < 1500;
     setLed(recMat, live && Math.floor(now / 400) % 2 ? 0xff1744 : 0x37474f, live);
-    const text = live ? `📹 CCTV ${CCTV.simulatedIp} · ● LIVE` : `📹 CCTV ${CCTV.simulatedIp}`;
+    const text = live ? `CCTV ${CCTV.simulatedIp} · ● LIVE` : `CCTV ${CCTV.simulatedIp}`;
     if (tag.textContent !== text) { tag.textContent = text; tag.className = 'lbl3d' + (live ? ' r' : ''); }
   }
 

@@ -40,8 +40,8 @@ export function initConsoles() {
   bus.on('mqtt:message', ({ t, dir, topic, payload }) => {
     const json = JSON.stringify(payload);
     const cls = payload.intrusion || payload.alert ? 'alert' : dir === 'in' || dir === 'out' ? 'remote' : dir;
-    const tag = { up: '↑ PUB', down: '↓ CMD', in: 'HIVE IN', out: 'HIVE SET' }[dir] || dir;
-    const body = dir === 'in' || dir === 'out' ? String(payload.value) : json;   // HiveMQ payloads are plain strings
+    const tag = { up: '↑ PUB', down: '↓ CMD', in: 'LINK IN', out: 'LINK SET' }[dir] || dir;
+    const body = dir === 'in' || dir === 'out' ? String(payload.value) : json;   // real-house link payloads are plain strings
     add('mqtt', `${topic} ${body}`,
       `<span class="t">${fmtTime(t)}</span> <span class="${cls}">${tag} ${escapeHtml(topic)}</span> ${escapeHtml(body)}`);
   });

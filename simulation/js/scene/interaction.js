@@ -44,7 +44,7 @@ export function setupInteraction(stage, viewEl, tipEl) {
     if (obj) {
       const r = viewEl.getBoundingClientRect();
       tipEl.style.display = 'block';
-      tipEl.textContent = '🖱 ' + obj.userData.name;
+      tipEl.textContent = obj.userData.name;
       tipEl.style.left = (e.clientX - r.left + 14) + 'px';
       tipEl.style.top = (e.clientY - r.top + 10) + 'px';
       canvas.style.cursor = 'pointer';

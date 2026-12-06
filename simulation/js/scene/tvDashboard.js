@@ -73,7 +73,7 @@ function draw(ctx) {
   ctx.fillStyle = C.text; ctx.font = '700 26px ui-monospace, Consolas, monospace';
   ctx.fillText(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, W - 20, 38);
   ctx.fillStyle = C.muted; ctx.font = '12px ui-monospace, Consolas, monospace';
-  ctx.fillText(`sim ${fmtTime(s.t)}${s.paused ? ' ⏸' : ''}`, W - 20, 56);
+  ctx.fillText(`sim ${fmtTime(s.t)}${s.paused ? ' · paused' : ''}`, W - 20, 56);
   ctx.textAlign = 'left';
   ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(20, 66); ctx.lineTo(W - 20, 66); ctx.stroke();
 

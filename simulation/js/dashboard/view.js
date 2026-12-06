@@ -269,7 +269,7 @@ function renderControls() {
 
 export function renderDashboard(windowS, firstT) {
   const t1 = state.t, t0 = windowS === 'all' ? Math.min(firstT, t1) : t1 - windowS;
-  setText('clock', `Sim time ${fmtTime(state.t)}${state.paused ? ' ⏸' : ''} · ${state.speed}×`);
+  setText('clock', `Sim time ${fmtTime(state.t)}${state.paused ? ' · paused' : ''} · ${state.speed}×`);
   renderOverview(t0);
   renderSensorTable(t0);
   renderTraffic(t1);

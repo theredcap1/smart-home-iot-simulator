@@ -19,7 +19,7 @@ import { devices } from '../devices/index.js';
 import { addCommandTransport } from './deviceCommands.js';
 import { applyMqttTelemetry } from './awsTelemetry.js';
 
-const log = createLogger('net:hive');
+const log = createLogger('net:home-link');
 const STORE_KEY = 'smart-home:hivemq';
 const { lightNode, garageNode, curtainNode, securityNode } = devices;
 const h = state.hive;
@@ -137,7 +137,7 @@ function sendCommand({ target, value }) {
     const timer = setTimeout(() => {
       const i = outbox.findIndex(m => m.done === done);
       if (i >= 0) outbox.splice(i, 1);
-      reject(new Error(`HiveMQ ${h.status} — timed out before sending`));
+      reject(new Error(`Google Home link ${h.status} — timed out before sending`));
     }, 8000);
     const done = result => { clearTimeout(timer); resolve(result); };
     outbox.push({ topic, payload, done });
@@ -181,7 +181,7 @@ async function connect() {
   });
   c.on('message', (topic, payload) => { if (live()) onMessage(topic, payload); });
   c.on('reconnect', () => { if (live()) setStatus('connecting'); });
-  c.on('offline', () => { if (live()) setStatus('connecting', 'HiveMQ unreachable, retrying…'); });
+  c.on('offline', () => { if (live()) setStatus('connecting', 'Google Home link unreachable, retrying…'); });
   c.on('error', err => { if (!live()) return; setStatus('error', err && err.message ? err.message : String(err)); });
 }
 
@@ -202,7 +202,7 @@ export function setHiveEnabled(on) {
 }
 
 export function initHiveBridge() {
-  addCommandTransport(sendCommand, 'HiveMQ');
+  addCommandTransport(sendCommand, 'Google Home link');
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { saved = {}; }
   const param = new URLSearchParams(location.search).get('hive');

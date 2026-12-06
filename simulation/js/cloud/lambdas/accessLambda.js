@@ -60,7 +60,7 @@ export const accessLambda = defineLambda('FaceAccess', {
     if (!face) {
       ctx.log(`open requested (${event.source}), nobody in front of the camera → blinds stay closed`);
       if (!quietDeny) {
-        sns.notify('⛔ Access denied', 'Nobody in front of the garage camera. Garage stays closed.');
+        sns.notify('Access denied', 'Nobody in front of the garage camera. Garage stays closed.', 'block');
         dynamodb.putItem('AccessEvents', { type: 'DENIED', detail: 'No face' });
         decide(false, 'No face', 'garage kept closed');
       }
@@ -70,7 +70,7 @@ export const accessLambda = defineLambda('FaceAccess', {
     if (face.allowed) {
       ctx.log(`open requested (${event.source}), ${face.name} recognised (${pct(face.similarity)}) → ${JSON.stringify(cmd)}`);
       ctx.command(TOPICS.BLINDS_CMD, cmd);
-      sns.notify('🙂 Welcome home', `${face.name} recognised (${pct(face.similarity)}) — garage opening`);
+      sns.notify('Welcome home', `${face.name} recognised (${pct(face.similarity)}) — garage opening`, 'smile');
       dynamodb.putItem('AccessEvents', { type: 'GRANTED', detail: face.name });
       decide(true, face.name, 'garage opened', face.similarity);
       return true;
@@ -79,7 +79,7 @@ export const accessLambda = defineLambda('FaceAccess', {
     const why = face.known ? 'not allowed in' : 'not a known person';
     ctx.log(`open requested (${event.source}), ${face.name} (${why}) → access denied, garage stays closed`);
     if (!quietDeny) {
-      sns.notify('⛔ Access denied', `${face.name} at the garage — ${why}. Garage stays closed.`);
+      sns.notify('Access denied', `${face.name} at the garage — ${why}. Garage stays closed.`, 'block');
       dynamodb.putItem('AccessEvents', { type: 'DENIED', detail: face.name });
       decide(false, face.name, 'garage kept closed', face.similarity);
     }
