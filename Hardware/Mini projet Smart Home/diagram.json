@@ -12,7 +12,13 @@
       "left": -112.98,
       "attrs": {}
     },
-    { "type": "wokwi-photoresistor-sensor", "id": "ldr1", "top": 40, "left": -230, "attrs": {} },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": 51.2,
+      "left": -258.4,
+      "attrs": {}
+    },
     {
       "type": "wokwi-buzzer",
       "id": "bz1",
@@ -44,8 +50,8 @@
     {
       "type": "wokwi-led",
       "id": "led_gar",
-      "top": -120,
-      "left": 200,
+      "top": -138,
+      "left": 215,
       "attrs": { "color": "green", "label": "GARAGE" }
     },
     {
