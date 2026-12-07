@@ -1,0 +1,503 @@
+# AWS IoT Smart Home Project
+## Technical Implementation and Troubleshooting Report
+
+**Platform:** AWS Academy VocLabs / Learner Lab  
+**AWS Region:** US East (N. Virginia) — `us-east-1`  
+**Device:** ESP32 simulated using Wokwi  
+**Communication Protocol:** MQTT over TLS  
+**Main AWS Services:** AWS IoT Core, Amazon CloudWatch, Amazon DynamoDB, Amazon SNS, AWS Lambda, and Grafana.
+
+---
+
+# 1. Project Overview
+
+The objective of this project was to develop a smart-home monitoring and security system using an ESP32 simulated through Wokwi and integrated with Amazon Web Services.
+
+The system collects environmental measurements and smart-home states, sends telemetry to AWS IoT Core through MQTT, stores hardware data in DynamoDB, monitors metrics through CloudWatch, and displays monitoring information through Grafana.
+
+An additional objective was to implement automatic email notifications for important events, particularly high temperature and security alarm activation.
+
+## 1.1 General Architecture
+
+ESP32 (Wokwi)
+↓
+MQTT over TLS
+↓
+AWS IoT Core
+├── IoT Rule → DynamoDB
+├── CloudWatch metrics → CloudWatch alarms → SNS → Email
+└── CloudWatch → Grafana
+
+## 1.2 Telemetry Data
+
+The project uses the MQTT topic:
+
+`home/telemetry`
+
+The telemetry contains information such as:
+
+- Temperature
+- Humidity
+- Light sensor readings
+- Brightness percentage
+- Main light status
+- Automatic lighting mode
+- Manual brightness
+- LED PWM output
+- Security detector status
+- Motion detection
+- Security alarm ringing status
+- Garage status
+- Curtains status
+
+Example telemetry structure:
+
+```json
+{
+  "temp": 23.4,
+  "hum": 46.0,
+  "light_raw": 0,
+  "brightness_pct": 100,
+  "main_light_on": false,
+  "auto_light": false,
+  "manual_brightness": 100,
+  "led_pwm": 0,
+  "detector_enabled": false,
+  "motion": 0,
+  "alarm_ringing": false,
+  "garage_open": false,
+  "curtains_open": false
+}
+```
+
+---
+
+# 2. AWS IoT Core Integration
+
+The ESP32 simulation was connected to AWS IoT Core using MQTT over TLS.
+
+The connection was configured using the AWS IoT endpoint and the required certificates and authentication settings.
+
+The ESP32 publishes its telemetry to:
+
+`home/telemetry`
+
+## Problems encountered
+
+- MQTT TLS connection errors.
+- ESP32 connection and certificate troubleshooting.
+- Initial uncertainty about the AWS endpoint format.
+- Troubleshooting repeated connection attempts and serial monitor output.
+
+## Resolution
+
+The MQTT connection was successfully established after checking the endpoint, certificates, and connection configuration.
+
+The ESP32 was able to publish telemetry to AWS IoT Core.
+
+---
+
+# 3. DynamoDB Integration
+
+## 3.1 Creating the DynamoDB Table
+
+A DynamoDB table was created to store the smart-home hardware telemetry.
+
+**Table name:** `IoT_Hardware_Data`
+
+**Partition key:**
+- `deviceId` — String
+
+**Sort key:**
+- `timestamp` — Number
+
+The partition key identifies the ESP32 device, while the timestamp allows records to be organized chronologically.
+
+## 3.2 Creating the AWS IoT Rule
+
+An IoT Rule was created to automatically process incoming MQTT messages.
+
+**Rule name:** `Store_Hardware_Data`
+
+**SQL statement:**
+
+```sql
+SELECT
+    *,
+    'ESP32_01' AS deviceId,
+    timestamp() AS timestamp
+FROM 'home/telemetry'
+```
+
+The rule:
+- Receives messages from `home/telemetry`.
+- Selects all telemetry fields.
+- Adds a device identifier.
+- Adds a timestamp.
+- Sends the resulting record to DynamoDB.
+
+## 3.3 DynamoDB Action
+
+The DynamoDBv2 action was configured to write the telemetry records into `IoT_Hardware_Data`.
+
+The existing `LabRole` was used where required by the lab environment.
+
+## 3.4 Verification
+
+The integration was tested by publishing telemetry from Wokwi.
+
+The records appeared in DynamoDB successfully.
+
+**Status: COMPLETED AND VERIFIED.**
+
+---
+
+# 4. Amazon SNS Configuration
+
+Amazon SNS was configured to deliver security notifications by email.
+
+## 4.1 Creating the SNS Topic
+
+The following topic was created:
+
+- Topic name: `IoT_Security_Alerts`
+- Topic type: Standard
+- Display name: `IoT Alerts`
+
+Topic ARN:
+
+`arn:aws:sns:us-east-1:840910586425:IoT_Security_Alerts`
+
+## 4.2 Email Subscription
+
+An email subscription was created for the topic.
+
+The subscription initially required confirmation through an email sent by AWS.
+
+After confirming the subscription, its status became:
+
+`Confirmed`
+
+## 4.3 Testing SNS
+
+A manual test notification was published to the topic.
+
+The email was successfully received.
+
+This confirmed that:
+- The SNS topic was functional.
+- The email subscription was confirmed.
+- SNS could deliver notifications to the subscribed email address.
+
+**Status: COMPLETED AND VERIFIED.**
+
+---
+
+# 5. CloudWatch Integration
+
+Amazon CloudWatch was used to monitor smart-home metrics and configure automatic alarms.
+
+The custom metric namespace used in the project is:
+
+`SmartHome/IoT`
+
+Metrics observed in CloudWatch include temperature and other smart-home monitoring values.
+
+## 5.1 Temperature Metric
+
+The Temperature metric was identified in the custom namespace.
+
+The metric was used to monitor environmental temperature.
+
+## 5.2 Creating the Temperature Alarm
+
+The following alarm was created:
+
+**Alarm name:** `SmartHome_High_Temperature_Alert`
+
+Configuration:
+
+| Parameter | Value |
+|---|---|
+| Namespace | SmartHome/IoT |
+| Metric | Temperature |
+| Statistic | Average |
+| Period | 1 minute |
+| Threshold type | Static |
+| Condition | Greater than |
+| Threshold | 22 |
+| Evaluation periods | 1 |
+| Datapoints to alarm | 1 |
+
+The alarm was configured to send notifications through:
+
+`IoT_Security_Alerts`
+
+## 5.3 Testing the Temperature Alarm
+
+The temperature metric exceeded the configured threshold.
+
+CloudWatch changed the alarm state to ALARM and triggered the SNS notification.
+
+The email was successfully received.
+
+This was an important verification because it demonstrated that the complete notification chain worked:
+
+ESP32/Wokwi → AWS IoT Core → CloudWatch Metric → CloudWatch Alarm → SNS → Email.
+
+**Status: COMPLETED AND VERIFIED.**
+
+---
+
+# 6. Grafana Dashboard Integration
+
+Grafana was integrated with CloudWatch to visualize smart-home monitoring data.
+
+The dashboard was intended to display the project's main operational indicators, including:
+
+- Security alarm status
+- Curtains status
+- Main light status
+- Lighting mode
+- Actual LED output
+- Temperature and humidity
+
+The CloudWatch data source was configured to access the AWS monitoring metrics.
+
+The Grafana environment was accessed through the public IPv4 address of the Grafana server.
+
+## Problems encountered
+
+- Difficulty accessing the Grafana dashboard.
+- The Grafana URL was initially lost.
+- Some dashboard panels displayed no data.
+- Certain smart-home states appeared in CloudWatch but were not visible in Grafana.
+- Metric selection and query configuration required troubleshooting.
+
+## Resolution and progress
+
+Grafana access was restored through the server's public IPv4 address.
+
+CloudWatch was selected as the data source, and the dashboard was configured to retrieve the relevant monitoring metrics.
+
+The existing dashboard and CloudWatch configuration were retained rather than rebuilding the integration.
+
+---
+
+# 7. AWS Lambda and Direct IoT-to-SNS Troubleshooting
+
+An additional approach was investigated to send notifications directly from AWS IoT Core using Lambda or an SNS IoT Rule action.
+
+## 7.1 Lambda Function
+
+A Lambda function was created:
+
+`IoT_Security_Alert_Function`
+
+Configuration:
+- Runtime: Python 3.12
+- Architecture: x86_64
+- Execution role: `LabRole`
+
+The intention was to use Lambda to process incoming IoT events and publish security notifications to SNS.
+
+## 7.2 IAM Permission Problems
+
+The VocLabs learner environment imposed restrictions on IAM operations.
+
+The following errors were encountered:
+
+- `iam:CreateRole` — AccessDenied
+- `iam:PutRolePolicy` — AccessDenied
+- `iam:GetRole` — AccessDenied
+
+The learner account could not freely create roles or attach additional IAM policies.
+
+The existing `LabRole` trust relationship included both:
+
+- `iot.amazonaws.com`
+- `lambda.amazonaws.com`
+
+However, the policies inspected did not include the required `sns:Publish` permission.
+
+The instructor was contacted, but the standard learner environment did not permit the required administrative changes.
+
+## 7.3 Direct IoT Rule to SNS
+
+A test IoT Rule was also created:
+
+**Rule name:** `Test_SNS_Alert`
+
+SQL:
+
+```sql
+SELECT *
+FROM 'home/telemetry'
+WHERE temp > 22
+```
+
+The SNS action was configured to use:
+- Topic: `IoT_Security_Alerts`
+- Message format: JSON
+- IAM role: `LabRole`
+
+However, automatic notifications through this route were not successfully verified.
+
+## 7.4 Final Decision
+
+Instead of continuing to troubleshoot restricted IAM operations, the project adopted the CloudWatch Alarm → SNS architecture.
+
+This approach was successfully tested and delivered an actual email notification.
+
+---
+
+# 8. Second Security Alert: AlarmRinging
+
+After successfully implementing the temperature alert, a second notification was planned for the security alarm.
+
+The objective is to send an email whenever the security alarm starts ringing.
+
+## 8.1 Identifying the Metric
+
+The CloudWatch namespace was checked:
+
+`SmartHome/IoT`
+
+The metric:
+
+`AlarmRinging`
+
+was identified.
+
+## 8.2 Creating the Second CloudWatch Alarm
+
+A second alarm was created with the following configuration:
+
+**Alarm name:** `SmartHome_Security_Alarm_Ringing`
+
+| Parameter | Value |
+|---|---|
+| Namespace | SmartHome/IoT |
+| Metric | AlarmRinging |
+| Statistic | Average |
+| Period | 1 minute |
+| Threshold type | Static |
+| Condition | Greater than |
+| Threshold | 0 |
+| Datapoints to alarm | 1 out of 1 |
+| Notification | IoT_Security_Alerts |
+
+The objective is to trigger the alarm when the metric indicates that the security alarm is ringing.
+
+## 8.3 Problem Encountered: INSUFFICIENT_DATA
+
+After creation, CloudWatch displayed:
+
+`INSUFFICIENT_DATA`
+
+This indicated that CloudWatch did not have enough recent metric data to evaluate the new alarm.
+
+Further investigation showed that the `AlarmRinging` metric was not changing when the buzzer was activated.
+
+## 8.4 Identifying the Actual Problem
+
+The MQTT telemetry was inspected using the AWS IoT Core MQTT test client.
+
+The topic was:
+
+`home/telemetry`
+
+The security detector status changed to:
+
+`detector_enabled = true`
+
+However, the alarm state remained:
+
+`alarm_ringing = false`
+
+even when the buzzer was ringing.
+
+This revealed that the problem was not primarily in SNS or CloudWatch.
+
+The security alarm state was not being updated correctly in the ESP32 application logic.
+
+Two different states must be distinguished:
+
+- `detector_enabled`: Indicates whether the security detector is enabled.
+- `alarm_ringing`: Indicates whether the security alarm has actually been activated.
+
+The telemetry publishing logic must correctly update the second variable when the alarm condition occurs.
+
+## 8.5 Pending Correction
+
+The next development step is to inspect:
+
+1. The motion detection and security alarm activation logic.
+2. The buzzer activation and deactivation logic.
+3. The MQTT JSON payload generation and publishing code.
+
+The expected behavior is:
+
+| System condition | detector_enabled | alarm_ringing |
+|---|---|---|
+| Detector disabled | false | false |
+| Detector enabled, no alarm | true | false |
+| Alarm activated | true | true |
+| Alarm stopped | true | false |
+
+After correcting the application logic, the MQTT message must be tested again.
+
+The CloudWatch metric should then be verified before retesting the second alarm and its SNS email notification.
+
+**Status: CONFIGURED, BUT NOT YET VERIFIED.**
+
+---
+
+# 9. Problems Encountered and Solutions
+
+| Problem | Cause or investigation | Result |
+|---|---|---|
+| MQTT TLS connection errors | Endpoint, certificate and connection troubleshooting | MQTT connection established |
+| Grafana inaccessible | Dashboard URL and server access issues | Access restored through public IPv4 |
+| Grafana panels showed no data | Metric selection and query troubleshooting | Dashboard integration investigated and configured |
+| IAM AccessDenied | VocLabs learner restrictions | Used existing permitted LabRole where possible |
+| Lambda-to-SNS notification issue | Required IAM permissions unavailable | Used CloudWatch alarms instead |
+| Direct IoT-to-SNS notification issue | SNS publishing permission not verified | Retained CloudWatch-to-SNS architecture |
+| CloudWatch temperature alert | Threshold and notification configuration | Successfully tested; email received |
+| AlarmRinging INSUFFICIENT_DATA | Metric not updating as expected | Traced to ESP32 alarm state logic |
+| Buzzer rings but alarm_ringing stays false | Application state not synchronized with buzzer activation | Code correction pending |
+
+---
+
+# 10. Final Architecture and Component Status
+
+| Component | Function | Status |
+|---|---|---|
+| Wokwi ESP32 | Smart-home simulation | Working |
+| AWS IoT Core | MQTT communication | Working |
+| IoT Rule — Store_Hardware_Data | Telemetry processing | Working |
+| DynamoDB | Hardware data storage | Verified |
+| SNS | Email notification delivery | Verified |
+| CloudWatch Temperature metric | Environmental monitoring | Verified |
+| Temperature CloudWatch Alarm | High-temperature notification | Verified |
+| Grafana | Monitoring dashboard | Configured |
+| Lambda security notification | Event processing | Not integrated |
+| Direct IoT-to-SNS | Notification route | Not verified |
+| AlarmRinging metric | Security event monitoring | Requires correction |
+| Security alarm CloudWatch alarm | Security notification | Created, awaiting metric validation |
+
+---
+
+# 11. Conclusion
+
+The project successfully established an IoT-to-cloud monitoring architecture using Wokwi, ESP32, AWS IoT Core, DynamoDB, CloudWatch, SNS, and Grafana.
+
+The most important verified achievement was the implementation of automatic temperature alerts through CloudWatch and SNS.
+
+The DynamoDB integration was also successfully tested, confirming that smart-home telemetry could be stored in the cloud.
+
+During implementation, IAM restrictions in the VocLabs learner environment prevented the completion of the Lambda-based and direct IoT-to-SNS notification approaches. A working alternative was implemented using CloudWatch alarms and SNS.
+
+The second security notification is currently being developed. The investigation identified an application-level issue: the `alarm_ringing` telemetry field does not reflect the actual buzzer state. Correcting this logic is necessary before the security notification can be fully tested.
+
+The project therefore has a functioning cloud monitoring and notification foundation, with the remaining work focused on synchronizing the security alarm state and completing its end-to-end notification test.
